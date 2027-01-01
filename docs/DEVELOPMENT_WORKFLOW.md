@@ -105,22 +105,23 @@ Workflow: `.github/workflows/android-ci.yml`.
 
 ## 10.1. Текущий вертикальный срез
 
-На 2027-01-02 текущая рабочая цепочка заканчивается на `feature/quarter-resolution-engine` (PR #12), stacked поверх `feature/management-proposal-review` (PR #11). Актуальный status/commit/CI и все parent PR фиксируются в `docs/PROJECT_STATE.md`. Документационная ветка `docs/playable-game-roadmap` создаётся поверх текущего feature head и содержит сводную карту MVP.
+На 2027-01-02 текущая кодовая feature-ветка — `feature/ai-competitor-market`, stacked поверх документационной ветки `docs/playable-game-roadmap` (PR #13). Текущий этап включает четыре AI-компании и общий конкурентный квартальный расчёт. Draft PR #14 направляется в `docs/playable-game-roadmap`; PR #1–#14 остаются открытыми Draft и не слиты.
 
-PR #1–#12 остаются Draft и не слиты. `main` и `dev` пока содержат исходный scaffold commit; не считать реализацию интегрированной в `dev` только потому, что там существует ветка. До интеграции stacked PR продолжать зависимую работу от актуальной родительской feature-ветки и указывать base в PR. Не выполнять merge автоматически.
+`main` и `dev` пока содержат исходный scaffold commit; не считать реализацию интегрированной в `dev` только потому, что существует stacked-цепочка. Следующую зависимую работу вести от актуальной родительской feature-ветки. Не выполнять merge автоматически.
 
-In-memory repositories допускаются только как временные adapters для раннего вертикального среза. Нельзя представлять их как долговременное сохранение; перед playable release необходимо заменить их Room с сериализацией полного игрового состояния и round-trip/migration tests.
+In-memory repositories допускаются только как временные adapters. До playable release необходимо заменить их Room с сериализацией полного GameState, AI компаний, planning session, randomState, истории директора и отчётов; нужны транзакции, миграции и round-trip tests.
 
 ## 10.2. Передача контекста в новый чат
 
 Перед началом следующей задачи:
 
 1. Прочитать `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP_TO_PLAYABLE_GAME.md` и этот workflow.
-2. Повторно проверить GitHub branches, PR, head/base SHA и завершённые CI runs.
+2. Повторно проверить GitHub branches, PR #1–#14, head/base SHA и завершённые CI runs.
 3. Проверить исходный код родительской ветки; не полагаться только на текст предыдущего чата.
-4. Следующий рекомендуемый feature slice — AI competitors и multi-company market resolution. Сначала изучить текущие GameState, Company, QuarterOrders, ManagementPlanExecutor и QuarterResolutionEngine.
-5. Сохранить одинаковые command contracts и validation для player/director/AI; pending предложения не должны исполняться.
-6. После задачи обновить состояние, дорожную карту и связанные технические/UI документы; PR оставить Draft, merge не выполнять без прямого запроса пользователя.
+4. Следующий рекомендуемый feature slice — Room persistence и save slots: атомарно сохранять и восстанавливать все компании, бренды/модели, планирование, RNG state и квартальные отчёты.
+5. Затем реализовать производственные активы/контрактное производство, проекты новых моделей с выбором срока/риска и динамические кредитные договоры.
+6. Сохранять единый command contract и validator/executor для player/director/AI; pending предложения не должны исполняться.
+7. После задачи обновить состояние, дорожную карту и затронутые технические/UI документы; PR оставить Draft, merge не выполнять без прямого запроса пользователя.
 
 
 
@@ -148,5 +149,5 @@ In-memory repositories допускаются только как временн
 - Storage expenses reduce cash flow; inventory write-downs reduce operating profit and book value but are non-cash and must not reduce net cash flow.
 - Report totals reconcile with product-level totals, operating profit and cash-flow formulas; repeated report insertion for one saveId/period is rejected.
 - The same quarter cannot resolve twice. Calendar advancement requires REPORT plus a saved report and applies due director appointments before new planning starts.
-- Until competitive policies exist, multi-company worlds must fail explicitly rather than silently ignore AI firms.
-- Current limitations (single player company, abstract company capacity, approximate overhead, in-memory repositories) must remain visible in docs and report warnings.
+- Every active non-player company must receive a deterministic policy plan from the same pre-surprise GameState as the player plan; execute it through the shared validator/executor with explicit companyId scope. Bankrupt companies must not create new offers or receive a new settlement.
+- Current limitations (one player-controlled company plus AI competitors, abstract capacity per company, approximate overhead, in-memory repositories, basic price/output-only AI) must remain visible in docs and report warnings.

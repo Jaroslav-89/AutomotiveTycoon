@@ -44,6 +44,7 @@ class NewGameFactoryTest {
         assertEquals(DirectorArchetype.entries.size, state.directors.size)
         assertEquals(ManagementMode.DIRECTOR_ASSISTED, company.managementMode)
         assertEquals(company.id, state.playerCompanyId)
+        assertEquals(4, state.companies.size - 1)
     }
 
     @Test
@@ -56,10 +57,12 @@ class NewGameFactoryTest {
             company.cash
         )
         assertEquals(Money.zero(CurrencyCode.USD), company.debt)
-        assertEquals(1, state.brands.size)
-        assertEquals(1, state.products.size)
-        assertEquals(state.brands.keys, company.brandIds)
-        assertEquals(state.products.keys, company.productIds)
+        assertEquals(5, state.brands.size)
+        assertEquals(5, state.products.size)
+        assertTrue(company.brandIds.all { state.brands[it]?.companyId == company.id })
+        assertTrue(company.productIds.all { state.brands[state.products.getValue(it).brandId]?.companyId == company.id })
+        assertEquals(4, state.companies.keys.count { it != state.playerCompanyId })
+        assertEquals(4, state.companies.values.count { it.id != state.playerCompanyId && it.productIds.isNotEmpty() })
     }
 
     @Test

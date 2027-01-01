@@ -1,7 +1,9 @@
 package com.jaroapps.automotivetycoon.feature.quarter.domain.model
 
 import com.jaroapps.automotivetycoon.core.domain.model.Brand
+import com.jaroapps.automotivetycoon.core.domain.model.BrandId
 import com.jaroapps.automotivetycoon.core.domain.model.Company
+import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
 import com.jaroapps.automotivetycoon.core.domain.model.EconomicCyclePhase
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
@@ -13,24 +15,19 @@ import com.jaroapps.automotivetycoon.core.domain.model.ProductId
 import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleModel
 import kotlin.math.abs
-import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.roundToLong
 
 /**
- * Immutable one-quarter transition for the current single-player world model.
+ * Immutable competitive quarter transition.
  *
- * Sequence:
- * 1. Validate the explicitly approved plan.
- * 2. Age products and apply submitted prices/production targets.
- * 3. Evolve macro conditions and segment preferences after the player has planned.
- * 4. Estimate actual demand and distribute it across available product offers.
- * 5. Constrain production by company capacity and cash, then resolve sales/inventory.
- * 6. Post operating cash flows, update brand metrics and produce the report.
+ * Player and AI management plans are formed from the pre-resolution state.
+ * Only after every company has committed its plan does the engine evolve the
+ * market, allocate shared segment demand and settle production, sales and cash.
  *
- * This first runtime slice deliberately rejects worlds with additional companies:
- * AI policies and competitive production/sales must be added before those worlds
- * can be resolved without inventing competitor behaviour.
+ * Competitors use the same QuarterOrders, ManagementPlanValidator and executor
+ * as the player. Their internal P&L is summarized separately from the player's
+ * detailed report so company accounting is never mixed.
  */
 object QuarterResolutionEngine {
 
@@ -42,62 +39,80 @@ object QuarterResolutionEngine {
         require(state.phase == GamePhase.PLANNING) {
             "A quarter can only be resolved from the planning phase."
         }
-        require(state.companies.size == 1) {
-            "Competitive resolution is not available until AI company policies are implemented."
-        }
-
-        val prepared = ManagementPlanExecutor.prepareExecution(
-            state = state,
-            approvedPlan = approvedPlan,
-            yearToDateSpending = yearToDateSpending
-        )
-        require(prepared.isExecutable) {
-            prepared.validation.errors.joinToString(separator = "\n") { it.message }
-        }
-        val executable = requireNotNull(prepared.orders)
-        val company = requireNotNull(state.companies[state.playerCompanyId]) {
+        val playerCompany = requireNotNull(state.companies[state.playerCompanyId]) {
             "Player company does not exist."
         }
-        require(company.status == CompanyStatus.ACTIVE) {
+        require(playerCompany.status == CompanyStatus.ACTIVE) {
             "Only an active player company can resolve a quarter."
+        }
+
+        val playerPrepared = ManagementPlanExecutor.prepareExecution(
+            state = state,
+            approvedPlan = approvedPlan,
+            yearToDateSpending = yearToDateSpending,
+            companyId = state.playerCompanyId
+        )
+        require(playerPrepared.isExecutable) {
+            playerPrepared.validation.errors.joinToString(separator = "\n") { it.message }
+        }
+
+        // All AI policies observe the same pre-surprise state as the player.
+        val executableByCompany = mutableMapOf<CompanyId, ExecutableManagementOrders>()
+        executableByCompany[state.playerCompanyId] = requireNotNull(playerPrepared.orders)
+        val activeCompetitorIds = state.companies.values
+            .filter { it.id != state.playerCompanyId && it.status == CompanyStatus.ACTIVE }
+            .map { it.id }
+            .sortedBy { it.value }
+        activeCompetitorIds.forEach { companyId ->
+            val aiPlan = AiCompetitorManagementPolicy.approvedPlan(state, companyId)
+            val aiPrepared = ManagementPlanExecutor.prepareExecution(
+                state = state,
+                approvedPlan = aiPlan,
+                yearToDateSpending = ManagementSpending.zero(state.baseCurrency),
+                companyId = companyId
+            )
+            require(aiPrepared.isExecutable) {
+                "AI plan for " + companyId.value + " is invalid: " +
+                    aiPrepared.validation.errors.joinToString("; ") { it.message }
+            }
+            executableByCompany[companyId] = requireNotNull(aiPrepared.orders)
         }
 
         val random = QuarterRandom(state.randomState)
         val nextMarket = advanceMarket(state.market, random)
-        val submittedOrders = executable.quarterOrders
         val currency = state.baseCurrency
 
-        // The player submits targets before this quarter's market surprise is known.
+        // Apply every company's already-committed prices and age active models.
         val agedProducts = state.products.mapValues { (_, product) ->
-            if (product.status == ProductStatus.ACTIVE) {
-                val newAge = (product.modelAgeQuarters + 1).coerceAtMost(240)
-                val order = submittedOrders.productOrders[product.id]
+            if (product.status != ProductStatus.ACTIVE) {
+                product
+            } else {
+                val ownerId = state.brands[product.brandId]?.companyId
+                val order = ownerId?.let(executableByCompany::get)
+                    ?.quarterOrders?.productOrders?.get(product.id)
                 product.copy(
                     listPrice = order?.plannedListPrice ?: product.listPrice,
-                    modelAgeQuarters = newAge
+                    modelAgeQuarters = (product.modelAgeQuarters + 1).coerceAtMost(240)
                 )
-            } else {
-                product
             }
         }
-
+        val agedState = state.copy(products = agedProducts, market = nextMarket)
         val activeOffers = agedProducts.values.filter { product ->
             val owner = state.brands[product.brandId]?.companyId?.let(state.companies::get)
             product.status == ProductStatus.ACTIVE && owner?.status == CompanyStatus.ACTIVE
-        }
+        }.sortedBy { it.id.value }
+
         val demandBySegment = mutableMapOf<MarketSegment, Long>()
         val affordabilityBySegment = mutableMapOf<MarketSegment, Double>()
         val demandByProduct = mutableMapOf<ProductId, Long>()
-
         MarketSegment.entries.forEach { segment ->
             val marketSegment = nextMarket.segments.getValue(segment)
             val offers = activeOffers.filter { it.targetSegment == segment }
-            val averageOfferPrice = capacityWeightedAveragePrice(offers, state)
-            val buyerBudgetMajor = marketSegment.averageBuyerBudget.toMajorUnits()
+            val averageOfferPrice = capacityWeightedAveragePrice(offers, agedState)
             val affordability = affordabilityMultiplier(
                 priceSensitivity = marketSegment.priceSensitivity,
                 averageOfferPriceMajorUnits = averageOfferPrice,
-                averageBuyerBudgetMajorUnits = buyerBudgetMajor
+                averageBuyerBudgetMajorUnits = marketSegment.averageBuyerBudget.toMajorUnits()
             )
             val surpriseAmplitude = 0.01 + nextMarket.macroEconomy.volatilityIndex * 0.08
             val surprise = 1.0 + random.nextDouble(-surpriseAmplitude, surpriseAmplitude)
@@ -108,7 +123,7 @@ object QuarterResolutionEngine {
             demandBySegment[segment] = realizedDemand
             affordabilityBySegment[segment] = affordability
             val scores = offers.map { product ->
-                product.id.value to offerAttractiveness(product, state, segment)
+                product.id.value to offerAttractiveness(product, agedState, segment)
             }
             demandByProduct.putAll(
                 weightedLongAllocation(realizedDemand, scores).map { (id, amount) ->
@@ -117,21 +132,235 @@ object QuarterResolutionEngine {
             )
         }
 
-        val playerProductIds = company.productIds
-            .mapNotNull(agedProducts::get)
+        // Resolve every active company against its own approved/AI-prepared orders.
+        val settlements = mutableMapOf<CompanyId, CompanyQuarterSettlement>()
+        val productsAfterSales = agedProducts.toMutableMap()
+        val updatedCompanies = state.companies.toMutableMap()
+        val soldByProduct = mutableMapOf<ProductId, Long>()
+        val marketingByBrand = mutableMapOf<BrandId, Money>()
+
+        state.companies.values.sortedBy { it.id.value }.forEach { company ->
+            if (company.status != CompanyStatus.ACTIVE) return@forEach
+            val executable = requireNotNull(executableByCompany[company.id]) {
+                "No approved orders were prepared for active company " + company.id.value
+            }
+            val settlement = settleCompany(
+                company = company,
+                products = agedProducts,
+                demandByProduct = demandByProduct,
+                executable = executable,
+                macroInputCostIndex = nextMarket.macroEconomy.inputCostIndex,
+                annualInterestRateBasisPoints = nextMarket.macroEconomy.annualInterestRateBasisPoints,
+                currency = currency
+            )
+            settlements[company.id] = settlement
+            updatedCompanies[company.id] = settlement.updatedCompany
+            productsAfterSales.putAll(settlement.updatedProducts)
+            settlement.soldByProduct.forEach { (productId, units) -> soldByProduct[productId] = units }
+            settlement.marketingByBrand.forEach { (brandId, amount) ->
+                marketingByBrand[brandId] = amount
+            }
+        }
+
+        val updatedBrands = updateBrands(
+            state = state,
+            products = productsAfterSales,
+            soldByProduct = soldByProduct,
+            demandByProduct = demandByProduct,
+            marketingByBrand = marketingByBrand,
+            currency = currency
+        )
+        val nextState = state.copy(
+            randomState = random.state,
+            phase = GamePhase.REPORT,
+            companies = updatedCompanies,
+            products = productsAfterSales,
+            brands = updatedBrands,
+            market = nextMarket
+        )
+        GameStateValidator.requireValid(nextState)
+
+        val playerSettlement = requireNotNull(settlements[state.playerCompanyId])
+        val totalSalesBySegment = MarketSegment.entries.associateWith { segment ->
+            settlements.values.sumOf { settlement ->
+                settlement.products.filter { it.segment == segment }.sumOf { it.unitsSold }
+            }
+        }
+        val playerDemandBySegment = MarketSegment.entries.associateWith { segment ->
+            playerSettlement.products.filter { it.segment == segment }.sumOf { it.demandUnits }
+        }
+        val playerSalesBySegment = MarketSegment.entries.associateWith { segment ->
+            playerSettlement.products.filter { it.segment == segment }.sumOf { it.unitsSold }
+        }
+
+        val segmentReports = MarketSegment.entries.map { segment ->
+            val marketSegment = nextMarket.segments.getValue(segment)
+            val playerDemand = playerDemandBySegment.getValue(segment)
+            val playerSales = playerSalesBySegment.getValue(segment)
+            val totalSales = totalSalesBySegment.getValue(segment)
+            SegmentQuarterResult(
+                segment = segment,
+                potentialBuyers = marketSegment.potentialBuyers,
+                averageBuyerBudget = marketSegment.averageBuyerBudget,
+                marketDemandUnits = demandBySegment.getValue(segment),
+                playerDemandUnits = playerDemand,
+                playerUnitsSold = playerSales,
+                unmetDemandUnits = (playerDemand - playerSales).coerceAtLeast(0L),
+                affordabilityIndex = affordabilityBySegment.getValue(segment),
+                totalUnitsSold = totalSales,
+                playerMarketShare = share(playerSales, totalSales)
+            )
+        }
+
+        val totalIndustryUnitsSold = totalSalesBySegment.values.fold(0L, Math::addExact)
+        val competitorReports = state.companies.values
+            .filter { it.id != state.playerCompanyId }
+            .sortedBy { it.id.value }
+            .map { company ->
+                val settlement = settlements[company.id]
+                val companySalesBySegment = MarketSegment.entries.associateWith { segment ->
+                    settlement?.products?.filter { it.segment == segment }?.sumOf { it.unitsSold } ?: 0L
+                }
+                val competitorStatus = updatedCompanies.getValue(company.id).status
+                if (settlement == null) {
+                    CompetitorQuarterResult(
+                        companyId = company.id,
+                        companyName = company.name,
+                        openingCash = company.cash,
+                        closingCash = company.cash,
+                        revenue = Money.zero(currency),
+                        operatingProfit = Money.zero(currency),
+                        netCashFlow = Money.zero(currency),
+                        productionCapacityUnits = company.productionCapacityUnitsPerQuarter,
+                        requestedProductionUnits = 0L,
+                        unitsProduced = 0L,
+                        unitsSold = 0L,
+                        endingInventoryUnits = company.productIds.mapNotNull(productsAfterSales::get)
+                            .sumOf { it.inventoryUnits },
+                        marketShare = 0.0,
+                        marketShareBySegment = MarketSegment.entries.associateWith { 0.0 },
+                        status = competitorStatus
+                    )
+                } else {
+                    val unitsSold = settlement.unitsSold
+                    CompetitorQuarterResult(
+                        companyId = company.id,
+                        companyName = company.name,
+                        openingCash = company.cash,
+                        closingCash = settlement.updatedCompany.cash,
+                        revenue = settlement.revenue,
+                        operatingProfit = settlement.operatingProfit,
+                        netCashFlow = settlement.netCashFlow,
+                        productionCapacityUnits = company.productionCapacityUnitsPerQuarter,
+                        requestedProductionUnits = settlement.requestedProductionUnits,
+                        unitsProduced = settlement.unitsProduced,
+                        unitsSold = unitsSold,
+                        endingInventoryUnits = settlement.endingInventoryUnits,
+                        marketShare = share(unitsSold, totalIndustryUnitsSold),
+                        marketShareBySegment = MarketSegment.entries.associateWith { segment ->
+                            share(companySalesBySegment.getValue(segment), totalSalesBySegment.getValue(segment))
+                        },
+                        status = competitorStatus
+                    )
+                }
+            }
+
+        val player = playerSettlement.updatedCompany
+        val playerShare = share(playerSettlement.unitsSold, totalIndustryUnitsSold)
+        val warnings = buildList {
+            add("Производственная мощность пока задана общей квотой компании; отдельные заводы и линии ещё не моделируются.")
+            add("AI-конкуренты используют упрощённую детерминированную политику цены и выпуска; маркетинг и исследования конкурентов пока не моделируются.")
+            add("Постоянные расходы учитывают базовый отраслевой overhead; зарплаты, дилерская сеть, гарантия и налоги ещё не моделируются.")
+            if (activeCompetitorIds.isEmpty()) {
+                add("В игровом мире нет активных AI-конкурентов.")
+            }
+            if (player.status == CompanyStatus.BANKRUPT) {
+                add("Компания игрока стала неплатёжеспособной: расчётный остаток денежных средств опустился ниже нуля.")
+            }
+            if (competitorReports.any { it.status == CompanyStatus.BANKRUPT }) {
+                add("Одна или несколько конкурирующих компаний стали неплатёжеспособными.")
+            }
+        }
+        val actualManagementSpending = playerSettlement.actualManagementSpending
+        val report = QuarterReport(
+            saveId = state.saveId,
+            period = state.calendar,
+            openingCash = playerCompany.cash,
+            closingCash = player.cash,
+            revenue = playerSettlement.revenue,
+            productionCashSpend = playerSettlement.productionCashSpend,
+            costOfGoodsSold = playerSettlement.costOfGoodsSold,
+            fixedOperatingCosts = playerSettlement.fixedOperatingCosts,
+            marketingSpend = playerSettlement.marketingSpend,
+            marketResearchSpend = playerSettlement.marketResearchSpend,
+            interestExpense = playerSettlement.interestExpense,
+            storageCosts = playerSettlement.storageCosts,
+            obsolescenceCosts = playerSettlement.obsolescenceCosts,
+            operatingProfit = playerSettlement.operatingProfit,
+            netCashFlow = playerSettlement.netCashFlow,
+            productionCapacityUnits = playerCompany.productionCapacityUnitsPerQuarter,
+            requestedProductionUnits = playerSettlement.requestedProductionUnits,
+            unitsProduced = playerSettlement.unitsProduced,
+            unitsSold = playerSettlement.unitsSold,
+            endingInventoryUnits = playerSettlement.endingInventoryUnits,
+            actualManagementSpending = actualManagementSpending,
+            products = playerSettlement.products,
+            segments = segmentReports,
+            warnings = warnings,
+            totalIndustryUnitsSold = totalIndustryUnitsSold,
+            playerMarketShare = playerShare,
+            competitors = competitorReports
+        )
+        return QuarterResolution(nextState, report, playerPrepared.validation)
+    }
+
+    private data class CompanyQuarterSettlement(
+        val updatedCompany: Company,
+        val products: List<ProductQuarterResult>,
+        val updatedProducts: Map<ProductId, VehicleModel>,
+        val soldByProduct: Map<ProductId, Long>,
+        val marketingByBrand: Map<BrandId, Money>,
+        val revenue: Money,
+        val productionCashSpend: Money,
+        val costOfGoodsSold: Money,
+        val fixedOperatingCosts: Money,
+        val marketingSpend: Money,
+        val marketResearchSpend: Money,
+        val interestExpense: Money,
+        val storageCosts: Money,
+        val obsolescenceCosts: Money,
+        val operatingProfit: Money,
+        val netCashFlow: Money,
+        val requestedProductionUnits: Long,
+        val unitsProduced: Long,
+        val unitsSold: Long,
+        val endingInventoryUnits: Long,
+        val actualManagementSpending: ManagementSpending
+    )
+
+    private fun settleCompany(
+        company: Company,
+        products: Map<ProductId, VehicleModel>,
+        demandByProduct: Map<ProductId, Long>,
+        executable: ExecutableManagementOrders,
+        macroInputCostIndex: Double,
+        annualInterestRateBasisPoints: Int,
+        currency: com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
+    ): CompanyQuarterSettlement {
+        val companyProducts = company.productIds
+            .mapNotNull(products::get)
             .filter { it.status == ProductStatus.ACTIVE }
-            .map { it.id }
-            .sortedBy { it.value }
-        val playerProducts = playerProductIds.mapNotNull(agedProducts::get)
-        val marketingByBrand = submittedOrders.marketingBudgetsByBrand
+            .sortedBy { it.id.value }
+        val orders = executable.quarterOrders
+        val marketingByBrand = orders.marketingBudgetsByBrand
         val marketingSpend = marketingByBrand.values.fold(Money.zero(currency)) { total, amount ->
             total + amount
         }
-        val researchSpend = submittedOrders.marketResearchLevel.quarterlyCost(currency)
+        val researchSpend = orders.marketResearchLevel.quarterlyCost(currency)
         val interestExpense = company.debt.scaleByBasisPoints(
-            (nextMarket.macroEconomy.annualInterestRateBasisPoints / 4.0).roundToLong()
+            (annualInterestRateBasisPoints / 4.0).roundToLong()
         )
-        val fixedCosts = estimateFixedOperatingCosts(company, playerProducts, currency)
+        val fixedCosts = estimateFixedOperatingCosts(company, companyProducts, currency)
         val mandatoryBeforeProduction = marketingSpend + researchSpend + interestExpense + fixedCosts
         val productionCashAvailable = (company.cash - mandatoryBeforeProduction)
             .minorUnits.coerceAtLeast(0L)
@@ -143,48 +372,38 @@ object QuarterResolutionEngine {
         val productionCostByProduct = mutableMapOf<ProductId, Money>()
         val requestedByProduct = mutableMapOf<ProductId, Long>()
 
-        playerProductIds.forEach { productId ->
-            val requested = submittedOrders.productOrders[productId]?.targetProductionUnits ?: 0L
-            requestedByProduct[productId] = requested
-            val product = agedProducts.getValue(productId)
-            val unitCost = product.unitProductionCost.scaleByFactor(
-                nextMarket.macroEconomy.inputCostIndex
-            )
-            val affordableUnits = if (unitCost.isZero()) {
-                requested
-            } else {
+        companyProducts.forEach { product ->
+            val requested = orders.productOrders[product.id]?.targetProductionUnits ?: 0L
+            requestedByProduct[product.id] = requested
+            val unitCost = product.unitProductionCost.scaleByFactor(macroInputCostIndex)
+            val affordableUnits = if (unitCost.isZero()) requested else {
                 remainingProductionCash / unitCost.minorUnits
             }
             val produced = minOf(requested, remainingCapacity, affordableUnits)
             val cashCost = unitCost * produced
-            producedByProduct[productId] = produced
-            productionCostByProduct[productId] = cashCost
+            producedByProduct[product.id] = produced
+            productionCostByProduct[product.id] = cashCost
             productionCashSpend += cashCost
             remainingCapacity -= produced
             remainingProductionCash -= cashCost.minorUnits
         }
 
-        val productsAfterSales = agedProducts.toMutableMap()
         val productResults = mutableListOf<ProductQuarterResult>()
+        val updatedProducts = mutableMapOf<ProductId, VehicleModel>()
         val soldByProduct = mutableMapOf<ProductId, Long>()
-        val revenueByProduct = mutableMapOf<ProductId, Money>()
         var revenue = Money.zero(currency)
         var costOfGoodsSold = Money.zero(currency)
         var storageCosts = Money.zero(currency)
         var obsolescenceCosts = Money.zero(currency)
 
-        playerProductIds.forEach { productId ->
-            val product = agedProducts.getValue(productId)
-            val produced = producedByProduct[productId] ?: 0L
+        companyProducts.forEach { product ->
+            val produced = producedByProduct[product.id] ?: 0L
             val available = Math.addExact(product.inventoryUnits, produced)
-            val demand = demandByProduct[productId] ?: 0L
+            val demand = demandByProduct[product.id] ?: 0L
             val sold = minOf(available, demand)
             val closingInventory = available - sold
-            val unitCost = product.unitProductionCost.scaleByFactor(
-                nextMarket.macroEconomy.inputCostIndex
-            )
             val productRevenue = product.listPrice * sold
-            val productProductionCost = productionCostByProduct[productId] ?: Money.zero(currency)
+            val productProductionCost = productionCostByProduct[product.id] ?: Money.zero(currency)
             val availableBookValue = product.inventoryBookValue + productProductionCost
             val productCogs = if (available == 0L || sold == 0L) {
                 Money.zero(currency)
@@ -194,14 +413,13 @@ object QuarterResolutionEngine {
             val inventoryValueBeforeWriteDown = availableBookValue - productCogs
             val productStorage = inventoryValueBeforeWriteDown.scaleByBasisPoints(80L)
             val productObsolescence = inventoryValueBeforeWriteDown.scaleByBasisPoints(40L)
-            val closingInventoryBookValue = inventoryValueBeforeWriteDown - productObsolescence
+            val closingBookValue = inventoryValueBeforeWriteDown - productObsolescence
 
-            productsAfterSales[productId] = product.copy(
+            updatedProducts[product.id] = product.copy(
                 inventoryUnits = closingInventory,
-                inventoryBookValue = closingInventoryBookValue
+                inventoryBookValue = closingBookValue
             )
-            soldByProduct[productId] = sold
-            revenueByProduct[productId] = productRevenue
+            soldByProduct[product.id] = sold
             revenue += productRevenue
             costOfGoodsSold += productCogs
             storageCosts += productStorage
@@ -212,12 +430,12 @@ object QuarterResolutionEngine {
                 segment = product.targetSegment,
                 openingInventoryUnits = product.inventoryUnits,
                 openingInventoryBookValue = product.inventoryBookValue,
-                requestedProductionUnits = requestedByProduct[productId] ?: 0L,
+                requestedProductionUnits = requestedByProduct[product.id] ?: 0L,
                 producedUnits = produced,
                 demandUnits = demand,
                 unitsSold = sold,
                 closingInventoryUnits = closingInventory,
-                closingInventoryBookValue = closingInventoryBookValue,
+                closingInventoryBookValue = closingBookValue,
                 listPrice = product.listPrice,
                 revenue = productRevenue,
                 productionCashCost = productProductionCost,
@@ -228,80 +446,28 @@ object QuarterResolutionEngine {
 
         val operatingProfit = revenue - costOfGoodsSold - fixedCosts - marketingSpend -
             researchSpend - interestExpense - storageCosts - obsolescenceCosts
-        // Inventory write-downs reduce accounting profit and inventory book value,
-        // but do not represent a cash payment.
+        // Inventory write-downs affect book value/profit but are not a cash payment.
         val netCashFlow = revenue - productionCashSpend - fixedCosts - marketingSpend -
             researchSpend - interestExpense - storageCosts
         val projectedCash = company.cash + netCashFlow
-        val isInsolvent = projectedCash.isNegative()
-        val closingCash = if (isInsolvent) Money.zero(currency) else projectedCash
-
+        val insolvent = projectedCash.isNegative()
+        val closingCash = if (insolvent) Money.zero(currency) else projectedCash
         val updatedCompany = company.copy(
             cash = closingCash,
-            status = if (isInsolvent) CompanyStatus.BANKRUPT else company.status
+            status = if (insolvent) CompanyStatus.BANKRUPT else company.status
         )
-        val updatedBrands = updateBrands(
-            state = state,
-            products = productsAfterSales,
-            soldByProduct = soldByProduct,
-            demandByProduct = demandByProduct,
-            marketingByBrand = marketingByBrand,
-            currency = currency
-        )
-        val updatedCompanies = state.companies + (company.id to updatedCompany)
-        val nextState = state.copy(
-            randomState = random.state,
-            phase = GamePhase.REPORT,
-            companies = updatedCompanies,
-            products = productsAfterSales,
-            brands = updatedBrands,
-            market = nextMarket
-        )
-        GameStateValidator.requireValid(nextState)
-
-        val segmentReports = MarketSegment.entries.map { segment ->
-            val demand = demandBySegment.getValue(segment)
-            val playerProductIdsInSegment = playerProductIds.filter {
-                productsAfterSales.getValue(it).targetSegment == segment
-            }
-            val playerDemand = playerProductIdsInSegment.sumOf { demandByProduct[it] ?: 0L }
-            val playerSales = playerProductIdsInSegment.sumOf { soldByProduct[it] ?: 0L }
-            val marketState = nextMarket.segments.getValue(segment)
-            SegmentQuarterResult(
-                segment = segment,
-                potentialBuyers = marketState.potentialBuyers,
-                averageBuyerBudget = marketState.averageBuyerBudget,
-                marketDemandUnits = demand,
-                playerDemandUnits = playerDemand,
-                playerUnitsSold = playerSales,
-                unmetDemandUnits = (playerDemand - playerSales).coerceAtLeast(0L),
-                affordabilityIndex = affordabilityBySegment.getValue(segment)
-            )
-        }
-
-        val actualMarketing = marketingSpend
-        val actualManagementSpending = ManagementSpending(
-            marketing = actualMarketing,
+        val actualSpending = ManagementSpending(
+            marketing = marketingSpend,
             marketResearch = researchSpend,
             researchAndDevelopment = Money.zero(currency),
             capitalInvestment = Money.zero(currency)
         )
-        val warnings = buildList {
-            add("Производственная мощность пока задана общей квотой компании; отдельные заводы и линии ещё не моделируются.")
-            add("Постоянные расходы учитывают базовый отраслевой overhead; зарплаты, дилерская сеть, гарантия и налоги ещё не моделируются.")
-            if (state.companies.size == 1) {
-                add("В игровом мире пока нет AI-конкурентов: спрос распределяется только между моделями, зарегистрированными в этом сохранении.")
-            }
-            if (isInsolvent) {
-                add("Компания стала неплатёжеспособной: расчётный остаток денежных средств опустился ниже нуля.")
-            }
-        }
-
-        val report = QuarterReport(
-            saveId = state.saveId,
-            period = state.calendar,
-            openingCash = company.cash,
-            closingCash = closingCash,
+        return CompanyQuarterSettlement(
+            updatedCompany = updatedCompany,
+            products = productResults,
+            updatedProducts = updatedProducts,
+            soldByProduct = soldByProduct,
+            marketingByBrand = marketingByBrand,
             revenue = revenue,
             productionCashSpend = productionCashSpend,
             costOfGoodsSold = costOfGoodsSold,
@@ -313,23 +479,133 @@ object QuarterResolutionEngine {
             obsolescenceCosts = obsolescenceCosts,
             operatingProfit = operatingProfit,
             netCashFlow = netCashFlow,
-            productionCapacityUnits = company.productionCapacityUnitsPerQuarter,
-            requestedProductionUnits = requestedByProduct.values.fold(0L) { total, value -> Math.addExact(total, value) },
-            unitsProduced = producedByProduct.values.fold(0L) { total, value -> Math.addExact(total, value) },
-            unitsSold = soldByProduct.values.fold(0L) { total, value -> Math.addExact(total, value) },
+            requestedProductionUnits = requestedByProduct.values.fold(0L, Math::addExact),
+            unitsProduced = producedByProduct.values.fold(0L, Math::addExact),
+            unitsSold = productResults.sumOf { it.unitsSold },
             endingInventoryUnits = productResults.sumOf { it.closingInventoryUnits },
-            actualManagementSpending = actualManagementSpending,
-            products = productResults,
-            segments = segmentReports,
-            warnings = warnings
-        )
-
-        return QuarterResolution(
-            nextState = nextState,
-            report = report,
-            validation = prepared.validation
+            actualManagementSpending = actualSpending
         )
     }
+
+    private fun share(units: Long, total: Long): Double =
+        if (total <= 0L) 0.0 else units.toDouble() / total.toDouble()
+
+    private fun capacityWeightedAveragePrice(
+        products: List<VehicleModel>,
+        state: GameState
+    ): Double {
+        if (products.isEmpty()) return 0.0
+        val countsByOwner = products.groupingBy { product ->
+            state.brands[product.brandId]?.companyId
+        }.eachCount()
+        var weightedPrice = 0.0
+        var totalCapacity = 0.0
+        products.forEach { product ->
+            val owner = state.brands[product.brandId]?.companyId?.let(state.companies::get)
+            val divisor = (countsByOwner[state.brands[product.brandId]?.companyId] ?: 1).coerceAtLeast(1)
+            val weight = ((owner?.productionCapacityUnitsPerQuarter ?: 0L).toDouble() / divisor)
+                .coerceAtLeast(1.0)
+            weightedPrice += product.listPrice.toMajorUnits() * weight
+            totalCapacity += weight
+        }
+        return if (totalCapacity <= 0.0) 0.0 else weightedPrice / totalCapacity
+    }
+
+    private fun offerAttractiveness(
+        product: VehicleModel,
+        state: GameState,
+        segment: MarketSegment
+    ): Double {
+        val brand = requireNotNull(state.brands[product.brandId])
+        val referencePrice = segment.economyParameters().referencePriceMajorUnits.toDouble()
+        val price = product.listPrice.toMajorUnits().coerceAtLeast(1.0)
+        val priceFit = (referencePrice / price).coerceIn(0.42, 1.75)
+        val qualityFit = 0.68 + product.qualityIndex * 0.58
+        val brandFit = brandAppealMultiplier(brand, segment)
+        val ageFit = modelAgeAppealMultiplier(segment, product.modelAgeQuarters)
+        return (priceFit * qualityFit * brandFit * ageFit).coerceAtLeast(0.015)
+    }
+
+    private fun estimateFixedOperatingCosts(
+        company: Company,
+        products: List<VehicleModel>,
+        currency: com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
+    ): Money {
+        val overheadMultiplier = if (products.isEmpty()) 1.0 else {
+            products.map { it.targetSegment.economyParameters().fixedOverheadMultiplier }.average()
+        }
+        val capacityOverhead = Math.multiplyExact(company.productionCapacityUnitsPerQuarter, 165L)
+        val baseMajorUnits = Math.addExact(5_800_000L, capacityOverhead)
+        return Money.fromMajorUnits(baseMajorUnits, currency).scaleByFactor(overheadMultiplier)
+    }
+
+    private fun updateBrands(
+        state: GameState,
+        products: Map<ProductId, VehicleModel>,
+        soldByProduct: Map<ProductId, Long>,
+        demandByProduct: Map<ProductId, Long>,
+        marketingByBrand: Map<BrandId, Money>,
+        currency: com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
+    ): Map<BrandId, Brand> = state.brands.mapValues { (brandId, brand) ->
+        val company = state.companies[brand.companyId]
+        val brandProducts = company?.productIds.orEmpty().mapNotNull(products::get)
+            .filter { it.brandId == brandId && it.status == ProductStatus.ACTIVE }
+        if (brandProducts.isEmpty()) return@mapValues brand
+
+        val sold = brandProducts.sumOf { soldByProduct[it.id] ?: 0L }
+        val demand = brandProducts.sumOf { demandByProduct[it.id] ?: 0L }
+        val focus = brandProducts.groupBy { it.targetSegment }
+            .mapValues { (_, items) -> items.sumOf { soldByProduct[it.id] ?: 0L } }
+            .maxByOrNull { it.value }?.key ?: brandProducts.first().targetSegment
+        val quality = brandProducts.map { it.qualityIndex }.average()
+        val freshness = brandProducts.map {
+            modelAgeAppealMultiplier(it.targetSegment, it.modelAgeQuarters)
+        }.average()
+        val averagePrice = brandProducts.map { it.listPrice.toMajorUnits() }.average()
+        val referencePrice = brandProducts.map {
+            it.targetSegment.economyParameters().referencePriceMajorUnits.toDouble()
+        }.average()
+        val valueFit = (1.0 - abs(averagePrice / referencePrice - 1.0) * 0.35).coerceIn(0.55, 1.0)
+        val fulfilment = if (demand <= 0L) 1.0 else (sold.toDouble() / demand).coerceIn(0.0, 1.0)
+        val satisfactionTarget = (
+            quality * 0.42 + freshness * 0.18 + valueFit * 0.18 + fulfilment * 0.22
+        ).coerceIn(0.05, 0.98)
+        val satisfaction = approach(brand.satisfaction, satisfactionTarget, 0.04)
+        val reputationTarget = (
+            quality * 0.42 + satisfaction * 0.22 + freshness * 0.16 +
+                valueFit * 0.12 + brand.awareness * 0.08
+        ).coerceIn(0.05, 0.98)
+        val reputation = approach(brand.reputation, reputationTarget, 0.025)
+        val marketingMajor = (marketingByBrand[brandId] ?: Money.zero(currency)).toMajorUnits()
+        val marketingIntensity = (marketingMajor / 1_500_000.0).coerceIn(0.0, 2.0)
+        val salesVisibility = (sold / 7_000.0).coerceIn(0.0, 1.0)
+        val awareness = (
+            brand.awareness + marketingIntensity * 0.0030 * (1.0 - brand.awareness) +
+                salesVisibility * 0.0007 - 0.0010
+        ).coerceIn(0.05, 0.98)
+        val loyalty = MarketSegment.entries.associateWith { segment ->
+            val target = if (segment == focus) {
+                (0.08 + satisfaction * 0.36 + reputation * 0.26 + awareness * 0.18).coerceIn(0.02, 0.95)
+            } else {
+                (0.015 + awareness * 0.10).coerceIn(0.02, 0.95)
+            }
+            val rate = if (segment == focus) 0.025 else 0.01
+            (brand.loyaltyBySegment.getValue(segment) +
+                (target - brand.loyaltyBySegment.getValue(segment)) * rate).coerceIn(0.02, 0.95)
+        }
+        brand.copy(
+            awareness = awareness,
+            reputation = reputation,
+            satisfaction = satisfaction,
+            loyaltyBySegment = loyalty
+        )
+    }
+
+    private fun approach(current: Double, target: Double, rate: Double): Double =
+        (current + (target - current) * rate).coerceIn(0.0, 1.0)
+
+    private fun Money.toMajorUnits(): Double =
+        minorUnits.toDouble() / currency.minorUnitsPerMajorUnit
 
     private fun advanceMarket(market: com.jaroapps.automotivetycoon.core.domain.model.MarketState, random: QuarterRandom): com.jaroapps.automotivetycoon.core.domain.model.MarketState {
         val oldMacro = market.macroEconomy
@@ -423,125 +699,4 @@ object QuarterResolutionEngine {
             MarketSegment.PREMIUM to 0.11
         )
     }
-
-    private fun capacityWeightedAveragePrice(
-        products: List<VehicleModel>,
-        state: GameState
-    ): Double {
-        if (products.isEmpty()) return 0.0
-        var weightedPrice = 0.0
-        var totalCapacity = 0.0
-        products.forEach { product ->
-            val owner = state.brands[product.brandId]?.companyId?.let(state.companies::get)
-            val weight = (owner?.productionCapacityUnitsPerQuarter ?: 0L).coerceAtLeast(1L).toDouble()
-            weightedPrice += product.listPrice.toMajorUnits() * weight
-            totalCapacity += weight
-        }
-        return if (totalCapacity <= 0.0) 0.0 else weightedPrice / totalCapacity
-    }
-
-    private fun offerAttractiveness(
-        product: VehicleModel,
-        state: GameState,
-        segment: MarketSegment
-    ): Double {
-        val brand = requireNotNull(state.brands[product.brandId])
-        val referencePrice = segment.economyParameters().referencePriceMajorUnits.toDouble()
-        val price = product.listPrice.toMajorUnits().coerceAtLeast(1.0)
-        val priceFit = (referencePrice / price).coerceIn(0.42, 1.75)
-        val qualityFit = 0.68 + product.qualityIndex * 0.58
-        val brandFit = brandAppealMultiplier(brand, segment)
-        val ageFit = modelAgeAppealMultiplier(segment, product.modelAgeQuarters)
-        return (priceFit * qualityFit * brandFit * ageFit).coerceAtLeast(0.015)
-    }
-
-    private fun estimateFixedOperatingCosts(
-        company: Company,
-        products: List<VehicleModel>,
-        currency: com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
-    ): Money {
-        val overheadMultiplier = if (products.isEmpty()) 1.0 else {
-            products.map { it.targetSegment.economyParameters().fixedOverheadMultiplier }.average()
-        }
-        val capacityOverhead = Math.multiplyExact(
-            company.productionCapacityUnitsPerQuarter,
-            165L
-        )
-        val baseMajorUnits = Math.addExact(5_800_000L, capacityOverhead)
-        return Money.fromMajorUnits(baseMajorUnits, currency).scaleByFactor(overheadMultiplier)
-    }
-
-    private fun updateBrands(
-        state: GameState,
-        products: Map<ProductId, VehicleModel>,
-        soldByProduct: Map<ProductId, Long>,
-        demandByProduct: Map<ProductId, Long>,
-        marketingByBrand: Map<com.jaroapps.automotivetycoon.core.domain.model.BrandId, Money>,
-        currency: com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
-    ): Map<com.jaroapps.automotivetycoon.core.domain.model.BrandId, Brand> {
-        val company = state.companies.getValue(state.playerCompanyId)
-        return company.brandIds.associateWith { brandId ->
-            val brand = state.brands.getValue(brandId)
-            val brandProducts = company.productIds.mapNotNull(products::get)
-                .filter { it.brandId == brandId && it.status == ProductStatus.ACTIVE }
-            if (brandProducts.isEmpty()) return@associateWith brand
-
-            val sold = brandProducts.sumOf { soldByProduct[it.id] ?: 0L }
-            val demand = brandProducts.sumOf { demandByProduct[it.id] ?: 0L }
-            val focus = brandProducts.groupBy { it.targetSegment }
-                .mapValues { (_, items) -> items.sumOf { soldByProduct[it.id] ?: 0L } }
-                .maxByOrNull { it.value }?.key ?: brandProducts.first().targetSegment
-            val quality = brandProducts.map { it.qualityIndex }.average()
-            val freshness = brandProducts.map {
-                modelAgeAppealMultiplier(it.targetSegment, it.modelAgeQuarters)
-            }.average()
-            val averagePrice = brandProducts.map { it.listPrice.toMajorUnits() }.average()
-            val referencePrice = brandProducts.map {
-                it.targetSegment.economyParameters().referencePriceMajorUnits.toDouble()
-            }.average()
-            val valueFit = (1.0 - abs(averagePrice / referencePrice - 1.0) * 0.35)
-                .coerceIn(0.55, 1.0)
-            val fulfilment = if (demand <= 0L) 1.0 else (sold.toDouble() / demand).coerceIn(0.0, 1.0)
-            val satisfactionTarget = (
-                quality * 0.42 + freshness * 0.18 + valueFit * 0.18 + fulfilment * 0.22
-            ).coerceIn(0.05, 0.98)
-            val satisfaction = approach(brand.satisfaction, satisfactionTarget, 0.04)
-            val reputationTarget = (
-                quality * 0.42 + satisfaction * 0.22 + freshness * 0.16 +
-                    valueFit * 0.12 + brand.awareness * 0.08
-            ).coerceIn(0.05, 0.98)
-            val reputation = approach(brand.reputation, reputationTarget, 0.025)
-            val marketingMajor = (marketingByBrand[brandId] ?: Money.zero(currency)).toMajorUnits()
-            val marketingIntensity = (marketingMajor / 1_500_000.0).coerceIn(0.0, 2.0)
-            val salesVisibility = (sold / 7_000.0).coerceIn(0.0, 1.0)
-            val awareness = (
-                brand.awareness + marketingIntensity * 0.0030 * (1.0 - brand.awareness) +
-                    salesVisibility * 0.0007 - 0.0010
-                ).coerceIn(0.05, 0.98)
-            val loyalty = MarketSegment.entries.associateWith { segment ->
-                val target = if (segment == focus) {
-                    (0.08 + satisfaction * 0.36 + reputation * 0.26 + awareness * 0.18)
-                        .coerceIn(0.02, 0.95)
-                } else {
-                    (0.015 + awareness * 0.10).coerceIn(0.02, 0.95)
-                }
-                val rate = if (segment == focus) 0.025 else 0.01
-                (brand.loyaltyBySegment.getValue(segment) +
-                    (target - brand.loyaltyBySegment.getValue(segment)) * rate)
-                    .coerceIn(0.02, 0.95)
-            }
-            brand.copy(
-                awareness = awareness,
-                reputation = reputation,
-                satisfaction = satisfaction,
-                loyaltyBySegment = loyalty
-            )
-        }
-    }
-
-    private fun approach(current: Double, target: Double, rate: Double): Double =
-        (current + (target - current) * rate).coerceIn(0.0, 1.0)
-
-    private fun Money.toMajorUnits(): Double =
-        minorUnits.toDouble() / currency.minorUnitsPerMajorUnit
 }

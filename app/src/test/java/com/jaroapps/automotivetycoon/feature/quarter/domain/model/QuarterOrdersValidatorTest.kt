@@ -75,7 +75,7 @@ class QuarterOrdersValidatorTest {
 
         val issues = QuarterOrdersValidator.validate(state, orders)
 
-        assertTrue(issues.any { it.code == "product_not_owned_by_player" })
+        assertTrue(issues.any { it.code == "product_not_owned_by_company" })
     }
 
     @Test
@@ -145,7 +145,7 @@ class QuarterOrdersValidatorTest {
 
         val issues = QuarterOrdersValidator.validate(state, orders)
 
-        assertTrue(issues.any { it.code == "brand_not_owned_by_player" })
+        assertTrue(issues.any { it.code == "brand_not_owned_by_company" })
     }
 
     @Test

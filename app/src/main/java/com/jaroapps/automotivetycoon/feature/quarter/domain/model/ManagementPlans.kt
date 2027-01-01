@@ -1,5 +1,6 @@
 package com.jaroapps.automotivetycoon.feature.quarter.domain.model
 
+import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
 import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
 import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
@@ -203,7 +204,8 @@ object ManagementPlanValidator {
         period: GameCalendar,
         annualPlan: AnnualManagementPlan,
         quarterOrders: QuarterOrders,
-        yearToDateSpending: ManagementSpending = ManagementSpending.zero(state.baseCurrency)
+        yearToDateSpending: ManagementSpending = ManagementSpending.zero(state.baseCurrency),
+        companyId: CompanyId = state.playerCompanyId
     ): ManagementPlanValidationResult {
         val issues = mutableListOf<ManagementPlanValidationIssue>()
         fun issue(
@@ -223,15 +225,15 @@ object ManagementPlanValidator {
             )
         }
 
-        val playerCompany = state.companies[state.playerCompanyId]
-        if (playerCompany == null) {
+        val owningCompany = state.companies[companyId]
+        if (owningCompany == null) {
             issue(
                 ManagementPlanIssueCode.INVALID_QUARTER_ORDERS,
-                "playerCompanyId",
-                "The player company does not exist."
+                "companies[$companyId]",
+                "The company submitting the plan does not exist."
             )
         }
-        QuarterOrdersValidator.validate(state, quarterOrders).forEach { orderIssue ->
+        QuarterOrdersValidator.validate(state, quarterOrders, companyId).forEach { orderIssue ->
             issue(
                 ManagementPlanIssueCode.INVALID_QUARTER_ORDERS,
                 "quarterOrders.${orderIssue.path}",
@@ -246,7 +248,7 @@ object ManagementPlanValidator {
         val ytdCurrencyMatches = yearToDateSpending.marketing.currency == currency
         val ordersCurrencyMatches =
             quarterOrders.marketingBudgetsByBrand.values.all { it.currency == currency }
-        val companyCurrencyMatches = playerCompany?.cash?.currency == currency
+        val companyCurrencyMatches = owningCompany?.cash?.currency == currency
         if (!limitsCurrencyMatches || !ytdCurrencyMatches || !ordersCurrencyMatches ||
             !companyCurrencyMatches
         ) {
@@ -258,7 +260,7 @@ object ManagementPlanValidator {
         }
 
         if (limitsCurrencyMatches && ytdCurrencyMatches && ordersCurrencyMatches &&
-            companyCurrencyMatches && playerCompany != null
+            companyCurrencyMatches && owningCompany != null
         ) {
             val planned = try {
                 quarterOrders.plannedSpending(currency)
@@ -315,13 +317,13 @@ object ManagementPlanValidator {
                         "plannedSpending.total",
                         "Quarterly commitments exceed the supported money range."
                     )
-                } else if (playerCompany.cash < quarterSpend) {
+                } else if (owningCompany.cash < quarterSpend) {
                     issue(
                         ManagementPlanIssueCode.INSUFFICIENT_CASH,
                         "plannedSpending",
                         "Marketing and market-research commitments exceed current cash."
                     )
-                } else if (playerCompany.cash - quarterSpend < annualPlan.minimumCashReserve) {
+                } else if (owningCompany.cash - quarterSpend < annualPlan.minimumCashReserve) {
                     issue(
                         ManagementPlanIssueCode.MINIMUM_CASH_RESERVE_AT_RISK,
                         "minimumCashReserve",
@@ -355,14 +357,16 @@ object ManagementPlanExecutor {
     fun prepareExecution(
         state: GameState,
         approvedPlan: ApprovedManagementPlan,
-        yearToDateSpending: ManagementSpending = ManagementSpending.zero(state.baseCurrency)
+        yearToDateSpending: ManagementSpending = ManagementSpending.zero(state.baseCurrency),
+        companyId: CompanyId = state.playerCompanyId
     ): ManagementPlanExecutionResult {
         val validation = ManagementPlanValidator.validate(
             state = state,
             period = approvedPlan.period,
             annualPlan = approvedPlan.annualPlan,
             quarterOrders = approvedPlan.quarterOrders,
-            yearToDateSpending = yearToDateSpending
+            yearToDateSpending = yearToDateSpending,
+            companyId = companyId
         )
         if (!validation.isValid) return ManagementPlanExecutionResult(validation, null)
 

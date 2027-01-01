@@ -2,6 +2,7 @@ package com.jaroapps.automotivetycoon.feature.quarter.domain.model
 
 import com.jaroapps.automotivetycoon.core.domain.model.BrandId
 import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
+import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
@@ -60,7 +61,8 @@ object QuarterOrdersValidator {
 
     fun validate(
         state: GameState,
-        orders: QuarterOrders
+        orders: QuarterOrders,
+        companyId: CompanyId = state.playerCompanyId
     ): List<QuarterOrdersValidationIssue> = buildList {
         if (state.phase != GamePhase.PLANNING) {
             add(
@@ -72,21 +74,21 @@ object QuarterOrdersValidator {
             )
         }
 
-        val playerCompany = state.companies[state.playerCompanyId]
-        if (playerCompany == null) {
+        val owningCompany = state.companies[companyId]
+        if (owningCompany == null) {
             add(
                 QuarterOrdersValidationIssue(
-                    code = "player_company_missing",
-                    path = "playerCompanyId",
-                    message = "The player company does not exist."
+                    code = if (companyId == state.playerCompanyId) "player_company_missing" else "company_missing",
+                    path = if (companyId == state.playerCompanyId) "playerCompanyId" else "companies[$companyId]",
+                    message = "The company submitting orders does not exist."
                 )
             )
-        } else if (playerCompany.status != CompanyStatus.ACTIVE) {
+        } else if (owningCompany.status != CompanyStatus.ACTIVE) {
             add(
                 QuarterOrdersValidationIssue(
-                    code = "player_company_not_active",
-                    path = "playerCompanyId",
-                    message = "A company that is not active cannot submit new quarter orders."
+                    code = if (companyId == state.playerCompanyId) "player_company_not_active" else "company_not_active",
+                    path = if (companyId == state.playerCompanyId) "playerCompanyId" else "companies[$companyId]",
+                    message = "Only an active company can submit new quarter orders."
                 )
             )
         }
@@ -103,16 +105,16 @@ object QuarterOrdersValidator {
                 )
             } else {
                 val brand = state.brands[product.brandId]
-                val isPlayerProduct = playerCompany != null &&
-                    productId in playerCompany.productIds &&
-                    brand?.companyId == playerCompany.id
+                val isOwnedProduct = owningCompany != null &&
+                    productId in owningCompany.productIds &&
+                    brand?.companyId == owningCompany.id
 
-                if (!isPlayerProduct) {
+                if (!isOwnedProduct) {
                     add(
                         QuarterOrdersValidationIssue(
-                            code = "product_not_owned_by_player",
+                            code = "product_not_owned_by_company",
                             path = "productOrders[$productId]",
-                            message = "Orders can only be submitted for products owned by the player company."
+                            message = "Orders can only be submitted for products owned by the company submitting them."
                         )
                     )
                 }
@@ -161,15 +163,15 @@ object QuarterOrdersValidator {
 
         orders.marketingBudgetsByBrand.forEach { (brandId, budget) ->
             val brand = state.brands[brandId]
-            if (brand == null || playerCompany == null ||
-                brand.companyId != playerCompany.id ||
-                brandId !in playerCompany.brandIds
+            if (brand == null || owningCompany == null ||
+                brand.companyId != owningCompany.id ||
+                brandId !in owningCompany.brandIds
             ) {
                 add(
                     QuarterOrdersValidationIssue(
-                        code = "brand_not_owned_by_player",
+                        code = "brand_not_owned_by_company",
                         path = "marketingBudgetsByBrand[$brandId]",
-                        message = "Marketing budgets can only be assigned to brands owned by the player company."
+                        message = "Marketing budgets can only be assigned to brands owned by the company submitting them."
                     )
                 )
             }
@@ -198,9 +200,10 @@ object QuarterOrdersValidator {
 
     fun requireValid(
         state: GameState,
-        orders: QuarterOrders
+        orders: QuarterOrders,
+        companyId: CompanyId = state.playerCompanyId
     ) {
-        val issues = validate(state, orders)
+        val issues = validate(state, orders, companyId)
         require(issues.isEmpty()) {
             issues.joinToString(separator = "\n") { "${it.path}: ${it.message}" }
         }

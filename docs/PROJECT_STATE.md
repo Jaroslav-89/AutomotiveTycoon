@@ -40,6 +40,7 @@
 - Добавлена модель VehicleModel и связь продукта с брендом и компанией.
 - Добавлены QuarterOrders, уровни исследования рынка, цены/планы выпуска по продуктам и бюджеты маркетинга по брендам; валидация проверяет владение, статус продукта, фазу хода, валюту и допустимость значений.
 - Общие доменные модели находятся в core/domain/model; квартальные заказы и их валидация — в feature/quarter/domain/model.
+- Добавлены семь архетипов директоров, нормализованные характеристики, nullable-связь Company.directorId и каталог directors в GameState; отсутствие директора означает ручное управление.
 - Unit tests модели продукта и квартальных заказов, а также debug build прошли CI run #8.
 - Квартальный расчёт, QuarterResolution, производственные мощности и сохранения пока не реализованы.
 - Приложение должно поддерживать портретную и альбомную ориентации. Не включать принудительную ориентацию.
@@ -55,6 +56,7 @@
 - [x] Добавлен Android CI workflow для unit tests и debug APK.
 - [x] Подтверждён успешный запуск CI после исправления Android SDK package ID.
 - [ ] Реализован первый игровой вертикальный срез.
+- [x] Зафиксирован доменный контракт директора и жизненного цикла управленческих предложений; CI нового PR ожидается.
 - [x] Проверить продуктовую модель и QuarterOrders в CI run #8 и открыть Draft PR #5.
 - [x] Подтвердить CI для актуального доменного commit и обновить PR #4 (run #6 — success).
 - [x] Адаптивная UI-оболочка проверена в CI run #3: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53165757299
@@ -93,6 +95,9 @@
 - [x] Удалить демонстрационный Greeting и создать базовую Compose-навигацию (CI run #3 — success).
 - [x] Создать первую версию доменных типов GameState, GameCalendar, Company, Market и Brand; unit tests и debug build прошли CI run #6.
 - [x] Определить VehicleModel, QuarterOrders и командную валидацию; unit tests и debug build прошли CI run #8.
+- [x] Добавить Director/DirectorArchetype/DirectorTraits и проверку ссылок назначения директора.
+- [x] Добавить типизированный ManagementProposal с периодом ANNUAL/QUARTERLY и состояниями PENDING, ACCEPTED_UNCHANGED, EDITED, DECLINED.
+- [ ] Реализовать генерацию годовых и квартальных предложений, их редактирование в UI и передачу только утверждённых решений в игровой цикл.
 - [ ] Определить QuarterResolution и структуру квартального отчёта.
 - [ ] Реализовать каркас перехода на один квартал с детерминированным random state.
 - [ ] Добавить Room-схему и локальное сохранение/загрузку GameState с миграциями.
@@ -134,7 +139,9 @@
 - Добавлены MacroEconomicState, MarketSegmentState, MarketState.
 - `GameStateValidator` проверяет наличие компании игрока, валюту денежных полей и ссылки компания ↔ бренд ↔ продукт. Банкротство игрока допустимо как терминальное состояние.
 - `VehicleModel` описывает активную/снятую с производства модель, сегмент, цену, базовую себестоимость, качество, складские остатки и возраст поколения.
-- `QuarterOrders` хранит частичные решения игрока по цене и выпуску каждой модели, маркетинговым бюджетам брендов и уровню исследования рынка. Отсутствующая позиция означает сохранение текущего плана.
+- `QuarterOrders` хранит частичные решения игрока по цене и выпуску каждой модели, маркетинговым бюджетам брендов и уровню исследования рынка.
+- `Director` хранит архетип и семь нормализованных характеристик; семь стартовых профилей перенесены из reference-прототипа. `Company.directorId == null` означает ручное управление.
+- `ManagementProposal<TDecision>` отделяет рекомендации от приказов: только принятый без изменений или отредактированный вариант возвращает payload для дальнейшей валидации/исполнения; ожидающее и отклонённое предложение ничего не исполняет. Отсутствующая позиция означает сохранение текущего плана.
 - `QuarterOrdersValidator` блокирует управление чужими продуктами/брендами, снятыми с производства моделями, отрицательными значениями, неверной валютой и изменением решений вне фазы PLANNING.
 - `MarketResearchLevel` сохраняет уровни и параметры точности/стоимости из прототипа; исследование повышает точность прогноза, но не меняет фактический рынок.
 - Unit tests покрывают деньги, календарь, связи компании/бренда/продукта и валидацию квартальных заказов.
@@ -148,6 +155,7 @@
 - Денежная точность новой модели зафиксирована в минимальных единицах валюты; при переносе формул старого движка потребуется явный адаптер из Double и документированное округление.
 - Текущий `targetProductionUnits` — управленческий план, а не обещание выпуска: до реализации заводов/контрактного производства движок не может проверить физическую мощность.
 - Сложность систем требует сохранения стабильной схемы состояния и миграций.
+- Генератор управленческих предложений пока не реализован: новые доменные типы задают контракт, но не создают автоматические рекомендации. Сохранение директорских профилей и предложений будет включено в Room только вместе с сериализацией всего игрового state.
 - CI run #6 успешно проверил текущую доменную основу; instrumentation tests пока не включены, поскольку требуют отдельного эмуляторного job.
 - Workflow запускает unit tests и debug build; instrumentation tests требуют отдельного эмуляторного job и пока не включены.
 
@@ -166,5 +174,6 @@
 - PR #3: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/3 — адаптивная UI-оболочка, Draft, base `feature/android-ci`. CI run #3 — success на кодовом commit `c2cd7a517de4a32e50ecdd1917e4063eb217a432`.
 - PR #4: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/4 — доменная основа, Draft, base `feature/adaptive-game-shell`. CI run #6 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53167035371, commit `303a3a1af4b448c572036e98271aa8f5da9a7d7f`.
 - PR #5: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/5 — продукты и квартальные заказы, Draft, base `feature/game-state-domain-foundation`. CI run #8 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53168193036; code commit `e5f2eb1841a9a5a94e46a53b1da651e5d6fec092`.
-- PR #6: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/6 — архитектурная основа, Draft, base `feature/product-quarter-order-contract`. CI run #17 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53171676302; CI run #18 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53172266887; последний проверенный code commit `43f834e644dc4010a99da25967ba7fe7a1473397`. Последующий commit `01c4dc33eec4432eea31d6bd8216951efdc702c8` содержит только обновление README и PROJECT_STATE.
+- PR #6: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/6 — архитектурная основа, Draft, base `feature/product-quarter-order-contract`. CI run #17 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53171676302; CI run #18 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53172266887; последний проверенный code commit `43f834e644dc4010a99da25967ba7fe7a1473397`. Последующий commit `ce45564f431a8babb36a0ddc3fe3b991223335df` обновляет документацию.
+- PR #7: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/7 — доменные модели директоров и управленческих предложений, Draft, stacked base `feature/clean-architecture-foundation`; CI pending.
 - Все PR #1–#6 остаются открытыми Draft; слияние не выполнялось.

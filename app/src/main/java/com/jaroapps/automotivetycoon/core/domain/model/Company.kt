@@ -16,7 +16,9 @@ data class Company(
     val debt: Money,
     val brandIds: Set<BrandId>,
     val productIds: Set<ProductId> = emptySet(),
-    val status: CompanyStatus = CompanyStatus.ACTIVE
+    val status: CompanyStatus = CompanyStatus.ACTIVE,
+    /** Null means the owner manages the company manually without director proposals. */
+    val directorId: DirectorId? = null
 ) {
     init {
         require(name.isNotBlank()) { "Company name must not be blank." }

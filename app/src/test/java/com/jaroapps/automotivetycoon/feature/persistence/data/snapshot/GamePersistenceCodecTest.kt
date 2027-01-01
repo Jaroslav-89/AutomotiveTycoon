@@ -20,6 +20,7 @@ import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ProductQuarter
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterOrders
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterResolutionEngine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -39,6 +40,31 @@ class GamePersistenceCodecTest {
         assertEquals(5, restored.factoryFacilities.size)
         assertEquals(5, restored.productionLines.size)
         assertEquals(game.randomState, restored.randomState)
+    }
+
+    @Test
+    fun legacyGameStatePayloadWithoutProductionFieldsKeepsOriginalCapacity() {
+        val legacyState = world().copy(
+            factoryFacilities = emptyMap(),
+            productionLines = emptyMap(),
+            contractManufacturingAgreements = emptyMap()
+        )
+        val encoded = codec.encodeGameState(legacyState)
+        val legacyPayload = encoded.replace(
+            ",\"factoryFacilities\":[],\"productionLines\":[],\"manufacturingContracts\":[]",
+            ""
+        )
+        assertNotEquals(encoded, legacyPayload)
+
+        val restored = codec.decodeGameState(legacyPayload)
+        val player = restored.companies.getValue(restored.playerCompanyId)
+
+        assertEquals(legacyState, restored)
+        assertTrue(restored.factoryFacilities.isEmpty())
+        assertEquals(
+            player.productionCapacityUnitsPerQuarter,
+            restored.productionCapacityFor(player.id).totalCapacityUnits
+        )
     }
 
     @Test

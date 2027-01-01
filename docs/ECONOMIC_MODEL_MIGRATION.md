@@ -1,0 +1,157 @@
+# Economic Model Migration
+
+## 1. Purpose and reference snapshot
+
+This document describes how the existing economic prototype is used as the reference for the full game.
+
+Reference repository:
+- [AutomotiveTycoonMathematicalModel](https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel)
+- Reference branch: `feature/management-era-diagnostics`
+- Reference commit: `fbab5fd0707ba4cb573ff11b1a3005f37b82be22`
+- Related open Draft PR: [#6 — management-era diagnostics](https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/pull/6)
+
+The reference commit is an explicit snapshot of the prototype, not a dependency that this app can call at runtime. The two repositories are separate projects, and the mathematical-model PR is still open and stacked on earlier prototype work.
+
+The goal is to preserve tested economic behaviour while adapting the model to a persistent, player-driven, one-quarter-at-a-time game.
+
+## 2. What already exists in the prototype
+
+### 2.1 Domain and simulation data
+
+`simulation-core/.../SimulationModels.kt` contains:
+- five buyer segments: ECONOMY, FAMILY, SUV, SPORT and PREMIUM;
+- strategy profiles MASS_MARKET, FAMILY, SUV, SPORT, PREMIUM and NICHE;
+- market-research levels with forecast-accuracy effects and quarterly costs;
+- market events;
+- simulation configuration and quarter/company/segment result snapshots.
+
+Several economic parameters are embedded in enum entries, such as initial demand weight, reference price, buyer-budget multiplier, fixed-overhead multiplier, development-cost multiplier, income sensitivity, price elasticity and model obsolescence. In the game, identifiers and tuning definitions should be separated so balance data can evolve without changing identity semantics.
+
+### 2.2 Reusable deterministic formulas
+
+The following source files contain useful formula-level logic:
+
+| Prototype source | Responsibility | Planned game destination |
+|---|---|---|
+| `MarketEconomy.kt` | Affordability, income sensitivity, model-age appeal and learning-by-doing | `domain/economy/market` and product-economy policies |
+| `BrandEconomy.kt` | Awareness, reputation, satisfaction, segment loyalty and brand appeal | `domain/systems/brand` |
+| `ManagementEconomy.kt` | Director traits/archetypes, management effects and slow market regimes | `domain/systems/management` and `domain/economy/macro` |
+| `SimulationModels.kt` | Segment and strategy parameters plus report value objects | Domain identifiers, tuning definitions and report DTOs |
+
+These formulas should be ported with focused tests and provenance comments. They should not be copied as one large block into UI or ViewModel code.
+
+### 2.3 Current engine limitation
+
+`SimulationEngine.run(config)` creates a seeded `Random`, local market-cycle variables, a private mutable `CompanyState`, active market events and local company collections. It then executes `repeat(config.years * 4)` and returns the completed history.
+
+The existing engine does not expose a serializable world state or a public one-quarter transition. A caller cannot pause after a quarter, save every hidden local variable and resume the same simulation by passing a new state. It is therefore a research runner, not yet the runtime API required by the game.
+
+## 3. Mapping prototype concepts to game concepts
+
+| Existing prototype concept | New game representation | Status |
+|---|---|---|
+| `MarketSegment` | `MarketSegment` identity plus separate segment tuning definitions | Identity added; tuning table not yet ported |
+| `StrategyProfile` | Starting business/positioning configuration and company strategy | Initial profile identifiers added; full configuration not yet ported |
+| `CompanyState` | `Company` plus separate product, production, inventory, management and finance aggregates | Partial: Company exists; other aggregates not yet implemented |
+| `BrandState` | `Brand` | Initial brand model added |
+| `DirectorTraits` / `DirectorArchetype` | Director aggregate assigned to a company | Not yet implemented |
+| Market cycles and active events | Persisted macro state, cycle phases, active events and deterministic random state | Partial macro state added; phases/events not yet modelled in full |
+| `MarketResearchLevel` | Player research policy and estimated information quality | Not yet implemented |
+| `CompanyQuarterResult` / `QuarterSnapshot` | Player-facing `QuarterReport`, competitor summaries and event journal | Not yet implemented |
+| Final simulation result | Save state plus persistent history of quarter reports | Not yet implemented |
+
+The new `Company` and `Brand` are deliberately separate. Customer recognition and loyalty belong to the brand, while cash, debt and legal ownership belong to the company.
+
+The `NICHE` profile deserves special treatment: in the prototype it focuses on SPORT but has a distinct price, quality, capacity and production-cost configuration. It must not be collapsed into the SPORT profile merely because both target the same segment.
+
+## 4. Units, money and precision
+
+The prototype uses floating-point numeric values for prices, cash, revenue, expenses and costs. The new domain uses `Money` backed by integer minor units and an explicit `CurrencyCode`.
+
+Rules for migration:
+1. Do not copy prototype `Double` money values directly into UI state or persistent game state.
+2. Define the prototype's base monetary unit explicitly at the adapter boundary.
+3. Convert to `Money` with a documented rounding rule at the smallest supported currency unit.
+4. Keep `Double` for dimensionless indices, probabilities, normalized traits and continuous economic coefficients where appropriate.
+5. For financial calculations that combine multiple line items, perform exact money operations and round only at explicitly defined boundaries.
+6. Currency conversion must be an explicit FX operation; amounts in different currencies cannot be added or compared directly.
+
+The initial domain currently supports USD, EUR, GBP and JPY as currency identifiers. This is not yet a full multi-currency accounting system.
+
+## 5. Preserve information limits and quarterly causality
+
+The current prototype deliberately separates forecasts from realized market conditions:
+- companies form forecasts and production plans using previous observations;
+- macroeconomic changes and unexpected events update the real market after the plan is formed;
+- buyers are then allocated among actual available offers;
+- production, inventory, sales, costs, cash and solvency are resolved;
+- brand state and strategic decisions are advanced as part of the quarter.
+
+This sequencing is essential. The AI must not see the current quarter's surprise event before making its plan. Paid market research narrows forecast error; it does not reveal the future or guarantee the actual market outcome.
+
+The game engine will make these stages explicit and test their ordering. The exact final sequence must preserve the causal dependencies of the reference model, even if implementation details are reorganized.
+
+## 6. Target runtime contract
+
+The game needs an immutable, externally visible transition:
+
+```kotlin
+fun advanceQuarter(
+    state: GameState,
+    orders: QuarterOrders
+): QuarterResolution
+```
+
+The transition must not depend on Android APIs, wall-clock time, network state or hidden mutable singleton data.
+
+`QuarterResolution` will contain the next state, report, events and validation/diagnostic information. Confirmed player orders and deterministic random state must be sufficient to reproduce the same quarter result.
+
+The new engine must preserve all state that the current prototype keeps in local variables, including:
+- company-level financial and operating state;
+- inventory, model age and refresh history;
+- segment specialization experience;
+- loss streaks and strategy/focus state;
+- brand awareness, reputation, satisfaction and per-segment loyalty;
+- macro-cycle phases and periods;
+- active market event type, severity and remaining duration;
+- deterministic random-generator state or independent reproducible sub-seeds;
+- previous-quarter market observations used by forecasts.
+
+This is why the first domain types are only a foundation. The transition API should not be implemented until the required persistent state has been identified and represented.
+
+## 7. Randomness and reproducibility
+
+The prototype creates a seeded Kotlin `Random` inside the full simulation run. The game must persist enough random state to continue after app closure.
+
+Preferred direction:
+- define a small domain-level deterministic random source with an explicit state;
+- derive independent sub-streams or sub-seeds for macro events, AI decisions and demand noise;
+- persist the current random state in `GameState`;
+- add tests proving that the same state and orders produce identical next state and report;
+- avoid allowing a new random call in one subsystem to silently change unrelated results in another subsystem.
+
+Do not use the device's current time or non-seeded platform randomness inside economic calculations.
+
+## 8. Transfer sequence
+
+1. **Freeze reference scenarios.** Select a compact set of seeds and strategy/research/director combinations from the prototype. Save expected quarter and long-run metrics as test fixtures.
+2. **Port pure formulas.** Transfer market, brand and director formula functions with direct unit tests and documented unit conventions.
+3. **Expand persistent domain state.** Add product, production, inventory, director, active-event and market-history aggregates as their requirements become concrete.
+4. **Build the quarterly transition.** Extract the current order of operations into explicit, testable stages; persist all inputs required to resume.
+5. **Compare outcomes.** For equivalent initial conditions and orders, compare the new engine with the reference implementation. Differences must be explained by intentional feature changes, not hidden drift.
+6. **Connect the UI.** Expose only validated commands and player-facing report values through the application layer.
+7. **Retire prototype-only structures.** Batch runners, CSV aggregation and experimental diagnostics remain development tools unless the game has a concrete runtime reason to reuse them.
+
+## 9. New game systems not supplied by the prototype
+
+The existing prototype is not a complete tycoon game. The following systems need new models and causal rules:
+- multiple independently managed vehicle models and product platforms;
+- variable-duration engineering projects and R&D portfolios;
+- owned factories, production lines, contract manufacturing and supply agreements;
+- supplier relationships, component shortages and purchase commitments;
+- term loans, repayment schedules, collateral and covenants;
+- equity issuance, voting and dividend rights;
+- subsidiaries, groups, acquisitions, distressed-asset auctions and IP ownership/licensing;
+- motorsport teams, facilities, staff, sponsorship and delayed brand/technology effects.
+
+These systems must be designed as part of the game domain, then integrated with the preserved market and brand logic. They should not be simulated through arbitrary cash bonuses or disconnected counters.

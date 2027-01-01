@@ -47,7 +47,7 @@
 - [x] Добавлен Android CI workflow для unit tests и debug APK.
 - [x] Подтверждён успешный запуск CI после исправления Android SDK package ID.
 - [ ] Реализован первый игровой вертикальный срез.
-- [ ] Подтвердить CI для актуального доменного commit и обновить PR #4.
+- [x] Подтвердить CI для актуального доменного commit и обновить PR #4 (run #6 — success).
 - [x] Адаптивная UI-оболочка проверена в CI run #3: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53165757299
 
 ## 5. Принятые решения
@@ -75,7 +75,7 @@
 
 ### Этап 1 — игровой фундамент
 - [x] Удалить демонстрационный Greeting и создать базовую Compose-навигацию (CI run #3 — success).
-- [x] Создать первую версию доменных типов GameState, GameCalendar, Company, Market и Brand.
+- [x] Создать первую версию доменных типов GameState, GameCalendar, Company, Market и Brand; unit tests и debug build прошли CI run #6.
 - [ ] Определить QuarterOrders, командную валидацию и QuarterResolution.
 - [ ] Реализовать каркас перехода на один квартал с детерминированным random state.
 - [ ] Добавить первичное сохранение/загрузку с версией схемы.
@@ -123,9 +123,9 @@
 
 - Экономический движок старого проекта рассчитан на полный запуск длительной симуляции; его нужно адаптировать к последовательному квартальному переходу.
 - Нельзя копировать лабораторные агрегаты напрямую в игровой UI: требуется контракт игровых данных и отчётов.
-- Нужно зафиксировать единицы измерения и денежную точность до реализации значительной части финансовых систем.
+- Денежная точность новой модели зафиксирована в минимальных единицах валюты; при переносе формул старого движка потребуется явный адаптер из Double и документированное округление.
 - Сложность систем требует сохранения стабильной схемы состояния и миграций.
-- CI workflow проверен успешным run #2; instrumentation tests пока не включены, поскольку требуют отдельного эмуляторного job.
+- CI run #6 успешно проверил текущую доменную основу; instrumentation tests пока не включены, поскольку требуют отдельного эмуляторного job.
 - Workflow запускает unit tests и debug build; instrumentation tests требуют отдельного эмуляторного job и пока не включены.
 
 ## 9. Как продолжать работу после переноса контекста
@@ -141,5 +141,5 @@
 - PR #1: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/1 — проектная документация, Draft, base `dev`.
 - PR #2: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/2 — Android CI, Draft, base `feature/project-foundation-and-game-spec` (stacked PR, зависит от PR #1). CI run #2 — success, commit `9c4819cf1c09a20309b75f25ab1d86381d49acdd`.
 - PR #3: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/3 — адаптивная UI-оболочка, Draft, base `feature/android-ci`. CI run #3 — success на кодовом commit `c2cd7a517de4a32e50ecdd1917e4063eb217a432`.
-- PR #4: готовится для `feature/game-state-domain-foundation` → `feature/adaptive-game-shell` (stacked PR).
+- PR #4: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/4 — доменная основа, Draft, base `feature/adaptive-game-shell`. CI run #6 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53167035371, commit `303a3a1af4b448c572036e98271aa8f5da9a7d7f`.
 - Все PR #1–#4 остаются открытыми Draft; слияние не выполнялось.

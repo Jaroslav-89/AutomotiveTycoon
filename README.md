@@ -8,10 +8,10 @@
 
 - Android-приложение на Kotlin и Jetpack Compose.
 - Реализован адаптивный UI-shell: штаб-квартира, рынок, продукты, операции и финансы.
-- Добавлена первая Kotlin-доменная модель игрового мира; квартальная симуляция и сохранения находятся в разработке.
+- Добавлена первая Kotlin-доменная модель игрового мира; её unit tests и debug build прошли CI. Квартальная симуляция и сохранения находятся в разработке.
 - Основная интеграционная ветка разработки: `dev`.
 - Проектная спецификация и план первой игровой версии ведутся в `docs/`.
-- GitHub Actions workflow настроен и успешно проверен для unit tests и debug APK build ([последний CI run](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53165757299)).
+- GitHub Actions workflow настроен и успешно проверен для unit tests и debug APK build ([последний CI run](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53167035371)).
 - Игровой цикл планируется как последовательность кварталов: подготовка решений → расчёт квартала → отчёт → следующий квартал.
 
 См. [PROJECT_STATE.md](docs/PROJECT_STATE.md), чтобы узнать, что уже сделано и что является следующим шагом.
@@ -21,6 +21,7 @@
 - [Концепция и игровой дизайн](docs/GAME_DESIGN.md)
 - [UX/UI спецификация](docs/UX_UI_SPEC.md)
 - [Техническая архитектура](docs/TECHNICAL_ARCHITECTURE.md)
+- [План переноса экономической модели](docs/ECONOMIC_MODEL_MIGRATION.md)
 - [Состояние и план проекта](docs/PROJECT_STATE.md)
 - [Процесс разработки](docs/DEVELOPMENT_WORKFLOW.md)
 

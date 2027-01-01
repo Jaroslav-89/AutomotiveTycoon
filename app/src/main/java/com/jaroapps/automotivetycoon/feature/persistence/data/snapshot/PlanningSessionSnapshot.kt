@@ -200,14 +200,14 @@ private fun AnnualPlanSnapshot.toDomain() = AnnualManagementPlan(
     minimumCashReserve = minimumCashReserve.toDomain()
 )
 
-private fun ManagementSpending.toSnapshot() = ManagementSpendingSnapshot(
+internal fun ManagementSpending.toSnapshot() = ManagementSpendingSnapshot(
     marketing = marketing.toSnapshot(),
     marketResearch = marketResearch.toSnapshot(),
     researchAndDevelopment = researchAndDevelopment.toSnapshot(),
     capitalInvestment = capitalInvestment.toSnapshot()
 )
 
-private fun ManagementSpendingSnapshot.toDomain() = ManagementSpending(
+internal fun ManagementSpendingSnapshot.toDomain() = ManagementSpending(
     marketing = marketing.toDomain(),
     marketResearch = marketResearch.toDomain(),
     researchAndDevelopment = researchAndDevelopment.toDomain(),

@@ -10,11 +10,11 @@
 
 Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже, если формулировки расходятся.
 
-- **Текущая feature-ветка:** `feature/room-persistence`; последний кодовый commit `6057ddfc7ac7cf01a1be84be751ce800e3ce7642`.
+- **Текущая feature-ветка:** `feature/room-persistence`; последний кодовый commit `6057ddfc7ac7cf01a1be84be751ce800e3ce7642`, последний документационный commit `9b802a5deb404bf4fe0bb9a97277531623f0a9a0`.
 - **Стек:** `feature/room-persistence` → `feature/ai-competitor-market` (PR #14) → `docs/playable-game-roadmap` (PR #13) → `feature/quarter-resolution-engine` (PR #12). Все PR остаются stacked.
 - **Текущий PR:** [Draft PR #15](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/15), base `feature/ai-competitor-market`, OPEN, Draft, unmerged.
-- **Последний успешный CI persistence-кода:** [run #53205630372 (run #97) — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53205630372) для кода `dcadba0396f85c69c878ad92fcb06da9b9647789`; прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`.
-- **Проверка финального hardening commit:** [run #53206091555 (run #99)](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53206091555) для `6057ddfc7ac7cf01a1be84be751ce800e3ce7642`; на момент этого обновления выполняется. Run #98 был отменён последующим push и не считается проверкой.
+- **Последний успешный CI persistence-кода:** [run #53206091555 (run #99) — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53206091555) для кода `6057ddfc7ac7cf01a1be84be751ce800e3ce7642`; прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`. Run #97 также был успешен на предыдущем code commit.
+- **Проверка финального hardening commit:** [run #53206091555 (run #99) — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53206091555) для `6057ddfc7ac7cf01a1be84be751ce800e3ce7642`. Run #98 был отменён последующим push и не считается проверкой.
 - **PR #1–#15:** OPEN, Draft, unmerged; никакой merge не выполнялся.
 - **`main` и `dev`:** остаются на исходном scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка ещё не интегрирована.
 - **Что уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots; восстановление полного GameState, всех компаний, randomState, планирования, proposal review и истории отчётов; UI списка сохранений с продолжением и подтверждением удаления; одна Room-транзакция для результата квартала, сессии и отчёта.

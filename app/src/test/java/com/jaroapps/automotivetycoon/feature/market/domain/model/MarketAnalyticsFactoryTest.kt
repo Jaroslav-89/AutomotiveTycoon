@@ -1,0 +1,131 @@
+package com.jaroapps.automotivetycoon.feature.market.domain.model
+
+import com.jaroapps.automotivetycoon.core.domain.model.*
+import com.jaroapps.automotivetycoon.feature.newgame.domain.factory.NewGameFactory
+import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.AnnualManagementPlan
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ApprovedManagementPlan
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanApproval
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.MarketResearchLevel
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementSpending
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ProductQuarterOrder
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterOrders
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterResolutionEngine
+import com.jaroapps.automotivetycoon.core.domain.model.Money
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MarketAnalyticsFactoryTest {
+    @Test
+    fun newGameShowsAllSegmentsCompaniesAndVehicleOffersWithoutFakeSales() {
+        val state = world()
+
+        val analytics = MarketAnalyticsFactory.create(state, emptyList())
+
+        assertEquals(GameCalendar(2027, 1), analytics.currentPeriod)
+        assertEquals(5, analytics.segments.size)
+        assertEquals(5, analytics.companies.size)
+        assertEquals(5, analytics.products.size)
+        assertEquals(emptyList<MarketHistoryPoint>(), analytics.history)
+        assertTrue(analytics.companies.first().isPlayer)
+        assertTrue(analytics.companies.all { it.unitsSold == 0L && it.marketShare == 0.0 })
+        assertTrue(analytics.segments.all { it.lastIndustrySales == 0L && it.lastPlayerShare == 0.0 })
+    }
+
+    @Test
+    fun completedQuarterPopulatesSegmentSalesCompetitorRankingsAndMarketShares() {
+        val state = world()
+        val resolution = QuarterResolutionEngine.resolve(state, approvedPlan(state))
+        val analytics = MarketAnalyticsFactory.create(resolution.nextState, listOf(resolution.report))
+        val report = resolution.report
+
+        assertEquals(report.period, analytics.lastCompletedPeriod)
+        assertEquals(5, analytics.companies.size)
+        assertEquals(report.unitsSold, analytics.companies.first { it.isPlayer }.unitsSold)
+        assertEquals(report.revenue, analytics.companies.first { it.isPlayer }.revenue)
+        assertEquals(report.totalIndustryUnitsSold, analytics.segments.sumOf { it.lastIndustrySales })
+        assertEquals(report.unitsSold, analytics.segments.sumOf { it.lastPlayerSales })
+        assertTrue(analytics.companies.sumOf { it.marketShare } in 0.999999..1.000001)
+        assertEquals(
+            report.competitors.sumOf { it.unitsSold },
+            analytics.companies.filterNot { it.isPlayer }.sumOf { it.unitsSold }
+        )
+        assertTrue(analytics.products.any { it.isPlayer })
+        assertTrue(analytics.products.any { !it.isPlayer })
+        assertTrue(analytics.history.single().companyShares.size == 5)
+    }
+
+    @Test
+    fun historyIsFilteredBySaveAndLimitedToEightChronologicalQuarters() {
+        val state = world()
+        val report = QuarterResolutionEngine.resolve(state, approvedPlan(state)).report
+        val tenQuarters = (0 until 10).map { index ->
+            report.copy(
+                period = GameCalendar(
+                    year = 2024 + index / 4,
+                    quarter = index % 4 + 1
+                )
+            )
+        }
+        val foreignSave = report.copy(
+            saveId = "another-save-slot",
+            period = GameCalendar(2030, 1)
+        )
+
+        val analytics = MarketAnalyticsFactory.create(
+            state,
+            tenQuarters + foreignSave
+        )
+
+        assertEquals(8, analytics.history.size)
+        assertEquals(GameCalendar(2024, 3), analytics.history.first().period)
+        assertEquals(GameCalendar(2026, 2), analytics.history.last().period)
+        assertTrue(analytics.history.zipWithNext().all { (left, right) ->
+            left.period.year < right.period.year ||
+                (left.period.year == right.period.year && left.period.quarter < right.period.quarter)
+        })
+    }
+
+    private fun approvedPlan(state: GameState): ApprovedManagementPlan {
+        val company = state.companies.getValue(state.playerCompanyId)
+        val product = state.products.getValue(company.productIds.single())
+        val orders = QuarterOrders(
+            productOrders = mapOf(
+                product.id to ProductQuarterOrder(
+                    plannedListPrice = product.listPrice,
+                    targetProductionUnits = state.productionCapacityFor(company.id).totalCapacityUnits / 2L
+                )
+            ),
+            marketingBudgetsByBrand = company.brandIds.associateWith {
+                Money.zero(state.baseCurrency)
+            },
+            marketResearchLevel = MarketResearchLevel.NONE
+        )
+        return ApprovedManagementPlan(
+            period = state.calendar,
+            annualPlan = AnnualManagementPlan(
+                year = state.calendar.year,
+                strategicFocus = product.targetSegment,
+                marketResearchLevel = MarketResearchLevel.NONE,
+                annualSpendingLimits = ManagementSpending.zero(state.baseCurrency),
+                minimumCashReserve = Money.zero(state.baseCurrency)
+            ),
+            quarterOrders = orders,
+            approval = ManagementPlanApproval.manual()
+        )
+    }
+
+    private fun world() = NewGameFactory().create(
+        NewGameConfig(
+            companyName = "Market Test Motors",
+            brandName = "Market Test",
+            strategicProfile = StrategicProfile.FAMILY,
+            targetSegment = MarketSegment.FAMILY,
+            initialCapitalMajorUnits = 250_000_000L,
+            directorArchetype = DirectorArchetype.BALANCED,
+            worldSeed = 7_102_027L
+        )
+    )
+}

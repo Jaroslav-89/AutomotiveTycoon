@@ -5,6 +5,7 @@ import com.jaroapps.automotivetycoon.feature.finance.domain.usecase.AcceptLoanOf
 import com.jaroapps.automotivetycoon.feature.finance.domain.usecase.RepayLoanEarlyUseCase
 import com.jaroapps.automotivetycoon.feature.finance.presentation.LoansViewModel
 import com.jaroapps.automotivetycoon.feature.headquarters.presentation.HeadquartersViewModel
+import com.jaroapps.automotivetycoon.feature.market.presentation.MarketViewModel
 import com.jaroapps.automotivetycoon.feature.operations.presentation.ProductionAssetsViewModel
 import com.jaroapps.automotivetycoon.feature.products.presentation.ProductsViewModel
 import com.jaroapps.automotivetycoon.feature.products.domain.usecase.StartVehicleDevelopmentProjectUseCase
@@ -66,4 +67,5 @@ val appModule = module {
     viewModel { ProductionAssetsViewModel(get(), get(), get(), get()) }
     viewModel { ProductsViewModel(get(), get(), get(), get()) }
     viewModel { LoansViewModel(get(), get(), get()) }
+    viewModel { MarketViewModel(get(), get()) }
 }

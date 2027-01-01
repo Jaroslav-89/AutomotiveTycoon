@@ -182,3 +182,8 @@ RoomGameRepository является production adapter; InMemoryGameRepository �
 ## Dynamic lending vertical
 
 PR #18 (branch `feature/dynamic-loans`) is stacked on PR #17 / `feature/product-development`. Keep it Draft and do not merge until the user explicitly requests integration. The finance feature must be validated with unit tests for credit offers, loan schedule, quarter cash/debt accounting, early repayment and snapshot backward compatibility. Room schema v1 is unchanged because loan data is stored in existing JSON snapshot payloads.
+
+
+## Market analytics vertical
+
+PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynamic-loans`. Keep it Draft and do not merge until the user explicitly requests integration. The analytics aggregation must filter persisted QuarterReport data by active `saveId`, preserve chronological ordering, and distinguish current `MarketState` values from realized last-quarter sales. Tests cover new-world empty state, quarter result aggregation, competitor/segment shares and the eight-quarter history window.

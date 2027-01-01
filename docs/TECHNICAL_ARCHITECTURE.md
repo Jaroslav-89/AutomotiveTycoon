@@ -470,11 +470,13 @@ Current adapters are in-memory and the multi-repository write is not a Room tran
 
 ### Следующие архитектурные вертикали
 
-1. Расширить базовый credit domain: частичное погашение, refinancing, arrears/default, credit history, covenant rules и AI lending; текущая базовая выдача и quarterly servicing реализуется в Draft PR #18.
-2. Расширить product development до инженерных стадий, прототипов, workforce, shared platforms, технических компетенций и жизненного цикла поколений.
-3. Развивать AI management policy вместе с реальными подсистемами маркетинга, R&D и инвестиционных решений; покрыть многолетние конкурентные сценарии и баланс.
-4. Расширить production domain до компонентов, поставщиков, логистики, загрузки линий, обслуживания, payroll и амортизации.
-5. Выпускать явные Room migrations и migration tests при изменении Room entity/schema; development projects, R&D report spend, loan contracts и principal repayment добавлены только в JSON DTO и не меняют Room schema v1.
+1. Выполнить многолетнюю сверку квартального resolver с reference model и покрыть кризис, ценовую войну, кредитную нагрузку, расширение и product lifecycle.
+2. Расширить Market Analytics: Market Research accuracy/forecasting, исторические price/revenue series, awareness/loyalty trends и объяснение причин изменения спроса.
+3. Развивать AI management policy вместе с реальными подсистемами маркетинга, R&D, инвестиций и кредитных решений.
+4. Расширить credit domain: частичное погашение, refinancing, arrears/default, credit history, covenant rules и AI lending; базовая выдача и quarterly servicing реализуются в Draft PR #18.
+5. Расширить product development до инженерных стадий, прототипов, workforce, shared platforms, технических компетенций и жизненного цикла поколений.
+6. Расширить production domain до компонентов, поставщиков, логистики, загрузки линий, обслуживания, payroll и амортизации.
+7. Выпускать явные Room migrations и migration tests при изменении Room entity/schema; development projects, R&D report spend, loan contracts, principal repayment и market analytics summary не добавляют новых Room columns и не меняют Room schema v1.
 
 Подробные продуктовые критерии MVP: [ROADMAP_TO_PLAYABLE_GAME.md](ROADMAP_TO_PLAYABLE_GAME.md).
 
@@ -570,3 +572,22 @@ Presentation:
 - FinanceScreen позволяет выбрать 25/50/75/100% от предложенного лимита, оформить кредит и увидеть ближайший платёж/сумму досрочного закрытия; полное досрочное погашение требует подтверждения.
 
 Ограничения первого среза: credit score и залоговая база — упрощённые пресеты, нет credit history, arrears/default, refinancing, covenants, collateral enforcement и AI borrowing. Требуются многолетние прогоны, особенно при падении выручки и одновременных кредитных платежах.
+
+
+## Market analytics aggregation and presentation (Draft PR #19)
+
+Новая feature vertical находится в `feature/market-analytics`. Экран читает два реактивных источника: `GameRepository.currentGame` и `QuarterReportRepository.reports`; RoomGameRepository уже реализует оба интерфейса и публикует отчёты активного save slot.
+
+`MarketAnalyticsFactory.create(state, reportHistory)` — pure Kotlin aggregation:
+- Фильтрует report history по `state.saveId`, сортирует по year/quarter и ограничивает последними восемью записями.
+- Current conditions берёт из `GameState.market`: macro cycle, purchasing power, input cost, annual interest rate, volatility; по каждому сегменту — потенциальные покупатели, средний бюджет, preference и price sensitivity.
+- Realized metrics берёт только из последнего завершённого `QuarterReport`: market demand, total industry sales, player sales, affordability, player share per segment.
+- Сводит player company и `CompetitorQuarterResult` в единый market comparison без смешивания detailed P&L игрока с AI summaries: units produced/sold, revenue, total and segment shares, status.
+- Каталог предложений строится из GameState products/brands/companies и включает segment, current list price, quality, inventory, brand awareness и reputation.
+- Исторические точки содержат доли компаний, player/industry units sold и период. Модель не изменяет GameState, не потребляет random state и не создаёт synthetic market forecasts.
+
+`MarketViewModel` combines current GameState and persisted report flow; Compose screen показывает macro snapshot, пять segment cards, competitor ranking, model offers with segment filter, eight-quarter share chart and per-quarter details. При отсутствии QuarterReport отображается явное empty state; продажи и market share остаются нулевыми фактическими значениями, не подменяются прогнозом.
+
+Новые Room entities/columns и migrations не требуются: analytics — производное представление из существующего GameState и QuarterReport JSON history. `MarketAnalyticsFactoryTest` проверяет fresh-world defaults, aggregation после quarter resolution, segment/total share totals, saveId filtering и chronological eight-quarter window.
+
+Ограничения: Market Research levels ещё не влияют на точность/видимость информации; нет probabilistic demand forecast, historical prices/revenue, awareness/loyalty trajectories и insight explanations. Это baseline UI/aggregation, а не полноценная исследовательская модель.

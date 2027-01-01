@@ -28,6 +28,7 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun HeadquartersScreen(
     onCreateNewGame: () -> Unit,
+    onOpenManagementPlan: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val viewModel: HeadquartersViewModel = koinViewModel()
@@ -66,6 +67,13 @@ fun HeadquartersScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Создать новую игру")
+            }
+        } else {
+            Button(
+                onClick = onOpenManagementPlan,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Перейти к плану управления")
             }
         }
 

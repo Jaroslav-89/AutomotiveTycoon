@@ -56,6 +56,91 @@ class VehicleDevelopmentUseCasesTest {
     }
 
     @Test
+    fun launchRefreshesPendingDirectorProposalWithNewlyLaunchedModel() = runBlocking {
+        val state = world()
+        val company = state.companies.getValue(state.playerCompanyId)
+        val project = newProject(state)
+            .recordPaidQuarter(0.99)
+            .recordPaidQuarter(0.99)
+        val withProject = state.copy(
+            vehicleDevelopmentProjects = mapOf(project.id to project)
+        )
+        val games = InMemoryGameRepository()
+        val planning = InMemoryManagementPlanningRepository()
+        games.save(withProject)
+        val annualPending = com.jaroapps.automotivetycoon.feature.quarter.domain.model.DirectorManagementProposalGenerator
+            .annualProposal(state)!!
+        val annualReviewed = annualPending.acceptUnchanged()
+        val annualPlan = annualReviewed.decisionsForExecutionOrNull()!!
+        val pendingQuarter = com.jaroapps.automotivetycoon.feature.quarter.domain.model.DirectorManagementProposalGenerator
+            .quarterlyProposal(state, annualPlan)!!
+        planning.save(
+            ManagementPlanningSession(
+                gameSaveId = state.saveId,
+                period = state.calendar,
+                annual = ManagementDecisionReview(
+                    proposal = annualReviewed,
+                    approvedDecisions = annualPlan,
+                    source = ManagementPlanSource.PLAYER_DIRECTOR_PROPOSAL
+                ),
+                quarterly = ManagementDecisionReview(proposal = pendingQuarter),
+                yearToDateSpending = ManagementSpending.zero(state.baseCurrency)
+            )
+        )
+
+        LaunchVehicleDevelopmentProjectUseCase(games, planning).invoke(project.id)
+
+        val refreshed = requireNotNull(planning.currentSession.value?.quarterly?.proposal)
+        assertEquals(com.jaroapps.automotivetycoon.core.domain.model.ManagementProposalResponse.PENDING, refreshed.response)
+        assertTrue(refreshed.proposedDecisions.productOrders.keys.contains(
+            games.currentGame.value!!.vehicleDevelopmentProjects.getValue(project.id).launchedProductId
+        ))
+        assertEquals(1, company.productIds.size)
+    }
+
+    @Test
+    fun launchCannotChangeAQuarterPlanThatHasAlreadyBeenApproved() = runBlocking {
+        val state = world()
+        val project = newProject(state)
+            .recordPaidQuarter(0.99)
+            .recordPaidQuarter(0.99)
+        val games = InMemoryGameRepository()
+        val planning = InMemoryManagementPlanningRepository()
+        games.save(state.copy(vehicleDevelopmentProjects = mapOf(project.id to project)))
+        val annual = AnnualManagementPlan(
+            year = state.calendar.year,
+            strategicFocus = MarketSegment.FAMILY,
+            marketResearchLevel = com.jaroapps.automotivetycoon.feature.quarter.domain.model.MarketResearchLevel.NONE,
+            annualSpendingLimits = ManagementSpending.zero(state.baseCurrency),
+            minimumCashReserve = Money.zero(state.baseCurrency)
+        )
+        val product = state.products.values.single { it.brandId == state.companies.getValue(state.playerCompanyId).brandIds.single() }
+        val quarterlyOrders = com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterOrders(
+            productOrders = mapOf(product.id to com.jaroapps.automotivetycoon.feature.quarter.domain.model.ProductQuarterOrder(product.listPrice, 100L))
+        )
+        planning.save(
+            ManagementPlanningSession(
+                gameSaveId = state.saveId,
+                period = state.calendar,
+                annual = ManagementDecisionReview(
+                    approvedDecisions = annual,
+                    source = ManagementPlanSource.PLAYER_MANUAL
+                ),
+                quarterly = ManagementDecisionReview(
+                    approvedDecisions = quarterlyOrders,
+                    source = ManagementPlanSource.PLAYER_MANUAL
+                ),
+                yearToDateSpending = ManagementSpending.zero(state.baseCurrency)
+            )
+        )
+
+        assertTrue(runCatching {
+            LaunchVehicleDevelopmentProjectUseCase(games, planning).invoke(project.id)
+        }.isFailure)
+        assertTrue(games.currentGame.value!!.products.values.none { it.name == project.modelName })
+    }
+
+    @Test
     fun completedProjectLaunchAddsActiveProductToCompanyPortfolio() = runBlocking {
         val state = world()
         val company = state.companies.getValue(state.playerCompanyId)
@@ -67,9 +152,11 @@ class VehicleDevelopmentUseCasesTest {
             vehicleDevelopmentProjects = mapOf(completed.id to completed)
         )
         val games = InMemoryGameRepository()
+        val planning = InMemoryManagementPlanningRepository()
         games.save(withCompletedProject)
+        planning.save(session(state, rAndDBudgetMajorUnits = 20_000_000L))
 
-        val updated = LaunchVehicleDevelopmentProjectUseCase(games).invoke(completed.id)
+        val updated = LaunchVehicleDevelopmentProjectUseCase(games, planning).invoke(completed.id)
         val launched = updated.vehicleDevelopmentProjects.getValue(completed.id)
         val product = updated.products.getValue(requireNotNull(launched.launchedProductId))
 

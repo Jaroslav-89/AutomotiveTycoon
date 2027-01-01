@@ -11,6 +11,8 @@ import com.jaroapps.automotivetycoon.core.domain.model.ManagementProposalId
 import com.jaroapps.automotivetycoon.core.domain.model.ManagementProposalPeriod
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
+import com.jaroapps.automotivetycoon.core.domain.model.ProductId
+import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
 import kotlin.math.roundToInt
 
 /**
@@ -125,8 +127,7 @@ object DirectorManagementProposalGenerator {
             distributeEvenly(marketingBudget, brandIds)
         }
         val orders = QuarterOrders(
-            // Empty means that the current product price/production policy is unchanged.
-            productOrders = emptyMap(),
+            productOrders = initialProductOrders(state, company),
             marketingBudgetsByBrand = marketingByBrand,
             marketResearchLevel = selectedResearchLevel
         )
@@ -141,6 +142,33 @@ object DirectorManagementProposalGenerator {
             targetQuarter = state.calendar.quarter,
             proposedDecisions = orders
         )
+    }
+
+    /**
+     * The current starter economy has one abstract company-wide capacity pool.
+     * Until demand/factory planning becomes richer, the director reserves 75%
+     * of that pool and distributes it deterministically across active models.
+     */
+    private fun initialProductOrders(
+        state: GameState,
+        company: Company
+    ): Map<ProductId, ProductQuarterOrder> {
+        val products = company.productIds
+            .mapNotNull(state.products::get)
+            .filter { it.status == ProductStatus.ACTIVE }
+            .sortedBy { it.id.value }
+        if (products.isEmpty()) return emptyMap()
+
+        val targetUnits = company.productionCapacityUnitsPerQuarter -
+            company.productionCapacityUnitsPerQuarter / 4L
+        val base = targetUnits / products.size
+        val remainder = (targetUnits % products.size).toInt()
+        return products.mapIndexed { index, product ->
+            product.id to ProductQuarterOrder(
+                plannedListPrice = product.listPrice,
+                targetProductionUnits = base + if (index < remainder) 1L else 0L
+            )
+        }.toMap()
     }
 
     private fun assignedPlayerManagement(state: GameState): Pair<Company, Director>? {

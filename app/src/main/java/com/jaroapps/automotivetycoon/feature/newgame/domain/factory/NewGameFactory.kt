@@ -98,7 +98,9 @@ class NewGameFactory {
             debt = Money.zero(currency),
             brandIds = setOf(playerBrandId),
             productIds = setOf(playerProductId),
-            directorId = assignedDirectorId
+            directorId = assignedDirectorId,
+            productionCapacityUnitsPerQuarter = (STARTING_CAPACITY_UNITS * strategy.capacityMultiplier)
+                .roundToLong().coerceAtLeast(MINIMUM_STARTING_CAPACITY_UNITS)
         )
 
         val state = GameState(
@@ -150,21 +152,24 @@ class NewGameFactory {
     private data class StrategyProfileParameters(
         val priceMultiplier: Double,
         val quality: Double,
-        val productionCostRatio: Double
+        val productionCostRatio: Double,
+        val capacityMultiplier: Double
     )
 
     private fun strategyProfile(profile: StrategicProfile): StrategyProfileParameters =
         when (profile) {
-            StrategicProfile.MASS_MARKET -> StrategyProfileParameters(0.88, 0.62, 0.89)
-            StrategicProfile.FAMILY -> StrategyProfileParameters(0.98, 0.76, 0.92)
-            StrategicProfile.SUV -> StrategyProfileParameters(1.02, 0.72, 0.94)
-            StrategicProfile.SPORT -> StrategyProfileParameters(1.22, 0.88, 0.98)
-            StrategicProfile.PREMIUM -> StrategyProfileParameters(1.28, 0.92, 1.00)
-            StrategicProfile.NICHE -> StrategyProfileParameters(1.38, 0.95, 0.91)
+            StrategicProfile.MASS_MARKET -> StrategyProfileParameters(0.88, 0.62, 0.89, 1.35)
+            StrategicProfile.FAMILY -> StrategyProfileParameters(0.98, 0.76, 0.92, 1.00)
+            StrategicProfile.SUV -> StrategyProfileParameters(1.02, 0.72, 0.94, 0.95)
+            StrategicProfile.SPORT -> StrategyProfileParameters(1.22, 0.88, 0.98, 0.55)
+            StrategicProfile.PREMIUM -> StrategyProfileParameters(1.28, 0.92, 1.00, 0.58)
+            StrategicProfile.NICHE -> StrategyProfileParameters(1.38, 0.95, 0.91, 0.30)
         }
 
     private companion object {
         const val INITIAL_BRAND_AWARENESS = 0.52
         const val INITIAL_QUARTERLY_BUYERS = 100_000L
+        const val STARTING_CAPACITY_UNITS = 6_500.0
+        const val MINIMUM_STARTING_CAPACITY_UNITS = 900L
     }
 }

@@ -6,6 +6,36 @@ import org.junit.Test
 class QuarterOrdersValidatorTest {
 
     @Test
+    fun gameStateValidatorRequiresCompanyToListItsProduct() {
+        val state = validState()
+        val company = state.companies.getValue(state.playerCompanyId)
+        val invalidState = state.copy(
+            companies = mapOf(company.id to company.copy(productIds = emptySet()))
+        )
+
+        val issues = GameStateValidator.validate(invalidState)
+
+        assertTrue(issues.any { it.code == "product_not_linked_to_owner" })
+    }
+
+    @Test
+    fun gameStateValidatorChecksProductCurrencies() {
+        val state = validState()
+        val product = state.products.getValue(ProductId("family-sedan"))
+        val invalidState = state.copy(
+            products = mapOf(
+                product.id to product.copy(
+                    listPrice = Money.fromMajorUnits(30_000L, CurrencyCode.EUR)
+                )
+            )
+        )
+
+        val issues = GameStateValidator.validate(invalidState)
+
+        assertTrue(issues.any { it.code == "product_price_currency_mismatch" })
+    }
+
+    @Test
     fun acceptsValidPartialQuarterOrders() {
         val state = validState()
         val orders = QuarterOrders(

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -116,6 +117,7 @@ fun MarketScreen(modifier: Modifier = Modifier) {
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             CompactMetric("Эластичность цены", item.priceSensitivity, Modifier.weight(1f))
+                            CompactMetric("Предпочтение сегмента", item.preference, Modifier.weight(1f))
                             CompactMetric("Доступность предложения", item.affordability, Modifier.weight(1f))
                         }
                         if (state.lastCompletedPeriodLabel != null) {
@@ -190,13 +192,17 @@ fun MarketScreen(modifier: Modifier = Modifier) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            company.segmentShares.forEach { (segment, share) ->
-                                Text(
-                                    "$segment: $share",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            company.segmentShares.chunked(3).forEach { row ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    row.forEach { (segment, share) ->
+                                        Text(
+                                            "$segment: $share",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -249,7 +255,10 @@ fun MarketScreen(modifier: Modifier = Modifier) {
             }
 
             SectionTitle("Модельные предложения рынка")
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 FilterChip(
                     selected = selectedSegmentName == "ALL",
                     onClick = { selectedSegmentName = "ALL" },

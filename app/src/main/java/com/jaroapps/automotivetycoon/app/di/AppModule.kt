@@ -53,7 +53,7 @@ val appModule = module {
     factory { AddProductionLineUseCase(get()) }
     factory { SignManufacturingContractUseCase(get()) }
     factory { StartVehicleDevelopmentProjectUseCase(get(), get()) }
-    factory { LaunchVehicleDevelopmentProjectUseCase(get()) }
+    factory { LaunchVehicleDevelopmentProjectUseCase(get(), get()) }
 
     viewModel { HeadquartersViewModel(get()) }
     viewModel { NewGameViewModel(get(), get()) }

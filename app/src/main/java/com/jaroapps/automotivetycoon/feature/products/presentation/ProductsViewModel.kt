@@ -77,6 +77,7 @@ data class ProductsUiState(
     val rAndDSpentYtdText: String = "—",
     val rAndDAvailableText: String = "—",
     val hasApprovedAnnualPlan: Boolean = false,
+    val hasApprovedQuarterlyOrders: Boolean = false,
     val availableProductionCapacity: Long = 0L,
     val brands: List<ProductBrandUiItem> = emptyList(),
     val products: List<VehiclePortfolioUiItem> = emptyList(),
@@ -88,7 +89,8 @@ data class ProductsUiState(
             hasApprovedAnnualPlan && !isBusy && brands.isNotEmpty()
 
     val canLaunchProject: Boolean
-        get() = hasActiveGame && isPlanningPhase && isCompanyActive && !isBusy
+        get() = hasActiveGame && isPlanningPhase && isCompanyActive &&
+            !hasApprovedQuarterlyOrders && !isBusy
 }
 
 class ProductsViewModel(
@@ -271,6 +273,7 @@ class ProductsViewModel(
             rAndDSpentYtdText = ytdRAndD.formatForDashboard(),
             rAndDAvailableText = remainingRAndD.formatForDashboard(),
             hasApprovedAnnualPlan = annualPlan != null,
+            hasApprovedQuarterlyOrders = currentSession?.quarterly?.approvedDecisions != null,
             availableProductionCapacity = game.productionCapacityFor(company.id, game.calendar).totalCapacityUnits,
             brands = brandsById.values.sortedBy { it.name }.map { ProductBrandUiItem(it.id, it.name) },
             products = portfolio,

@@ -609,7 +609,8 @@ private fun QuarterReportCard(report: QuarterReport) {
             append("Себестоимость проданного: ").append(report.costOfGoodsSold.displayAmount()).append("\n")
             append("Постоянные расходы: ").append(report.fixedOperatingCosts.displayAmount()).append("\n")
             append("Маркетинг: ").append(report.marketingSpend.displayAmount()).append("\n")
-            append("Исследования: ").append(report.marketResearchSpend.displayAmount()).append("\n")
+            append("Исследование рынка: ").append(report.marketResearchSpend.displayAmount()).append("\n")
+            append("Разработка моделей (R&D): ").append(report.researchAndDevelopmentSpend.displayAmount()).append("\n")
             append("Проценты: ").append(report.interestExpense.displayAmount()).append("\n")
             append("Обесценение запасов (неденежное): ").append(report.obsolescenceCosts.displayAmount())
         }

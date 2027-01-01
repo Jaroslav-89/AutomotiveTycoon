@@ -87,6 +87,10 @@ fun ProductsScreen(modifier: Modifier = Modifier) {
             )
         } else {
             SectionTitle("Портфель моделей")
+            InfoCard(
+                title = "Доступная мощность",
+                message = "${state.availableProductionCapacity} автомобилей за квартал. После запуска новая модель станет доступна для квартальных заказов и будет использовать общую мощность компании."
+            )
             if (state.products.isEmpty()) {
                 InfoCard(
                     title = "Модельный ряд пока пуст",
@@ -172,6 +176,14 @@ fun ProductsScreen(modifier: Modifier = Modifier) {
                                 ) {
                                     Text("Запустить модель в производство")
                                 }
+                            } else if (project.statusLabel == "Готов к запуску" &&
+                                state.hasApprovedQuarterlyOrders
+                            ) {
+                                Text(
+                                    "Квартальные заказы уже утверждены. Запуск станет доступен после перехода к следующему кварталу.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }

@@ -636,7 +636,7 @@ private fun QuarterReportCard(report: QuarterReport) {
                 append("Статус: ").append(competitor.status.name)
             }
         )
-    )
+    }
     report.products.forEach { product ->
         InformationCard(
             title = product.productName,

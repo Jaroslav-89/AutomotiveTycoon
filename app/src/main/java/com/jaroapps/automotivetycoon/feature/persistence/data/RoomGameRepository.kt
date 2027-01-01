@@ -83,19 +83,26 @@ class RoomGameRepository(
         writeMutex.withLock {
             database.withTransaction {
                 val existing = dao.getById(state.saveId)
+                val existingState = existing?.let { codec.decodeGameState(it.gameStatePayload) }
+                val sameWorld = existingState?.worldSeed == state.worldSeed
+                val preservePlanningSession = sameWorld &&
+                    existingState?.calendar == state.calendar &&
+                    existingState.phase == state.phase
                 val player = requireNotNull(state.companies[state.playerCompanyId])
                 val now = nowEpochMillis()
                 dao.upsert(
                     GameSaveEntity(
                         saveId = state.saveId,
-                        companyName = player.name,
+                        companyName = existing?.companyName ?: player.name,
                         createdAtEpochMillis = existing?.createdAtEpochMillis ?: now,
                         updatedAtEpochMillis = now,
                         currentYear = state.calendar.year,
                         currentQuarter = state.calendar.quarter,
                         gameStatePayload = codec.encodeGameState(state),
-                        planningSessionPayload = existing?.planningSessionPayload,
+                        planningSessionPayload = existing?.planningSessionPayload
+                            .takeIf { preservePlanningSession },
                         quarterReportsPayload = existing?.quarterReportsPayload
+                            .takeIf { sameWorld }
                             ?: codec.encodeReports(emptyList())
                     )
                 )
@@ -240,7 +247,7 @@ class RoomGameRepository(
                 )
                 val player = requireNotNull(nextState.companies[nextState.playerCompanyId])
                 dao.upsert(current.copy(
-                    companyName = player.name,
+                    companyName = current.companyName,
                     updatedAtEpochMillis = nowEpochMillis(),
                     currentYear = nextState.calendar.year,
                     currentQuarter = nextState.calendar.quarter,
@@ -262,23 +269,32 @@ class RoomGameRepository(
 
     private fun publishActiveSave(entity: GameSaveEntity?) {
         if (entity == null) {
-            _currentGame.value = null
             _currentSession.value = null
             _reports.value = emptyList()
             _persistenceError.value = null
+            // Publish the absence of a game last, after clearing dependent state.
+            _currentGame.value = null
             return
         }
         try {
-            _currentGame.value = codec.decodeGameState(entity.gameStatePayload)
-            _currentSession.value = entity.planningSessionPayload?.let(codec::decodePlanningSession)
-            _reports.value = codec.decodeReports(entity.quarterReportsPayload)
+            val restoredGame = codec.decodeGameState(entity.gameStatePayload)
+            val restoredSession = entity.planningSessionPayload
+                ?.let(codec::decodePlanningSession)
+            val restoredReports = codec.decodeReports(entity.quarterReportsPayload)
+
+            // Publish dependent state before the GameState emission. ViewModels
+            // reacting to currentGame can then safely read the restored session.
+            _currentSession.value = restoredSession
+            _reports.value = restoredReports
             _persistenceError.value = null
+            _currentGame.value = restoredGame
         } catch (exception: Exception) {
-            _currentGame.value = null
             _currentSession.value = null
             _reports.value = emptyList()
             _persistenceError.value = exception.message
                 ?: "Не удалось восстановить сохранённую игру."
+            // Do not expose a partially restored slot as an active game.
+            _currentGame.value = null
         }
     }
 

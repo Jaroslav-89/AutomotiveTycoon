@@ -71,6 +71,46 @@ class RoomGameRepositoryInstrumentedTest {
     }
 
     @Test
+    fun fileBackedSaveSurvivesClosingAndReopeningDatabase() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "room_save_reopen_instrumented_test.db"
+        context.deleteDatabase(databaseName)
+        val game = newGame(1_501L, "Persistent Automotive")
+
+        val firstDatabase = Room.databaseBuilder(
+            context,
+            AutomotiveTycoonDatabase::class.java,
+            databaseName
+        ).allowMainThreadQueries().build()
+        val firstRepository = RoomGameRepository(firstDatabase, GamePersistenceCodec())
+        try {
+            firstRepository.save(game)
+        } finally {
+            firstRepository.close()
+            firstDatabase.close()
+        }
+
+        val reopenedDatabase = Room.databaseBuilder(
+            context,
+            AutomotiveTycoonDatabase::class.java,
+            databaseName
+        ).allowMainThreadQueries().build()
+        val reopenedRepository = RoomGameRepository(reopenedDatabase, GamePersistenceCodec())
+        try {
+            val restored = reopenedRepository.load(game.saveId)
+
+            assertEquals(game, restored)
+            assertEquals(game, reopenedRepository.currentGame.value)
+            assertEquals(1, reopenedRepository.savedGames.value.size)
+            assertTrue(reopenedRepository.savedGames.value.single().isActive)
+        } finally {
+            reopenedRepository.close()
+            reopenedDatabase.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
     fun quarterStateSessionAndReportAreCommittedAsOneSaveSnapshot() = runBlocking {
         val game = newGame(2_001L, "Quarter Commit Motors")
         val company = game.companies.getValue(game.playerCompanyId)

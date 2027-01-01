@@ -43,14 +43,6 @@ object GameStateValidator {
                     message = "The selected player company does not exist in the game state."
                 )
             )
-        } else if (playerCompany.status != CompanyStatus.ACTIVE) {
-            add(
-                GameStateValidationIssue(
-                    code = "player_company_not_active",
-                    path = "playerCompanyId",
-                    message = "The player company must be active."
-                )
-            )
         }
 
         state.companies.forEach { (key, company) ->

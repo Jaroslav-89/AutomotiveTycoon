@@ -14,6 +14,17 @@ class GameStateValidatorTest {
     }
 
     @Test
+    fun acceptsBankruptPlayerCompanyAsTerminalGameState() {
+        val state = validState()
+        val company = state.companies.getValue(state.playerCompanyId)
+        val bankruptState = state.copy(
+            companies = mapOf(company.id to company.copy(status = CompanyStatus.BANKRUPT))
+        )
+
+        assertTrue(GameStateValidator.validate(bankruptState).isEmpty())
+    }
+
+    @Test
     fun reportsMissingPlayerCompany() {
         val state = validState().copy(playerCompanyId = CompanyId("missing"))
 

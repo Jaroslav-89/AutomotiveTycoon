@@ -25,7 +25,7 @@
 - В репозитории есть Gradle Kotlin DSL, Version Catalog и Gradle Wrapper.
 - Используются Gradle 9.6.0 и Gradle daemon JDK 25 (зафиксировано в `gradle/gradle-daemon-jvm.properties`).
 - Android compile SDK и target SDK заданы как API 37; min SDK — 26.
-- Демонстрационный Greeting удалён; вместо него реализуется адаптивная игровая оболочка на Compose.
+- Демонстрационный Greeting удалён; реализована адаптивная игровая оболочка на Compose.
 - Реализованы разделы «Штаб-квартира», «Рынок», «Продукты», «Операции» и «Финансы».
 - Навигация использует нижнюю панель при ширине окна меньше 600 dp и боковую Navigation Rail при ширине от 600 dp.
 - Главная панель содержит честное пустое состояние без выдуманных финансовых показателей; игровые данные и сохранения ещё не подключены.
@@ -47,7 +47,7 @@
 - [x] Добавлен Android CI workflow для unit tests и debug APK.
 - [x] Подтверждён успешный запуск CI после исправления Android SDK package ID.
 - [ ] Реализован первый игровой вертикальный срез.
-- [ ] Проверить доменную основу в CI и создать Draft PR.
+- [ ] Подтвердить CI для актуального доменного commit и обновить PR #4.
 - [x] Адаптивная UI-оболочка проверена в CI run #3: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53165757299
 
 ## 5. Принятые решения
@@ -74,7 +74,7 @@
 - [x] Получен успешный CI run #2: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53165111023
 
 ### Этап 1 — игровой фундамент
-- [x] Удалить демонстрационный Greeting и создать базовую Compose-навигацию (реализация есть; новая CI-проверка ожидается).
+- [x] Удалить демонстрационный Greeting и создать базовую Compose-навигацию (CI run #3 — success).
 - [x] Создать первую версию доменных типов GameState, GameCalendar, Company, Market и Brand.
 - [ ] Определить QuarterOrders, командную валидацию и QuarterResolution.
 - [ ] Реализовать каркас перехода на один квартал с детерминированным random state.
@@ -114,7 +114,7 @@
 - Добавлены сегменты ECONOMY, FAMILY, SUV, SPORT, PREMIUM.
 - Добавлены Company/CompanyId и Brand/BrandId; бренд хранит собственные метрики узнаваемости, репутации, удовлетворённости и лояльности по сегментам.
 - Добавлены MacroEconomicState, MarketSegmentState, MarketState.
-- `GameStateValidator` проверяет наличие и активность компании игрока, валюту денежных полей и согласованность ссылок компания ↔ бренд.
+- `GameStateValidator` проверяет наличие компании игрока, валюту денежных полей и согласованность ссылок компания ↔ бренд. Банкротство игрока является допустимым терминальным состоянием, а не повреждением сохранения.
 - Unit tests покрывают арифметику денег, переполнение, валютные ограничения, переход квартала и целостность ссылок.
 
 Текущая модель — фундамент, а не завершённый квартальный движок. Пока нет продуктового портфеля, производственных активов, долговых контрактов, сериализации и реального рынка с расчётом спроса.
@@ -142,4 +142,4 @@
 - PR #2: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/2 — Android CI, Draft, base `feature/project-foundation-and-game-spec` (stacked PR, зависит от PR #1). CI run #2 — success, commit `9c4819cf1c09a20309b75f25ab1d86381d49acdd`.
 - PR #3: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/3 — адаптивная UI-оболочка, Draft, base `feature/android-ci`. CI run #3 — success на кодовом commit `c2cd7a517de4a32e50ecdd1917e4063eb217a432`.
 - PR #4: готовится для `feature/game-state-domain-foundation` → `feature/adaptive-game-shell` (stacked PR).
-- Оба PR остаются открытыми; слияние не выполнялось.
+- Все PR #1–#4 остаются открытыми Draft; слияние не выполнялось.

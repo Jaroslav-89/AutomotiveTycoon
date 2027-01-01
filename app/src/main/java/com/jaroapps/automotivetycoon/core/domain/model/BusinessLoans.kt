@@ -2,6 +2,7 @@ package com.jaroapps.automotivetycoon.core.domain.model
 
 import java.math.BigInteger
 import kotlin.math.roundToInt
+import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 
 @JvmInline
 value class LoanId(val value: String) {
@@ -177,13 +178,15 @@ object LoanOfferGenerator {
                 total + product.inventoryBookValue
             }
         val capacityCollateral = Money.fromMajorUnits(
-            Math.multiplyExact(company.productionCapacityUnitsPerQuarter, 2_500L),
+            Math.multiplyExact(state.productionCapacityFor(companyId, state.calendar).totalCapacityUnits, 2_500L),
             state.baseCurrency
         )
         val collateral = company.cash + inventory + capacityCollateral
         val debt = company.debt
-        val denominator = collateral.minorUnits + debt.minorUnits
-        val debtRatio = if (denominator <= 0L) 1.0 else debt.minorUnits.toDouble() / denominator
+        val denominator = BigInteger.valueOf(collateral.minorUnits)
+            .add(BigInteger.valueOf(debt.minorUnits))
+        val debtRatio = if (denominator.signum() <= 0) 1.0
+            else debt.minorUnits.toDouble() / denominator.toDouble()
         val liquidityRatio = if (collateral.minorUnits <= 0L) 0.0
             else company.cash.minorUnits.toDouble() / collateral.minorUnits
         val score = (

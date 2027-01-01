@@ -93,6 +93,41 @@ class LoanUseCasesTest {
         assertEquals(LoanStatus.ACTIVE, repository.currentGame.value!!.loanContracts.getValue(contract.id).status)
     }
 
+    @Test
+    fun fixedRateLoanUsesEqualPrincipalPaymentsAndStopsAfterFinalInstallment() {
+        val principal = Money.fromMajorUnits(12_000_000L, CurrencyCode.USD)
+        val contract = LoanContract(
+            id = LoanId("amortization-test"),
+            companyId = CompanyId("test-company"),
+            bank = LoanBank.CONTINENTAL,
+            originalPrincipal = principal,
+            outstandingPrincipal = principal,
+            annualInterestRateBasisPoints = 800,
+            termQuarters = 4,
+            paymentsMade = 0,
+            originatedAt = GameCalendar(2027, 1),
+            earlyRepaymentFeeBasisPoints = 100
+        )
+
+        assertEquals(null, contract.paymentDue(GameCalendar(2027, 1)))
+        var current = contract
+        var principalPaid = Money.zero(CurrencyCode.USD)
+        val interests = mutableListOf<Money>()
+        repeat(4) { index ->
+            val period = GameCalendar(2027 + (index + 1) / 4, (index + 1) % 4 + 1)
+            val payment = requireNotNull(current.paymentDue(period))
+            principalPaid += payment.principal
+            interests += payment.interest
+            current = current.recordPayment(period)
+        }
+
+        assertEquals(principal, principalPaid)
+        assertEquals(LoanStatus.PAID_OFF, current.status)
+        assertEquals(Money.zero(CurrencyCode.USD), current.outstandingPrincipal)
+        assertEquals(null, current.paymentDue(GameCalendar(2028, 2)))
+        assertTrue(interests.first() > interests.last())
+    }
+
     private fun world() = NewGameFactory().create(
         NewGameConfig(
             companyName = "Credit Test Motors",

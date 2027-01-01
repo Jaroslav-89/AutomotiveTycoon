@@ -20,7 +20,8 @@ data class ProductQuarterResult(
     val listPrice: Money,
     val revenue: Money,
     val productionCashCost: Money,
-    val costOfGoodsSold: Money
+    val costOfGoodsSold: Money,
+    val inventoryWriteDown: Money
 ) {
     init {
         require(openingInventoryUnits >= 0L)
@@ -31,6 +32,11 @@ data class ProductQuarterResult(
         require(unitsSold in 0L..minOf(demandUnits, openingInventoryUnits + producedUnits))
         require(closingInventoryUnits == Math.addExact(openingInventoryUnits, producedUnits) - unitsSold)
         require(closingInventoryBookValue.currency == listPrice.currency && !closingInventoryBookValue.isNegative())
+        require(inventoryWriteDown.currency == listPrice.currency && !inventoryWriteDown.isNegative())
+        require(
+            closingInventoryBookValue == openingInventoryBookValue +
+                (listPrice.copy(minorUnits = 0L)) + productionCashCost - costOfGoodsSold - inventoryWriteDown
+        )
     }
 }
 
@@ -117,6 +123,9 @@ data class QuarterReport(
         })
         require(revenue == products.fold(Money.zero(openingCash.currency)) { total, product ->
             total + product.revenue
+        })
+        require(obsolescenceCosts == products.fold(Money.zero(openingCash.currency)) { total, product ->
+            total + product.inventoryWriteDown
         })
     }
 }

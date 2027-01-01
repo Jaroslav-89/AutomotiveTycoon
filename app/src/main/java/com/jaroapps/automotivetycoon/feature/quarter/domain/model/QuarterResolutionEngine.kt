@@ -191,9 +191,10 @@ object QuarterResolutionEngine {
             } else {
                 availableBookValue.proportionalShare(sold, available)
             }
-            val closingInventoryBookValue = availableBookValue - productCogs
-            val productStorage = closingInventoryBookValue.scaleByBasisPoints(80L)
-            val productObsolescence = closingInventoryBookValue.scaleByBasisPoints(40L)
+            val inventoryValueBeforeWriteDown = availableBookValue - productCogs
+            val productStorage = inventoryValueBeforeWriteDown.scaleByBasisPoints(80L)
+            val productObsolescence = inventoryValueBeforeWriteDown.scaleByBasisPoints(40L)
+            val closingInventoryBookValue = inventoryValueBeforeWriteDown - productObsolescence
 
             productsAfterSales[productId] = product.copy(
                 inventoryUnits = closingInventory,
@@ -220,12 +221,13 @@ object QuarterResolutionEngine {
                 listPrice = product.listPrice,
                 revenue = productRevenue,
                 productionCashCost = productProductionCost,
-                costOfGoodsSold = productCogs
+                costOfGoodsSold = productCogs,
+                inventoryWriteDown = productObsolescence
             )
         }
 
         val operatingProfit = revenue - costOfGoodsSold - fixedCosts - marketingSpend -
-            researchSpend - interestExpense - storageCosts - obsolescenceCosts
+            researchSpend - interestExpense - storageCosts
         val netCashFlow = revenue - productionCashSpend - fixedCosts - marketingSpend -
             researchSpend - interestExpense - storageCosts - obsolescenceCosts
         val projectedCash = company.cash + netCashFlow

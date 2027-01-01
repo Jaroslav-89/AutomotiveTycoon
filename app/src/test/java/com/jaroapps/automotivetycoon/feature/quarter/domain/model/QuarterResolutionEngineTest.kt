@@ -46,7 +46,8 @@ class QuarterResolutionEngineTest {
         assertEquals(
             report.products.single().openingInventoryBookValue +
                 report.products.single().productionCashCost -
-                report.products.single().costOfGoodsSold,
+                report.products.single().costOfGoodsSold -
+                report.products.single().inventoryWriteDown,
             report.products.single().closingInventoryBookValue
         )
         assertEquals(report.revenue - report.costOfGoodsSold - report.fixedOperatingCosts -
@@ -54,7 +55,7 @@ class QuarterResolutionEngineTest {
             report.storageCosts - report.obsolescenceCosts, report.operatingProfit)
         assertEquals(report.revenue - report.productionCashSpend - report.fixedOperatingCosts -
             report.marketingSpend - report.marketResearchSpend - report.interestExpense -
-            report.storageCosts - report.obsolescenceCosts, report.netCashFlow)
+            report.storageCosts, report.netCashFlow)
         if (company.status != CompanyStatus.BANKRUPT) {
             assertEquals(report.openingCash + report.netCashFlow, report.closingCash)
         }
@@ -93,7 +94,8 @@ class QuarterResolutionEngineTest {
         assertEquals(0L, productResult.producedUnits)
         assertEquals(19_000_000L * 100L, productResult.openingInventoryBookValue.minorUnits)
         assertEquals(
-            productResult.openingInventoryBookValue - productResult.costOfGoodsSold,
+            productResult.openingInventoryBookValue - productResult.costOfGoodsSold -
+                productResult.inventoryWriteDown,
             productResult.closingInventoryBookValue
         )
         assertEquals(productResult.closingInventoryUnits,

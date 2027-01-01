@@ -610,7 +610,8 @@ private fun QuarterReportCard(report: QuarterReport) {
             append("Постоянные расходы: ").append(report.fixedOperatingCosts.displayAmount()).append("\n")
             append("Маркетинг: ").append(report.marketingSpend.displayAmount()).append("\n")
             append("Исследования: ").append(report.marketResearchSpend.displayAmount()).append("\n")
-            append("Проценты: ").append(report.interestExpense.displayAmount())
+            append("Проценты: ").append(report.interestExpense.displayAmount()).append("\n")
+            append("Обесценение запасов (неденежное): ").append(report.obsolescenceCosts.displayAmount())
         }
     )
     report.products.forEach { product ->

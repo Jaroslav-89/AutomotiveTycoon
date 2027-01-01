@@ -1,6 +1,8 @@
 package com.jaroapps.automotivetycoon.app.di
 
 import androidx.room.Room
+import com.jaroapps.automotivetycoon.feature.finance.domain.usecase.AcceptLoanOfferUseCase
+import com.jaroapps.automotivetycoon.feature.finance.domain.usecase.RepayLoanEarlyUseCase
 import com.jaroapps.automotivetycoon.feature.headquarters.presentation.HeadquartersViewModel
 import com.jaroapps.automotivetycoon.feature.operations.presentation.ProductionAssetsViewModel
 import com.jaroapps.automotivetycoon.feature.products.presentation.ProductsViewModel
@@ -54,6 +56,8 @@ val appModule = module {
     factory { SignManufacturingContractUseCase(get()) }
     factory { StartVehicleDevelopmentProjectUseCase(get(), get()) }
     factory { LaunchVehicleDevelopmentProjectUseCase(get(), get()) }
+    factory { AcceptLoanOfferUseCase(get()) }
+    factory { RepayLoanEarlyUseCase(get()) }
 
     viewModel { HeadquartersViewModel(get()) }
     viewModel { NewGameViewModel(get(), get()) }

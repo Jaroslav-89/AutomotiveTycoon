@@ -24,7 +24,10 @@ fun AppNavHost(
         modifier = modifier
     ) {
         composable(GameSection.HEADQUARTERS.route) {
-            HeadquartersScreen(onCreateNewGame = { navController.navigate(GameSection.NEW_GAME_ROUTE) })
+            HeadquartersScreen(
+                onCreateNewGame = { navController.navigate(GameSection.NEW_GAME_ROUTE) },
+                onOpenManagementPlan = { navController.navigate(GameSection.MANAGEMENT.route) }
+            )
         }
         composable(GameSection.MARKET.route) {
             MarketScreen()

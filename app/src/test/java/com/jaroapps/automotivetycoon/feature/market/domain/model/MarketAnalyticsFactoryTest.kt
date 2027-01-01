@@ -7,6 +7,7 @@ import com.jaroapps.automotivetycoon.feature.quarter.domain.model.AnnualManageme
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ApprovedManagementPlan
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanApproval
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.MarketResearchLevel
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementSpending
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ProductQuarterOrder
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterOrders
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterResolutionEngine

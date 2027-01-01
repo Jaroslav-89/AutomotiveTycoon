@@ -173,8 +173,7 @@ class ReviewManagementProposalUseCase(
             yearToDateSpending = updated.yearToDateSpending
         )
         require(result.isExecutable) {
-            result.validation.errors.joinToString(separator = "
-") { it.message }
+            result.validation.errors.joinToString(separator = "\n") { it.message }
         }
         planningRepository.save(updated)
         return result

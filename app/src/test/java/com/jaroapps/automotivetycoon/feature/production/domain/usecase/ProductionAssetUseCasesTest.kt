@@ -48,6 +48,60 @@ class ProductionAssetUseCasesTest {
     }
 
     @Test
+    fun buildingFirstFactoryMigratesLegacyCapacityInsteadOfReplacingIt() = runBlocking {
+        val repository = InMemoryGameRepository()
+        val completeWorld = world()
+        val company = completeWorld.companies.getValue(completeWorld.playerCompanyId)
+        val starterFactory = completeWorld.factoryFacilities.values.single {
+            it.companyId == company.id
+        }
+        val starterLine = completeWorld.productionLines.values.single {
+            it.facilityId == starterFactory.id
+        }
+        val legacyWorld = completeWorld.copy(
+            factoryFacilities = completeWorld.factoryFacilities - starterFactory.id,
+            productionLines = completeWorld.productionLines - starterLine.id
+        )
+        repository.save(legacyWorld)
+        val oldCapacity = legacyWorld.productionCapacityFor(company.id).ownedCapacityUnits
+        val newFacility = FactoryFacility(
+            id = FactoryFacilityId("first-physical-factory"),
+            companyId = company.id,
+            name = "First Physical Factory",
+            location = "Home market",
+            status = FactoryFacilityStatus.UNDER_CONSTRUCTION,
+            constructionQuartersRemaining = 2
+        )
+        val newLine = ProductionLine(
+            id = ProductionLineId("first-physical-line"),
+            facilityId = newFacility.id,
+            name = "New assembly line",
+            capacityUnitsPerQuarter = 2_500L,
+            unitCostMultiplierBasisPoints = 10_000L,
+            fixedOperatingCostPerQuarter = Money.fromMajorUnits(600_000L, legacyWorld.baseCurrency)
+        )
+
+        val updated = BuildFactoryUseCase(repository).invoke(
+            facility = newFacility,
+            productionLines = listOf(newLine),
+            constructionInvestment = Money.fromMajorUnits(35_000_000L, legacyWorld.baseCurrency)
+        )
+
+        assertEquals(
+            oldCapacity + newLine.capacityUnitsPerQuarter,
+            updated.productionCapacityFor(company.id).totalCapacityUnits
+        )
+        assertTrue(updated.factoryFacilities.values.any {
+            it.id.value == "legacy-factory-${company.id.value}" &&
+                it.status == FactoryFacilityStatus.OPERATIONAL
+        })
+        assertTrue(updated.productionLines.values.any {
+            it.id.value == "legacy-line-${company.id.value}" &&
+                it.capacityUnitsPerQuarter == oldCapacity
+        })
+    }
+
+    @Test
     fun newProductionLineExpandsAnOperationalFactory() = runBlocking {
         val repository = InMemoryGameRepository()
         val state = world()

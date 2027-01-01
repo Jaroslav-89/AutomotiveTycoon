@@ -4,11 +4,13 @@ import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
 import com.jaroapps.automotivetycoon.core.domain.model.ContractManufacturingAgreement
 import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacility
 import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacilityStatus
+import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacilityId
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.GameStateValidator
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductionLine
+import com.jaroapps.automotivetycoon.core.domain.model.ProductionLineId
 import com.jaroapps.automotivetycoon.core.domain.model.toQuarterOrdinal
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
 
@@ -57,11 +59,49 @@ class BuildFactoryUseCase(
             "The company does not have enough cash to fund this construction project."
         }
 
+        // Legacy saves may still have the original company-wide capacity but
+        // no factory records. Convert that pool into a real operational line
+        // before adding the new construction project, so the first build never
+        // removes capacity the player already owned.
+        val hasExistingFactoryAssets = state.factoryFacilities.values.any {
+            it.companyId == company.id
+        }
+        val legacyFacility = if (!hasExistingFactoryAssets &&
+            company.productionCapacityUnitsPerQuarter > 0L
+        ) {
+            val legacyFactoryId = FactoryFacilityId("legacy-factory-${company.id.value}")
+            FactoryFacility(
+                id = legacyFactoryId,
+                companyId = company.id,
+                name = "Existing production site",
+                location = "Legacy home market",
+                status = FactoryFacilityStatus.OPERATIONAL
+            )
+        } else {
+            null
+        }
+        val legacyLine = legacyFacility?.let { legacy ->
+            ProductionLine(
+                id = ProductionLineId("legacy-line-${company.id.value}"),
+                facilityId = legacy.id,
+                name = "Migrated legacy capacity",
+                capacityUnitsPerQuarter = company.productionCapacityUnitsPerQuarter,
+                unitCostMultiplierBasisPoints = 10_000L,
+                fixedOperatingCostPerQuarter = Money.fromMajorUnits(
+                    Math.multiplyExact(company.productionCapacityUnitsPerQuarter, 165L),
+                    state.baseCurrency
+                )
+            )
+        }
         val updatedCompany = company.copy(cash = company.cash - constructionInvestment)
         val updated = state.copy(
             companies = state.companies + (company.id to updatedCompany),
-            factoryFacilities = state.factoryFacilities + (facility.id to facility),
-            productionLines = state.productionLines + productionLines.associateBy { it.id }
+            factoryFacilities = state.factoryFacilities +
+                (legacyFacility?.let { mapOf(it.id to it) } ?: emptyMap()) +
+                (facility.id to facility),
+            productionLines = state.productionLines +
+                (legacyLine?.let { mapOf(it.id to it) } ?: emptyMap()) +
+                productionLines.associateBy { it.id }
         )
         GameStateValidator.requireValid(updated)
         gameRepository.save(updated)

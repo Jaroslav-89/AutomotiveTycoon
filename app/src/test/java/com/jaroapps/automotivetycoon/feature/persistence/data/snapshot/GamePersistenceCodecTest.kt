@@ -1,10 +1,10 @@
 package com.jaroapps.automotivetycoon.feature.persistence.data.snapshot
 
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
-import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
+import com.jaroapps.automotivetycoon.core.domain.model.ManagementProposalResponse
 import com.jaroapps.automotivetycoon.feature.newgame.domain.factory.NewGameFactory
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.AnnualManagementPlan
@@ -19,7 +19,6 @@ import com.jaroapps.automotivetycoon.feature.quarter.domain.model.MarketResearch
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ProductQuarterOrder
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterOrders
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterResolutionEngine
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -80,7 +79,7 @@ class GamePersistenceCodecTest {
         val restored = codec.decodePlanningSession(codec.encodePlanningSession(session))
 
         assertEquals(session, restored)
-        assertEquals(ManagementProposalResponseForTest.EDITED, restored.quarterly.proposal?.response?.name)
+        assertEquals(ManagementProposalResponse.EDITED, restored.quarterly.proposal?.response)
         assertEquals(ytd, restored.yearToDateSpending)
         assertTrue(restored.approvedPlanOrNull() != null)
     }
@@ -134,7 +133,4 @@ class GamePersistenceCodecTest {
         )
     )
 
-    private object ManagementProposalResponseForTest {
-        const val EDITED = "EDITED"
-    }
 }

@@ -18,6 +18,7 @@ import com.jaroapps.automotivetycoon.feature.quarter.domain.repository.QuarterRe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -35,7 +36,11 @@ class RoomGameRepository(
     private val codec: GamePersistenceCodec,
     private val nowEpochMillis: () -> Long = System::currentTimeMillis
 ) : GameRepository, ManagementPlanningRepository, QuarterReportRepository,
-    QuarterResolutionPersistenceRepository {
+    QuarterResolutionPersistenceRepository, AutoCloseable {
+
+    override fun close() {
+        scope.cancel()
+    }
 
     private val dao = database.gameSaveDao()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

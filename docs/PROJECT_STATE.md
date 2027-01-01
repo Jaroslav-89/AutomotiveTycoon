@@ -26,7 +26,7 @@
 - Стартовый экран — демонстрационный Compose Greeting (`Hello Android`).
 - Есть шаблонные unit и instrumented tests.
 - Добавлен GitHub Actions workflow `.github/workflows/android-ci.yml`: unit tests и debug build.
-- Первый успешный запуск CI ещё не подтверждён.
+- Первая попытка CI подтвердила настройку JDK 25 и Android SDK tools, но завершилась до Gradle: package ID `platforms;android-37` не найден. Workflow исправлен на фактический ID `platforms;android-37.0` и установку Build-Tools 37.0.0; повторная проверка ожидается.
 - Игрового домена, экономического движка, навигации и игровых сохранений пока нет.
 - Приложение должно поддерживать портретную и альбомную ориентации. Не включать принудительную ориентацию.
 
@@ -39,7 +39,7 @@
 - [x] Подготовлены базовые игровые и технические спецификации (Game Design, UX/UI, Technical Architecture, README и workflow).
 - [x] Создана feature-ветка `feature/android-ci` поверх документационной ветки.
 - [x] Добавлен Android CI workflow для unit tests и debug APK.
-- [ ] Подтверждён успешный запуск CI.
+- [ ] Подтверждён успешный запуск CI после исправления Android SDK package ID.
 - [ ] Реализован первый игровой вертикальный срез.
 
 ## 5. Принятые решения
@@ -63,7 +63,7 @@
 - [x] Зафиксировать Game Design, UX/UI и Technical Architecture.
 - [x] Зафиксировать workflow и правила обновления документации.
 - [x] Добавить Android CI: unit tests и debug build.
-- [ ] Получить успешный результат первого запуска CI.
+- [ ] Получить успешный результат повторного CI после исправления package ID API 37.
 
 ### Этап 1 — игровой фундамент
 - [ ] Удалить демонстрационный Greeting и создать базовую Compose-навигацию.
@@ -104,7 +104,7 @@
 - Нельзя копировать лабораторные агрегаты напрямую в игровой UI: требуется контракт игровых данных и отчётов.
 - Нужно зафиксировать единицы измерения и денежную точность до реализации значительной части финансовых систем.
 - Сложность систем требует сохранения стабильной схемы состояния и миграций.
-- CI workflow добавлен, но успешность первой сборки пока не подтверждена.
+- CI workflow добавлен. Первая попытка остановилась на неправильном SDK package ID; после исправления нужен успешный повторный запуск.
 - Workflow запускает unit tests и debug build; instrumentation tests требуют отдельного эмуляторного job и пока не включены.
 
 ## 8. Как продолжать работу после переноса контекста
@@ -118,5 +118,5 @@
 ## 9. Текущие Pull Requests
 
 - PR #1: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/1 — проектная документация, Draft, base `dev`.
-- PR #2: Android CI — Draft, base `feature/project-foundation-and-game-spec` (stacked PR, зависит от PR #1).
+- PR #2: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/2 — Android CI, Draft, base `feature/project-foundation-and-game-spec` (stacked PR, зависит от PR #1).
 - Оба PR остаются открытыми; слияние не выполнялось.

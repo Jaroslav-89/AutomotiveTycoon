@@ -63,7 +63,7 @@ Workflow: `.github/workflows/android-ci.yml`.
 - Pull Request в `dev` с изменениями этих файлов запускает проверки.
 - Есть ручной запуск через `workflow_dispatch`.
 - Используется Temurin JDK 25, совпадающий с `toolchainVersion=25` в `gradle/gradle-daemon-jvm.properties`.
-- Устанавливается Android SDK Platform API 37, соответствующий compile SDK.
+- Устанавливаются Android SDK Platform API 37 (пакет SDK Manager `platforms;android-37.0`) и Build-Tools 37.0.0. Суффикс `.0` — часть фактического package ID Android 17 SDK.
 - Выполняются `testDebugUnitTest` и `assembleDebug`.
 - Instrumentation tests пока не включены: для них нужно отдельное окружение с Android emulator.
 

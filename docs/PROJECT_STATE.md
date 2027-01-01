@@ -10,7 +10,7 @@
 
 Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже, если формулировки расходятся.
 
-- **Текущая feature-ветка:** `feature/room-persistence`; последний кодовый commit `6057ddfc7ac7cf01a1be84be751ce800e3ce7642`, последний документационный commit `9b802a5deb404bf4fe0bb9a97277531623f0a9a0`.
+- **Текущая feature-ветка:** `feature/room-persistence`; последний кодовый commit `6057ddfc7ac7cf01a1be84be751ce800e3ce7642`; текущий head также содержит последние синхронизированные документы.
 - **Стек:** `feature/room-persistence` → `feature/ai-competitor-market` (PR #14) → `docs/playable-game-roadmap` (PR #13) → `feature/quarter-resolution-engine` (PR #12). Все PR остаются stacked.
 - **Текущий PR:** [Draft PR #15](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/15), base `feature/ai-competitor-market`, OPEN, Draft, unmerged.
 - **Последний успешный CI persistence-кода:** [run #53206091555 (run #99) — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53206091555) для кода `6057ddfc7ac7cf01a1be84be751ce800e3ce7642`; прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`. Run #97 также был успешен на предыдущем code commit.

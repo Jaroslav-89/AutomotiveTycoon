@@ -36,7 +36,34 @@ class GamePersistenceCodecTest {
         assertEquals(game, restored)
         assertEquals(5, restored.companies.size)
         assertEquals(4, restored.companies.values.count { it.id != restored.playerCompanyId })
+        assertEquals(5, restored.factoryFacilities.size)
+        assertEquals(5, restored.productionLines.size)
         assertEquals(game.randomState, restored.randomState)
+    }
+
+    @Test
+    fun gameStateRoundTripPreservesManufacturingContracts() {
+        val game = world()
+        val company = game.companies.getValue(game.playerCompanyId)
+        val contract = com.jaroapps.automotivetycoon.core.domain.model.ContractManufacturingAgreement(
+            id = com.jaroapps.automotivetycoon.core.domain.model.ManufacturingContractId("codec-contract"),
+            companyId = company.id,
+            manufacturerName = "Codec Assembly Partner",
+            capacityUnitsPerQuarter = 2_400L,
+            unitCostMultiplierBasisPoints = 12_500L,
+            quarterlyFee = Money.fromMajorUnits(175_000L, game.baseCurrency),
+            effectiveFrom = game.calendar,
+            effectiveUntil = game.calendar.nextQuarter()
+        )
+        val withContract = game.copy(
+            contractManufacturingAgreements = mapOf(contract.id to contract)
+        )
+
+        val restored = codec.decodeGameState(codec.encodeGameState(withContract))
+
+        assertEquals(withContract, restored)
+        assertEquals(contract, restored.contractManufacturingAgreements[contract.id])
+        assertEquals(2_400L, restored.productionCapacityFor(company.id).contractedCapacityUnits)
     }
 
     @Test
@@ -117,6 +144,10 @@ class GamePersistenceCodecTest {
 
         assertEquals(listOf(report), restored)
         assertEquals(4, restored.single().competitors.size)
+        assertEquals(report.ownedProductionCapacityUnits, restored.single().ownedProductionCapacityUnits)
+        assertEquals(report.contractedProductionCapacityUnits, restored.single().contractedProductionCapacityUnits)
+        assertEquals(report.unitsProducedInOwnedFacilities, restored.single().unitsProducedInOwnedFacilities)
+        assertEquals(report.unitsProducedByContractors, restored.single().unitsProducedByContractors)
         assertEquals(report.totalIndustryUnitsSold, restored.single().totalIndustryUnitsSold)
         assertEquals(report.competitors.map { it.marketShare }, restored.single().competitors.map { it.marketShare })
     }

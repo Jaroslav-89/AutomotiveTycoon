@@ -151,6 +151,12 @@ fun MarketScreen(modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            if (state.lastCompletedPeriodLabel == null) {
+                MarketInfoCard(
+                    title = "Первый квартал ещё не завершён",
+                    message = "Конкурентные продажи, выручка и рыночные доли станут фактическими показателями после первого расчёта квартала. Пока ниже показан состав компаний и их модельные предложения."
+                )
+            }
             state.companies.forEachIndexed { index, company ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),

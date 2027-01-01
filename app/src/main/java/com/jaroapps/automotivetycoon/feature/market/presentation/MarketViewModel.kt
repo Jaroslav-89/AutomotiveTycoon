@@ -132,7 +132,7 @@ class MarketViewModel(
                                 playerSales = units(item.lastPlayerSales),
                                 playerShare = percent(item.lastPlayerShare),
                                 playerShareFraction = item.lastPlayerShare.toFloat().coerceIn(0f, 1f),
-                                affordability = percent(item.lastAffordabilityIndex)
+                                affordability = if (analytics.lastCompletedPeriod == null) "—" else percent(item.lastAffordabilityIndex)
                             )
                         },
                         companies = analytics.companies.sortedWith(

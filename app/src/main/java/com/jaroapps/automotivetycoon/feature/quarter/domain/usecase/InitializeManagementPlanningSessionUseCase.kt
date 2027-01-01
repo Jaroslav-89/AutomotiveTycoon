@@ -19,9 +19,10 @@ class InitializeManagementPlanningSessionUseCase(
     suspend operator fun invoke(): ManagementPlanningSession? {
         val game = gameRepository.currentGame.value ?: return null
         val previous = planningRepository.currentSession.value
-        if (previous?.period == game.calendar) return previous
+        if (previous?.gameSaveId == game.saveId && previous.period == game.calendar) return previous
 
-        val isSameYear = previous?.period?.year == game.calendar.year
+        val isSameSave = previous?.gameSaveId == game.saveId
+        val isSameYear = isSameSave && previous?.period?.year == game.calendar.year
         val annualReview = if (isSameYear) {
             requireNotNull(previous).annual
         } else {
@@ -46,6 +47,7 @@ class InitializeManagementPlanningSessionUseCase(
             )
         }
         val session = ManagementPlanningSession(
+            gameSaveId = game.saveId,
             period = game.calendar,
             annual = annualReview,
             quarterly = ManagementDecisionReview(proposal = quarterlyProposal),

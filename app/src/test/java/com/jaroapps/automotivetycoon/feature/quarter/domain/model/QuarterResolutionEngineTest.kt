@@ -33,7 +33,8 @@ class QuarterResolutionEngineTest {
         val report = result.report
         val updated = result.nextState
         val company = updated.companies.getValue(updated.playerCompanyId)
-        val product = updated.products.values.single()
+        val updatedProductId = state.companies.getValue(state.playerCompanyId).productIds.single()
+        val product = updated.products.getValue(updatedProductId)
 
         assertEquals(state.calendar, report.period)
         assertEquals(state.saveId, report.saveId)
@@ -59,7 +60,8 @@ class QuarterResolutionEngineTest {
         if (company.status != CompanyStatus.BANKRUPT) {
             assertEquals(report.openingCash + report.netCashFlow, report.closingCash)
         }
-        assertTrue(updated.brands.values.single().awareness.isFinite())
+        val playerBrandId = state.companies.getValue(state.playerCompanyId).brandIds.single()
+        assertTrue(updated.brands.getValue(playerBrandId).awareness.isFinite())
         assertTrue(report.warnings.isNotEmpty())
     }
 
@@ -80,12 +82,13 @@ class QuarterResolutionEngineTest {
     @Test
     fun existingInventoryCanBeSoldWithoutNewProductionAndRetainsHistoricalBookValue() {
         val state = world()
-        val product = state.products.values.single()
+        val productId = state.companies.getValue(state.playerCompanyId).productIds.single()
+        val product = state.products.getValue(productId)
         val inventory = product.copy(
             inventoryUnits = 1_000L,
             inventoryBookValue = Money.fromMajorUnits(19_000_000L, CurrencyCode.USD)
         )
-        val updatedState = state.copy(products = mapOf(product.id to inventory))
+        val updatedState = state.copy(products = state.products + (product.id to inventory))
         val plan = approvedPlan(updatedState, productionTarget = 0L)
 
         val result = QuarterResolutionEngine.resolve(updatedState, plan)
@@ -162,26 +165,30 @@ class QuarterResolutionEngineTest {
     }
 
     @Test
-    fun rejectsPlansOutsidePlanningPhaseAndWorldsWithUnmanagedCompetitors() {
+    fun resolvesPlayerAndAICompaniesAgainstSharedMarketDemand() {
         val state = world()
         val plan = approvedPlan(state)
-        val reportPhase = state.copy(phase = GamePhase.REPORT)
-        val competitorId = CompanyId("competitor")
-        val competitor = Company(
-            id = competitorId,
-            name = "Competitor Motors",
-            foundingYear = 2027,
-            strategicProfile = StrategicProfile.FAMILY,
-            cash = Money.fromMajorUnits(100_000_000L, CurrencyCode.USD),
-            debt = Money.zero(CurrencyCode.USD),
-            brandIds = emptySet()
-        )
-        val multiCompanyState = state.copy(
-            companies = state.companies + (competitorId to competitor)
-        )
+        val resolution = QuarterResolutionEngine.resolve(state, plan)
+        val report = resolution.report
 
+        assertEquals(4, report.competitors.size)
+        assertEquals(4, resolution.nextState.companies.size - 1)
+        assertEquals(
+            report.unitsSold + report.competitors.sumOf { it.unitsSold },
+            report.totalIndustryUnitsSold
+        )
+        assertEquals(report.totalIndustryUnitsSold, report.segments.sumOf { it.totalUnitsSold })
+        assertEquals(
+            report.playerMarketShare,
+            report.unitsSold.toDouble() / report.totalIndustryUnitsSold
+        )
+        assertTrue(report.playerMarketShare in 0.0..1.0)
+        assertTrue(report.competitors.all { it.marketShare in 0.0..1.0 })
+        assertTrue(report.competitors.any { it.unitsSold > 0L })
+        assertEquals(GamePhase.REPORT, resolution.nextState.phase)
+
+        val reportPhase = state.copy(phase = GamePhase.REPORT)
         assertTrue(runCatching { QuarterResolutionEngine.resolve(reportPhase, plan) }.isFailure)
-        assertTrue(runCatching { QuarterResolutionEngine.resolve(multiCompanyState, plan) }.isFailure)
     }
 
     @Test
@@ -199,12 +206,48 @@ class QuarterResolutionEngineTest {
         })
     }
 
+    @Test
+    fun competitorAndPlayerInventoryRemainIsolatedDuringSettlement() {
+        val state = world()
+        val playerCompany = state.companies.getValue(state.playerCompanyId)
+        val playerProductId = playerCompany.productIds.single()
+        val aiCompany = state.companies.values.first { it.id != state.playerCompanyId }
+        val aiProductId = aiCompany.productIds.single()
+        val playerInventory = state.products.getValue(playerProductId).copy(
+            inventoryUnits = 500L,
+            inventoryBookValue = Money.fromMajorUnits(12_000_000L, CurrencyCode.USD)
+        )
+        val aiInventory = state.products.getValue(aiProductId).copy(
+            inventoryUnits = 300L,
+            inventoryBookValue = Money.fromMajorUnits(8_000_000L, CurrencyCode.USD)
+        )
+        val preparedState = state.copy(
+            products = state.products + mapOf(
+                playerProductId to playerInventory,
+                aiProductId to aiInventory
+            )
+        )
+        val result = QuarterResolutionEngine.resolve(preparedState, approvedPlan(preparedState))
+        val next = result.nextState
+        val aiResult = result.report.competitors.first { it.companyId == aiCompany.id }
+
+        assertEquals(
+            result.report.products.single().closingInventoryUnits,
+            next.products.getValue(playerProductId).inventoryUnits
+        )
+        assertEquals(
+            aiResult.endingInventoryUnits,
+            next.products.getValue(aiProductId).inventoryUnits
+        )
+    }
+
     private fun approvedPlan(
         state: GameState,
         productionTarget: Long = state.companies.getValue(state.playerCompanyId).productionCapacityUnitsPerQuarter * 3L / 4L
     ): ApprovedManagementPlan {
         val company = state.companies.getValue(state.playerCompanyId)
-        val product = state.products.values.single()
+        val productId = state.companies.getValue(state.playerCompanyId).productIds.single()
+        val product = state.products.getValue(productId)
         val orders = QuarterOrders(
             productOrders = mapOf(
                 product.id to ProductQuarterOrder(

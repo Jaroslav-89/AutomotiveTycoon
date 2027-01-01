@@ -617,10 +617,10 @@ private fun QuarterReportCard(report: QuarterReport) {
     InformationCard(
         title = "Конкуренция и доля рынка",
         message = buildString {
-            append("Всего продано на рынке: ").append(report.totalIndustryUnitsSold).append(" шт.\\n")
+            append("Всего продано на рынке: ").append(report.totalIndustryUnitsSold).append(" шт.\n")
             append("Доля нашей компании: ").append("%.1f".format(report.playerMarketShare * 100.0)).append("%")
             report.segments.forEach { segment ->
-                append("\\n").append(segment.segment.segmentLabel()).append(": ")
+                append("\n").append(segment.segment.segmentLabel()).append(": ")
                     .append("%.1f".format(segment.playerMarketShare * 100.0)).append("%")
             }
         }
@@ -629,10 +629,10 @@ private fun QuarterReportCard(report: QuarterReport) {
         InformationCard(
             title = competitor.companyName,
             message = buildString {
-                append("Продано: ").append(competitor.unitsSold).append(" шт.\\n")
-                append("Доля рынка: ").append("%.1f".format(competitor.marketShare * 100.0)).append("%\\n")
-                append("Выручка: ").append(competitor.revenue.displayAmount()).append("\\n")
-                append("Денежные средства: ").append(competitor.closingCash.displayAmount()).append("\\n")
+                append("Продано: ").append(competitor.unitsSold).append(" шт.\n")
+                append("Доля рынка: ").append("%.1f".format(competitor.marketShare * 100.0)).append("%\n")
+                append("Выручка: ").append(competitor.revenue.displayAmount()).append("\n")
+                append("Денежные средства: ").append(competitor.closingCash.displayAmount()).append("\n")
                 append("Статус: ").append(competitor.status.name)
             }
         )

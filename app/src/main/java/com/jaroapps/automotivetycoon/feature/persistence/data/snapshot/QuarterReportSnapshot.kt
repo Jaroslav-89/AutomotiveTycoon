@@ -261,16 +261,3 @@ private fun CompetitorQuarterResultSnapshot.toDomain() = CompetitorQuarterResult
     status = enumValueOf<CompanyStatus>(status)
 )
 
-private fun ManagementSpending.toSnapshot() = ManagementSpendingSnapshot(
-    marketing = marketing.toSnapshot(),
-    marketResearch = marketResearch.toSnapshot(),
-    researchAndDevelopment = researchAndDevelopment.toSnapshot(),
-    capitalInvestment = capitalInvestment.toSnapshot()
-)
-
-private fun ManagementSpendingSnapshot.toDomain() = ManagementSpending(
-    marketing = marketing.toDomain(),
-    marketResearch = marketResearch.toDomain(),
-    researchAndDevelopment = researchAndDevelopment.toDomain(),
-    capitalInvestment = capitalInvestment.toDomain()
-)

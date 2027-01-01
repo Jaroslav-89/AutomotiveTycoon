@@ -152,7 +152,7 @@ class GamePersistenceCodecTest {
     fun legacyGameStatePayloadWithoutLoanContractsDefaultsToEmpty() {
         val original = world().copy(loanContracts = emptyMap())
         val encoded = codec.encodeGameState(original)
-        val legacyPayload = encoded.replace(",\\"loanContracts\\":[]", "")
+        val legacyPayload = encoded.replace("," + '"' + "loanContracts" + '"' + ":[]", "")
         assertNotEquals(encoded, legacyPayload)
 
         val restored = codec.decodeGameState(legacyPayload)

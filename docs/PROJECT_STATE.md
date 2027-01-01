@@ -10,12 +10,12 @@
 
 Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже, если формулировки расходятся.
 
-- **Текущая feature-ветка:** `feature/dynamic-loans`; текущий проверенный HEAD до этого документационного обновления `117a56a0545b78bd9e99c488377627f95ac84ecb`.
+- **Текущая feature-ветка:** `feature/dynamic-loans`; последний проверенный code commit `9e96d137889af3795ceda23e37aef2074fab8168`.
 - **Стек:** `feature/dynamic-loans` (Draft PR #18) → `feature/product-development` (Draft PR #17) → `feature/production-assets` (Draft PR #16) → `feature/room-persistence` (Draft PR #15) → `feature/ai-competitor-market` (PR #14) → `docs/playable-game-roadmap` (PR #13).
 - **Текущий PR:** [Draft PR #18](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/18), base `feature/product-development`; merge не выполнялся.
 - **Parent PR #17:** OPEN/Draft, base `feature/production-assets`; PR #16 и #15 также остаются OPEN/Draft. Никакой PR в цепочке не слит.
 - **Последний production-assets CI:** run #121 — SUCCESS для commit `4a30fb98af0f1357ebace88265dce6bc9ce03596`.
-- **CI dynamic loans:** run #148 запущен для push commit `117a56a0545b78bd9e99c488377627f95ac84ecb`; на момент этого документационного изменения выполняется. Результат зафиксировать после завершения актуального run.
+- **CI dynamic loans:** [run #149 — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53216966248) для code commit `9e96d137889af3795ceda23e37aef2074fab8168`; прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`. Предыдущий run #148 обнаружил несоответствие типа валюты в decoder; исправление включено в проверенный commit.
 - **CI product development:** [run #136 — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53213648291) для code commit `f7a4273e9e60d99d4adc6d9c52f5076d21a8de11`; прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`.
 - **`main` и `dev`:** остаются на исходном scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка ещё не интегрирована.
 - **Что уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots и атомарное сохранение квартала; собственные заводы/линии, строительство и расширение, временные контракты; базовые проекты разработки моделей с выбором срока/риска/цены/качества, R&D-траншами, поквартальным прогрессом, вероятностным quality shortfall и явным запуском; экран Products показывает модельный ряд и проекты; система кредитования предоставляет динамические предложения трёх банков, фиксированные кредитные договоры, график основного долга/процентов и полное досрочное погашение; Finance screen работает с реальным игровым состоянием.
@@ -216,13 +216,17 @@
 | [#12](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/12) | `feature/quarter-resolution-engine` | `feature/management-proposal-review` | Первый квартальный resolver и отчёт |
 | [#13](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/13) | `docs/playable-game-roadmap` | `feature/quarter-resolution-engine` | Сводная дорожная карта до playable MVP |
 | [#14](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/14) | `feature/ai-competitor-market` | `docs/playable-game-roadmap` | AI-компании и общий конкурентный рынок |
+| [#15](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/15) | `feature/room-persistence` | `feature/ai-competitor-market` | Room persistence и save slots |
+| [#16](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/16) | `feature/production-assets` | `feature/room-persistence` | Заводы, линии и контрактное производство |
+| [#17](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/17) | `feature/product-development` | `feature/production-assets` | Проекты разработки моделей и R&D |
+| [#18](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/18) | `feature/dynamic-loans` | `feature/product-development` | Динамическое кредитование и финансовый экран |
 
 - PR #12 head SHA: `54538fdd2c3c554b2d84bc4b1a44bdfb0b07b487`.
 - CI run #53193812421 — SUCCESS для предыдущего single-company code slice: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53193812421.
 - PR #13 открыт Draft, stacked поверх PR #12.
 - PR #14 открыт Draft, base `docs/playable-game-roadmap`, code commit `2cb434593460a90027905e0ba638f405d986b624`; mergeable на последней проверке.
 - CI run #53201116555 — **SUCCESS** для конкурентной реализации: `testDebugUnitTest` и `assembleDebug` прошли. https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53201116555
-- Ветка `dev` и `main` на момент проверки указывали на `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка PR ещё не интегрирована.
+- `main` и `dev` повторно проверены: обе ветки остаются на `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка PR ещё не интегрирована.
 
 ## 11. Годовое и квартальное управление, смена директора
 

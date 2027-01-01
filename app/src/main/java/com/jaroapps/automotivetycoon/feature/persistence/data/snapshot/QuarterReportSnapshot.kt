@@ -41,7 +41,11 @@ internal data class QuarterReportSnapshot(
     val warnings: List<String>,
     val totalIndustryUnitsSold: Long,
     val playerMarketShare: Double,
-    val competitors: List<CompetitorQuarterResultSnapshot>
+    val competitors: List<CompetitorQuarterResultSnapshot>,
+    val ownedProductionCapacityUnits: Long = productionCapacityUnits,
+    val contractedProductionCapacityUnits: Long = 0L,
+    val unitsProducedInOwnedFacilities: Long = unitsProduced,
+    val unitsProducedByContractors: Long = 0L
 )
 
 @Serializable
@@ -94,7 +98,11 @@ internal data class CompetitorQuarterResultSnapshot(
     val endingInventoryUnits: Long,
     val marketShare: Double,
     val marketShareBySegment: List<SegmentValueSnapshot>,
-    val status: String
+    val status: String,
+    val ownedProductionCapacityUnits: Long = productionCapacityUnits,
+    val contractedProductionCapacityUnits: Long = 0L,
+    val unitsProducedInOwnedFacilities: Long = unitsProduced,
+    val unitsProducedByContractors: Long = 0L
 )
 
 internal fun QuarterReport.toSnapshot() = QuarterReportSnapshot(
@@ -125,7 +133,11 @@ internal fun QuarterReport.toSnapshot() = QuarterReportSnapshot(
     warnings = warnings,
     totalIndustryUnitsSold = totalIndustryUnitsSold,
     playerMarketShare = playerMarketShare,
-    competitors = competitors.map { it.toSnapshot() }
+    competitors = competitors.map { it.toSnapshot() },
+    ownedProductionCapacityUnits = ownedProductionCapacityUnits,
+    contractedProductionCapacityUnits = contractedProductionCapacityUnits,
+    unitsProducedInOwnedFacilities = unitsProducedInOwnedFacilities,
+    unitsProducedByContractors = unitsProducedByContractors
 )
 
 internal fun QuarterReportSnapshot.toDomain() = QuarterReport(
@@ -155,7 +167,11 @@ internal fun QuarterReportSnapshot.toDomain() = QuarterReport(
     warnings = warnings,
     totalIndustryUnitsSold = totalIndustryUnitsSold,
     playerMarketShare = playerMarketShare,
-    competitors = competitors.map { it.toDomain() }
+    competitors = competitors.map { it.toDomain() },
+    ownedProductionCapacityUnits = ownedProductionCapacityUnits,
+    contractedProductionCapacityUnits = contractedProductionCapacityUnits,
+    unitsProducedInOwnedFacilities = unitsProducedInOwnedFacilities,
+    unitsProducedByContractors = unitsProducedByContractors
 )
 
 private fun ProductQuarterResult.toSnapshot() = ProductQuarterResultSnapshot(
@@ -238,7 +254,11 @@ private fun CompetitorQuarterResult.toSnapshot() = CompetitorQuarterResultSnapsh
     marketShare = marketShare,
     marketShareBySegment = marketShareBySegment.entries.sortedBy { it.key.name }
         .map { SegmentValueSnapshot(it.key.name, it.value) },
-    status = status.name
+    status = status.name,
+    ownedProductionCapacityUnits = ownedProductionCapacityUnits,
+    contractedProductionCapacityUnits = contractedProductionCapacityUnits,
+    unitsProducedInOwnedFacilities = unitsProducedInOwnedFacilities,
+    unitsProducedByContractors = unitsProducedByContractors
 )
 
 private fun CompetitorQuarterResultSnapshot.toDomain() = CompetitorQuarterResult(
@@ -258,6 +278,10 @@ private fun CompetitorQuarterResultSnapshot.toDomain() = CompetitorQuarterResult
     marketShareBySegment = marketShareBySegment.associate {
         enumValueOf<MarketSegment>(it.key) to it.value
     },
-    status = enumValueOf<CompanyStatus>(status)
+    status = enumValueOf<CompanyStatus>(status),
+    ownedProductionCapacityUnits = ownedProductionCapacityUnits,
+    contractedProductionCapacityUnits = contractedProductionCapacityUnits,
+    unitsProducedInOwnedFacilities = unitsProducedInOwnedFacilities,
+    unitsProducedByContractors = unitsProducedByContractors
 )
 

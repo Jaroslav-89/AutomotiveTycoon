@@ -105,7 +105,23 @@ Workflow: `.github/workflows/android-ci.yml`.
 
 ## 10.1. Текущий вертикальный срез
 
-`feature/new-game-flow` является stacked feature branch поверх `feature/director-management-contract`. PR направляется в родительскую ветку до интеграции предыдущих Draft PR. Не выполнять merge автоматически. Временный `InMemoryGameRepository` допускается только как промежуточный adapter и должен быть заменён Room до того, как сохранение будет представлено как готовая игровая функция.
+На 2027-01-02 текущая рабочая цепочка заканчивается на `feature/quarter-resolution-engine` (PR #12), stacked поверх `feature/management-proposal-review` (PR #11). Актуальный status/commit/CI и все parent PR фиксируются в `docs/PROJECT_STATE.md`. Документационная ветка `docs/playable-game-roadmap` создаётся поверх текущего feature head и содержит сводную карту MVP.
+
+PR #1–#12 остаются Draft и не слиты. `main` и `dev` пока содержат исходный scaffold commit; не считать реализацию интегрированной в `dev` только потому, что там существует ветка. До интеграции stacked PR продолжать зависимую работу от актуальной родительской feature-ветки и указывать base в PR. Не выполнять merge автоматически.
+
+In-memory repositories допускаются только как временные adapters для раннего вертикального среза. Нельзя представлять их как долговременное сохранение; перед playable release необходимо заменить их Room с сериализацией полного игрового состояния и round-trip/migration tests.
+
+## 10.2. Передача контекста в новый чат
+
+Перед началом следующей задачи:
+
+1. Прочитать `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP_TO_PLAYABLE_GAME.md` и этот workflow.
+2. Повторно проверить GitHub branches, PR, head/base SHA и завершённые CI runs.
+3. Проверить исходный код родительской ветки; не полагаться только на текст предыдущего чата.
+4. Следующий рекомендуемый feature slice — AI competitors и multi-company market resolution. Сначала изучить текущие GameState, Company, QuarterOrders, ManagementPlanExecutor и QuarterResolutionEngine.
+5. Сохранить одинаковые command contracts и validation для player/director/AI; pending предложения не должны исполняться.
+6. После задачи обновить состояние, дорожную карту и связанные технические/UI документы; PR оставить Draft, merge не выполнять без прямого запроса пользователя.
+
 
 
 ## Management plan and director succession checks

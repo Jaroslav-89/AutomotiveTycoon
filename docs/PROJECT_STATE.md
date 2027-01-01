@@ -1,10 +1,23 @@
 # Project State
 
-Последнее обновление: 2027-01-01
+Последнее обновление: 2027-01-02
 
 ## 1. Назначение
 
 Этот документ — точка восстановления контекста разработки. Он фиксирует фактическое состояние репозитория, принятые решения, выполненные задачи и ближайшие шаги.
+
+## Актуальный статус на 2027-01-02
+
+Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже, если формулировки расходятся.
+
+- **Последняя кодовая ветка:** `feature/quarter-resolution-engine`, SHA `54538fdd2c3c554b2d84bc4b1a44bdfb0b07b487`.
+- **Последняя CI-проверка кода:** run #53193812421 — SUCCESS для code commit `745b0a3791677ea6f2fc0bf762eb0b05d7bc72ca`; прошли `testDebugUnitTest` и `assembleDebug`. После него в ветке были только документационные изменения.
+- **Документационная задача:** ветка `docs/playable-game-roadmap` создаётся поверх указанной feature-ветки; её Draft PR — #13 после открытия.
+- **PR #1–#12:** все OPEN, Draft, unmerged; никакой merge не выполнялся. Они образуют stacked-цепочку от PR #1 в `dev` до PR #12.
+- **`main` и `dev`:** обе ветки сейчас указывают на исходный scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`. Поэтому реализация из PR #1–#12 пока не интегрирована в `dev`/ `main`.
+- **Что уже работает:** создание базовой игры, директорские годовые/квартальные предложения и review flow, ручной режим, однокомпанейский квартальный расчёт, отчёт и переход между кварталами.
+- **Почему это ещё не playable release:** нет AI-конкурентов, настоящих заводов/линий, разработки новых моделей, полноценных кредитов и Room persistence. См. критерии MVP в `docs/ROADMAP_TO_PLAYABLE_GAME.md`.
+
 
 ## 2. Репозиторий и ветки
 
@@ -64,7 +77,7 @@
 - [x] Создана feature-ветка `feature/android-ci` поверх документационной ветки.
 - [x] Добавлен Android CI workflow для unit tests и debug APK.
 - [x] Подтверждён успешный запуск CI после исправления Android SDK package ID.
-- [ ] Реализован первый игровой вертикальный срез.
+- [x] Реализован первый частичный вертикальный срез: новая игра → управление → однокомпанейский квартал → отчёт → следующий квартал. Полный playable vertical slice ещё не завершён: см. `docs/ROADMAP_TO_PLAYABLE_GAME.md`.
 - [x] Зафиксирован доменный контракт директора и жизненного цикла управленческих предложений; CI run #19 — SUCCESS: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53174503395 (commit `3ae76ad7c9a5b0b14d098c7d434ac9d3dce6d565`).
 - [x] Проверить продуктовую модель и QuarterOrders в CI run #8 и открыть Draft PR #5.
 - [x] Подтвердить CI для актуального доменного commit и обновить PR #4 (run #6 — success).
@@ -89,59 +102,43 @@
 
 ## 6. Следующие задачи
 
-### Этап 0 — проектная основа
-- [x] Проверить репозиторий и начальную Android-структуру.
-- [x] Создать `dev` и первую feature-ветку.
-- [x] Зафиксировать Game Design, UX/UI и Technical Architecture.
-- [x] Зафиксировать workflow и правила обновления документации.
-- [x] Добавить Android CI: unit tests и debug build.
-- [x] Получен успешный CI run #2: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53165111023
+Подробная продуктовая дорожная карта, исходные идеи и критерии первой играбельной версии находятся в [ROADMAP_TO_PLAYABLE_GAME.md](ROADMAP_TO_PLAYABLE_GAME.md). Краткий порядок:
 
-### Этап 1 — игровой фундамент
-- [x] Согласован переход на feature-first Clean Architecture по образцу DailyBrain.
-- [x] Общие игровые модели перенесены в core/domain/model, квартальные заказы — в feature/quarter/domain/model.
-- [x] Подключены Navigation Compose, Koin, Lifecycle ViewModel и Coroutines/Flow; навигация и HQ экран переведены на новый подход. CI run #17 — success на commit `f9bc1929057ed297f3c8754caf914cf9d3c91d41`; CI run #18 — success на последнем проверенном code commit `43f834e644dc4010a99da25967ba7fe7a1473397`: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53172266887.
-- [x] Удалить демонстрационный Greeting и создать базовую Compose-навигацию (CI run #3 — success).
-- [x] Создать первую версию доменных типов GameState, GameCalendar, Company, Market и Brand; unit tests и debug build прошли CI run #6.
-- [x] Определить VehicleModel, QuarterOrders и командную валидацию; unit tests и debug build прошли CI run #8.
-- [x] Добавить Director/DirectorArchetype/DirectorTraits и проверку ссылок назначения директора.
-- [x] Добавить типизированный ManagementProposal с периодом ANNUAL/QUARTERLY и состояниями PENDING, ACCEPTED_UNCHANGED, EDITED, DECLINED.
-- [x] Реализовать детерминированную генерацию годовых и квартальных предложений назначенного директора с проверкой бюджета, лимитов, доступных денег и ручного режима.
-- [x] Добавить экран принять/изменить/отклонить, ручной ввод плана и доменную сессию, которая передаёт в ApprovedManagementPlan только явно утверждённые решения.
-- [ ] Заменить InMemoryManagementPlanningRepository на Room после проектирования полной схемы сохранения GameState и истории.
-- [x] Определить QuarterResolution, QuarterReport и детальные результаты по моделям/сегментам для первого однокомпанейского сценария.
-- [x] Реализовать immutable переход PLANNING → REPORT с явным обновлением randomState, ограничением производства квотой/ликвидностью и финансовым отчётом.
-- [ ] Добавить Room-схему и локальное сохранение/загрузку GameState с миграциями; текущий in-memory adapter теряет состояние после завершения процесса.
-- [ ] Добавить Preferences DataStore для настроек приложения.
-- [x] Создать экран новой игры, начальную фабрику мира, репозиторий в памяти и подключить начальные сведения к штаб-квартире (CI run #20 — SUCCESS на commit `338f267b54c48fa4f82e0cc4bb77a63eb16595d1`; CI run #21 — SUCCESS на commit `184e8de5fcf4570f1965a817457c928c54e1cb78`).
-- [x] Создать временное состояние планирования и страницу годовых/квартальных решений.
-- [x] Создать QuarterResolutionEngine, квартальный отчёт и экран результата с командами «Завершить квартал» и «Следующий квартал».
-- [ ] Расширить модель до AI-конкурентов, физических заводов/линий и поставщиков; затем расширить конкурентный отчёт.
+1. **AI-конкуренты и конкурентный расчёт рынка.** Расширить resolver с одной компании до нескольких компаний, добавить детерминированные AI-политики, общий спрос, продажи и доли рынка.
+2. **Room persistence.** Полное сохранение/загрузка GameState, planning session, randomState, истории назначений директора и квартальных отчётов; save slots, миграции, round-trip и транзакционные тесты.
+3. **Производственные активы.** Заменить абстрактную квоту минимальной системой заводов/линий и контрактного производства.
+4. **Разработка продукта.** Проекты новых моделей с выбором срока/стоимости/риска и запуском в производство.
+5. **Кредитование.** Динамические кредитные предложения, условия по экономике и финансовому состоянию, графики процентов и погашения.
+6. **Рыночный/финансовый UI и баланс.** Конкурентные отчёты, причины результатов, многолетние сценарии и сверка с reference model.
+7. **Подготовка релиза.** Onboarding, обработка ошибок, instrumented/UI tests, доступность и проверка восстановления игры.
 
-### Этап 2 — первый игровой цикл
-- [ ] Подключить сегментированный спрос и конкурентов.
-- [x] Добавить базовую модель VehicleModel, портфель продуктов компании и привязку к бренду (CI run #8 — success).
-- [x] Добавить редактирование квартальных решений по цене/целевому выпуску каждой модели, маркетингу каждого бренда и уровню исследования рынка.
-- [x] Рассчитывать начальный single-player набор: спрос, выпуск с ограничениями, продажи, склад, выручку, себестоимость, операционные расходы, проценты и денежный поток.
-- [x] Добавить QuarterReport, экран квартального результата и временный InMemoryQuarterReportRepository с защитой от дублирующей записи одного периода.
-- [ ] Сверить тестовые сценарии с математической моделью.
+### Уже завершено в текущем вертикальном срезе
+- [x] Android UI-shell и навигация, новая игра и начальная фабрика мира.
+- [x] Общие модели компании/бренда/рынка/продукта и типизированный контракт квартальных заказов.
+- [x] Годовые и квартальные планы, общая валидация и executor.
+- [x] Директорские предложения и выбор: принять, отредактировать или отклонить.
+- [x] Полностью ручной режим при отсутствии директора.
+- [x] Отложенное назначение/снятие директора с нового квартала.
+- [x] Однокомпанейский квартальный расчёт, учёт запасов, финансовый отчёт и переход времени.
+- [x] Android CI: unit tests и debug APK build.
 
-### Этап 3 — развитие бизнеса
-- [ ] Несколько моделей и брендов.
-- [ ] Жизненный цикл продукта, рестайлинг и смена поколений.
-- [ ] Проекты разработки с переменным сроком и затратами.
-- [ ] Собственные мощности и контрактное производство.
+### Необходимо до первой играбельной версии
+- [ ] Конкуренты и конкурентная доля рынка.
+- [ ] Долговременные локальные сохранения и загрузка после перезапуска.
+- [ ] Минимальные реальные производственные активы и контрактное производство.
+- [ ] Проекты разработки и вывод новых моделей с переменным сроком.
+- [ ] Кредитные договоры с динамическими условиями и графиками погашения.
+- [ ] Рабочие экраны рынка, продуктов, операций и финансов на реальных данных.
+- [ ] Многолетнее тестирование, баланс и сверка с математической моделью.
+- [ ] UI/instrumented tests ключевого игрового пути.
 
-### Этап 4 — финансовые и корпоративные системы
-- [ ] Кредитные предложения с меняющимися рыночными условиями.
-- [ ] Долг, графики платежей, залоги и ковенанты.
-- [ ] Доли владения, голосование, инвестиции и дивиденды.
-- [ ] Дочерние компании, M&A и IP/licensing.
-
-### Этап 5 — расширение
-- [ ] Автоспорт и команды.
-- [ ] Спонсорские контракты, отложенные маркетинговые и инженерные эффекты.
-- [ ] Смена руководителей и расширенная корпоративная структура.
+### После первой играбельной версии
+- [ ] Глубокая цепочка поставок, комплектующие и сбои поставок.
+- [ ] Полная структура расходов: payroll, dealers, warranty, taxes.
+- [ ] Несколько брендов, платформы, рестайлинг и смена поколений.
+- [ ] Собственная/приобретённая гоночная команда, персонал, инфраструктура и спонсоры.
+- [ ] Акционерная структура, холдинги, M&A, IPO, дивиденды и права на IP.
+- [ ] Расширенные макрособытия, сезонность, совет директоров и сложные AI-стратегии.
 
 ## 7. Реализованные доменные типы
 
@@ -178,28 +175,40 @@
 
 ## 9. Как продолжать работу после переноса контекста
 
-1. Прочитать этот документ и `DEVELOPMENT_WORKFLOW.md`.
-2. Проверить GitHub: ветки, открытые PR, последний commit в `dev` и состояние CI.
-3. Проверить соответствующие документы задачи и текущие файлы до внесения изменений.
-4. Продолжить с первого незавершённого пункта в разделе «Следующие задачи».
-5. После каждой задачи обновить этот документ и соответствующую техническую спецификацию.
+Для нового чата использовать следующий handoff:
+
+1. Репозиторий: https://github.com/Jaroslav-89/AutomotiveTycoon. Референсная математическая модель: https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel — только источник формул и сценариев, не репозиторий игровых изменений.
+2. Сначала прочитать `README.md`, этот файл, `docs/ROADMAP_TO_PLAYABLE_GAME.md` и `docs/DEVELOPMENT_WORKFLOW.md`.
+3. Проверить GitHub: актуальные ветки, PR #1–#13 и состояние CI. Не полагаться только на сохранённые здесь SHA, если репозиторий изменился после 2027-01-02.
+4. На момент этой записи последняя документационная ветка — `docs/playable-game-roadmap`, основана на `feature/quarter-resolution-engine`; последняя кодовая основа — `feature/quarter-resolution-engine`, PR #12.
+5. Следующий рекомендуемый feature slice: **AI competitors + multi-company market resolution**. Начать с проверки текущих Company/GameState/QuarterOrders/ManagementPlanExecutor/QuarterResolutionEngine и спроектировать AI-заказы через те же контракты, что использует игрок.
+6. Следом приоритетно реализовать Room persistence, затем производственные активы, продуктовую разработку и динамическое кредитование.
+7. Не сливать PR без прямого указания пользователя. Сохранять stacked PR, если feature зависит от ещё не интегрированного родителя.
+8. После каждой задачи обновлять README, PROJECT_STATE и все затронутые игровые/технические спецификации. Проверять diff, тесты, сборку и exact CI result; не отмечать проверки успешными до фактического завершения.
 
 ## 10. Текущие Pull Requests
 
-- PR #1: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/1 — проектная документация, Draft, base `dev`.
-- PR #2: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/2 — Android CI, Draft, base `feature/project-foundation-and-game-spec` (stacked PR, зависит от PR #1). CI run #2 — success, commit `9c4819cf1c09a20309b75f25ab1d86381d49acdd`.
-- PR #3: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/3 — адаптивная UI-оболочка, Draft, base `feature/android-ci`. CI run #3 — success на кодовом commit `c2cd7a517de4a32e50ecdd1917e4063eb217a432`.
-- PR #4: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/4 — доменная основа, Draft, base `feature/adaptive-game-shell`. CI run #6 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53167035371, commit `303a3a1af4b448c572036e98271aa8f5da9a7d7f`.
-- PR #5: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/5 — продукты и квартальные заказы, Draft, base `feature/game-state-domain-foundation`. CI run #8 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53168193036; code commit `e5f2eb1841a9a5a94e46a53b1da651e5d6fec092`.
-- PR #6: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/6 — архитектурная основа, Draft, base `feature/product-quarter-order-contract`. CI run #17 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53171676302; CI run #18 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53172266887; последний проверенный code commit `43f834e644dc4010a99da25967ba7fe7a1473397`. Последующий commit `ce45564f431a8babb36a0ddc3fe3b991223335df` обновляет документацию.
-- PR #7: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/7 — доменные модели директоров и управленческих предложений, Draft, stacked base `feature/clean-architecture-foundation`. CI run #19 — SUCCESS: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53174503395, commit `3ae76ad7c9a5b0b14d098c7d434ac9d3dce6d565`.
-- PR #8: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/8 — сценарий новой игры, Draft, stacked base `feature/director-management-contract`; код включает экран формы, NewGameFactory, use case, in-memory repository и отображение GameState в штаб-квартире. CI run #20 — SUCCESS на commit `338f267b54c48fa4f82e0cc4bb77a63eb16595d1`; CI run #21 — SUCCESS на commit `184e8de5fcf4570f1965a817457c928c54e1cb78`: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53180098229.
-- PR #9: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/9 — годовые/квартальные планы управления и отложенная смена директора, Draft, stacked base `feature/new-game-flow`; последний code commit `e007d6f93e5f09b1dc36e62abb2a3e4159211f1a`; CI run #53187510848 — SUCCESS (unit tests + debug APK): https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53187510848. Предыдущий run #53186173533 выявил отсутствующий import extension-свойства в тесте; исправление включено в `e007d6f`.
-- PR #10: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/10 — детерминированная генерация годовых и квартальных предложений директора, Draft, stacked base `feature/annual-quarter-management`; проверенный code commit `1bc2dd5bbacc4bec0bfe1f88eda52428bf2dccff`; CI run #53187970095 — **SUCCESS** (unit tests + debug APK): https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53187970095. Последующие коммиты `838d06e`, `d844ebe`, `ebd409b` и `8096f39` меняли только документацию.
-- PR #11: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/11 — UI рассмотрения годовых/квартальных планов, Draft, stacked base `feature/director-proposal-generation`; code commit `aa066ca587066f7d7589b3de548b4fd6641b26fb`; CI run #53189595237 — SUCCESS: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53189595237.
-- PR #12: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/12 — первый однокомпанейский квартальный resolver, отчёт и переход к следующему кварталу, Draft, stacked base `feature/management-proposal-review`; проверенный code commit `745b0a3791677ea6f2fc0bf762eb0b05d7bc72ca`; CI run #53193812421 — **SUCCESS** (`testDebugUnitTest` + `assembleDebug`): https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53193812421. После code commit добавлен только документационный коммит; текущий PR head `4f0bac4107e9a15c2dccb47009d5e05f7097dfbb`.
-- Все PR #1–#12 остаются открытыми Draft; слияние не выполнялось.
+Последняя проверка GitHub: 2027-01-02. Все указанные PR остаются OPEN и Draft, `merged=false`; merge не выполнялся.
 
+| PR | Ветка | Base | Содержание |
+|---|---|---|---|
+| [#1](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/1) | `feature/project-foundation-and-game-spec` | `dev` | Проектная документация и спецификации |
+| [#2](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/2) | `feature/android-ci` | `feature/project-foundation-and-game-spec` | Android CI |
+| [#3](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/3) | `feature/adaptive-game-shell` | `feature/android-ci` | Адаптивная UI-оболочка |
+| [#4](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/4) | `feature/game-state-domain-foundation` | `feature/adaptive-game-shell` | Доменные модели игры |
+| [#5](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/5) | `feature/product-quarter-order-contract` | `feature/game-state-domain-foundation` | VehicleModel и QuarterOrders |
+| [#6](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/6) | `feature/clean-architecture-foundation` | `feature/product-quarter-order-contract` | Clean Architecture и MVVM |
+| [#7](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/7) | `feature/director-management-contract` | `feature/clean-architecture-foundation` | Директора и management proposal contracts |
+| [#8](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/8) | `feature/new-game-flow` | `feature/director-management-contract` | Создание новой игры |
+| [#9](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/9) | `feature/annual-quarter-management` | `feature/new-game-flow` | Годовое/квартальное управление и смена директора |
+| [#10](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/10) | `feature/director-proposal-generation` | `feature/annual-quarter-management` | Генератор предложений директора |
+| [#11](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/11) | `feature/management-proposal-review` | `feature/director-proposal-generation` | Review flow планов |
+| [#12](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/12) | `feature/quarter-resolution-engine` | `feature/management-proposal-review` | Первый квартальный resolver и отчёт |
+
+- PR #12 head SHA: `54538fdd2c3c554b2d84bc4b1a44bdfb0b07b487`.
+- CI run #53193812421 — SUCCESS для code commit `745b0a3791677ea6f2fc0bf762eb0b05d7bc72ca`: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53193812421.
+- В предыдущем CI run #53193308916 были ошибки устаревших тестов; они исправлены до успешного run #53193812421.
+- Ветка `dev` и `main` на момент проверки указывали на `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка PR ещё не интегрирована.
 
 ## 11. Годовое и квартальное управление, смена директора
 

@@ -622,6 +622,7 @@ object QuarterResolutionEngine {
         val closingCash = if (insolvent) Money.zero(currency) else projectedCash
         val updatedCompany = company.copy(
             cash = closingCash,
+            debt = company.debt - loanPrincipalRepaid,
             status = if (insolvent) CompanyStatus.BANKRUPT else company.status
         )
         val actualSpending = ManagementSpending(

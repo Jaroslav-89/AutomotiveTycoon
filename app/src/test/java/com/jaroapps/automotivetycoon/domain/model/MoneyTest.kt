@@ -1,18 +1,17 @@
 package com.jaroapps.automotivetycoon.domain.model
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MoneyTest {
 
     @Test
     fun additionAndSubtractionAreExact() {
-        val first = Money.fromMajorUnits(125L, CurrencyCode.USD)
-        val second = Money(minorUnits = 75L, currency = CurrencyCode.USD)
+        val wholeDollars = Money.fromMajorUnits(125L, CurrencyCode.USD)
+        val seventyFiveCents = Money(minorUnits = 75L, currency = CurrencyCode.USD)
 
-        assertEquals(Money.fromMajorUnits(125L, CurrencyCode.USD) + second, first + second)
-        assertEquals(Money.fromMajorUnits(124L, CurrencyCode.USD), first - second)
+        assertEquals(Money(minorUnits = 12_575L, currency = CurrencyCode.USD), wholeDollars + seventyFiveCents)
+        assertEquals(Money(minorUnits = 12_425L, currency = CurrencyCode.USD), wholeDollars - seventyFiveCents)
     }
 
     @Test
@@ -20,18 +19,9 @@ class MoneyTest {
         assertEquals(Money(minorUnits = 0L, currency = CurrencyCode.EUR), Money.zero(CurrencyCode.EUR))
     }
 
-    @Test
+    @Test(expected = ArithmeticException::class)
     fun arithmeticOverflowIsRejected() {
-        val almostMax = Money(Long.MAX_VALUE, CurrencyCode.USD)
-
-        try {
-            almostMax + Money(1L, CurrencyCode.USD)
-        } catch (_: ArithmeticException) {
-            assertTrue(true)
-            return
-        }
-
-        throw AssertionError("Expected exact money arithmetic to reject overflow.")
+        Money(Long.MAX_VALUE, CurrencyCode.USD) + Money(1L, CurrencyCode.USD)
     }
 
     @Test(expected = IllegalArgumentException::class)

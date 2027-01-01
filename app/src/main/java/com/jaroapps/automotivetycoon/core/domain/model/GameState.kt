@@ -19,7 +19,8 @@ data class GameState(
     val factoryFacilities: Map<FactoryFacilityId, FactoryFacility> = emptyMap(),
     val productionLines: Map<ProductionLineId, ProductionLine> = emptyMap(),
     val contractManufacturingAgreements: Map<ManufacturingContractId, ContractManufacturingAgreement> = emptyMap(),
-    val vehicleDevelopmentProjects: Map<VehicleDevelopmentProjectId, VehicleDevelopmentProject> = emptyMap()
+    val vehicleDevelopmentProjects: Map<VehicleDevelopmentProjectId, VehicleDevelopmentProject> = emptyMap(),
+    val loanContracts: Map<LoanId, LoanContract> = emptyMap()
 ) {
     init {
         require(schemaVersion > 0) { "Save schema version must be positive." }
@@ -497,6 +498,53 @@ object GameStateValidator {
                         )
                     )
                 }
+            }
+        }
+
+        state.loanContracts.forEach { (key, loan) ->
+            if (key != loan.id) {
+                add(GameStateValidationIssue(
+                    code = "loan_contract_key_mismatch",
+                    path = "loanContracts[$key]",
+                    message = "Loan contract map key does not match the contract ID."
+                ))
+            }
+            val company = state.companies[loan.companyId]
+            if (company == null) {
+                add(GameStateValidationIssue(
+                    code = "loan_contract_company_missing",
+                    path = "loanContracts[$key].companyId",
+                    message = "Loan contract references a company that does not exist."
+                ))
+            } else if (loan.outstandingPrincipal.currency != company.debt.currency) {
+                add(GameStateValidationIssue(
+                    code = "loan_contract_currency_mismatch",
+                    path = "loanContracts[$key].outstandingPrincipal",
+                    message = "Loan contract currency must match the owning company's debt currency."
+                ))
+            }
+            if (loan.originalPrincipal.currency != state.baseCurrency ||
+                loan.outstandingPrincipal.currency != state.baseCurrency
+            ) {
+                add(GameStateValidationIssue(
+                    code = "loan_contract_base_currency_mismatch",
+                    path = "loanContracts[$key]",
+                    message = "Loan contract amounts must use the game world's base currency."
+                ))
+            }
+        }
+        state.companies.values.forEach { company ->
+            val recordedDebt = state.loanContracts.values
+                .filter { it.companyId == company.id && it.status == LoanStatus.ACTIVE }
+                .fold(Money.zero(state.baseCurrency)) { total, loan ->
+                    total + loan.outstandingPrincipal
+                }
+            if (recordedDebt > company.debt) {
+                add(GameStateValidationIssue(
+                    code = "loan_contracts_exceed_company_debt",
+                    path = "companies[${company.id}].debt",
+                    message = "Active loan principal cannot exceed the company's aggregate debt."
+                ))
             }
         }
 

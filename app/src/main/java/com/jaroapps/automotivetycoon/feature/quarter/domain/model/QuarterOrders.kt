@@ -1,6 +1,7 @@
 package com.jaroapps.automotivetycoon.feature.quarter.domain.model
 
 import com.jaroapps.automotivetycoon.core.domain.model.BrandId
+import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.GameState

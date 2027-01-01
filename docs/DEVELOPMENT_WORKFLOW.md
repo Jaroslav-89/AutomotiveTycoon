@@ -178,3 +178,7 @@ RoomGameRepository является production adapter; InMemoryGameRepository �
 - A pending quarterly director proposal is refreshed to include a launched product but remains PENDING; an already-approved quarterly order set must never be silently changed.
 - GameState snapshots round-trip project specs, progress, status, resolved quality and launched product ID; old JSON without the project collection must decode with an empty collection.
 - QuarterReport snapshots round-trip actual R&D spending; legacy reports without the new field must decode through the actual management spending fallback.
+
+## Dynamic lending vertical
+
+PR #18 (branch `feature/dynamic-loans`) is stacked on PR #17 / `feature/product-development`. Keep it Draft and do not merge until the user explicitly requests integration. The finance feature must be validated with unit tests for credit offers, loan schedule, quarter cash/debt accounting, early repayment and snapshot backward compatibility. Room schema v1 is unchanged because loan data is stored in existing JSON snapshot payloads.

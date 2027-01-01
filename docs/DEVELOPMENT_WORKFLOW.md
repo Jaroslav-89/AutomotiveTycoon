@@ -129,6 +129,7 @@ Workflow: `.github/workflows/android-ci.yml`.
 - Requested production is not actual production: test company capacity and available-cash limits separately.
 - Sales cannot exceed demand or opening inventory plus actual production.
 - Inventory value follows weighted-average cost; full production cash spend is distinct from COGS on units sold.
+- Storage expenses reduce cash flow; inventory write-downs reduce operating profit and book value but are non-cash and must not reduce net cash flow.
 - Report totals reconcile with product-level totals, operating profit and cash-flow formulas; repeated report insertion for one saveId/period is rejected.
 - The same quarter cannot resolve twice. Calendar advancement requires REPORT plus a saved report and applies due director appointments before new planning starts.
 - Until competitive policies exist, multi-company worlds must fail explicitly rather than silently ignore AI firms.

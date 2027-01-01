@@ -438,6 +438,8 @@ The transition order is:
 
 All monetary values remain Money in integer minor units. Floating-point market factors are quantized at documented money-rounding boundaries; proportional COGS allocation uses integer/BigInteger arithmetic. The resolver returns a new state with phase REPORT and an advanced randomState; it does not mutate the input state.
 
+Storage is modelled as a cash operating expense. Inventory obsolescence is a non-cash write-down: it reduces closing inventory book value and operating profit, but is deliberately excluded from net cash flow. Report invariants reconcile product-level write-downs with the aggregate report total and reconcile profit and cash-flow formulas independently.
+
 QuarterReport contains opening/closing cash, revenue, operating profit, net cash flow, production cash spend, COGS, base fixed costs, marketing, research, interest, storage/obsolescence, capacity/requested/actual production, sales, ending inventory, product breakdown, segment breakdown and explicit model limitations. A report history port and in-memory adapter prevent duplicate records for one saveId/period.
 
 AdvanceQuarterUseCase requires both approved annual and quarterly decisions, resolves the period once, posts the new GameState and increments year-to-date actual management spend. ContinueToNextQuarterUseCase requires a report, advances the calendar, changes phase to PLANNING, applies director appointments effective at the new quarter boundary, validates GameState and initializes the next planning session.

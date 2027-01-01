@@ -87,7 +87,7 @@ class ManagementPlanningViewModel(
     private val initializeSession: InitializeManagementPlanningSessionUseCase,
     private val reviewProposal: ReviewManagementProposalUseCase,
     private val advanceQuarter: AdvanceQuarterUseCase,
-    private val continueToNextQuarter: ContinueToNextQuarterUseCase
+    private val continueToNextQuarterUseCase: ContinueToNextQuarterUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ManagementPlanningUiState())
     val uiState = _uiState.asStateFlow()
@@ -128,7 +128,7 @@ class ManagementPlanningViewModel(
         performAction { reviewProposal.editQuarterly(orders) }
 
     fun resolveCurrentQuarter() = performAction { advanceQuarter() }
-    fun continueToNextQuarter() = performAction { continueToNextQuarter() }
+    fun continueToNextQuarter() = performAction { continueToNextQuarterUseCase() }
 
     private fun performAction(action: suspend () -> Any?) {
         viewModelScope.launch {

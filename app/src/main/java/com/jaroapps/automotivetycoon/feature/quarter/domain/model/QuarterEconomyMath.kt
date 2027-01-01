@@ -1,6 +1,8 @@
 package com.jaroapps.automotivetycoon.feature.quarter.domain.model
 
+import com.jaroapps.automotivetycoon.core.domain.model.Brand
 import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
+import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import java.math.BigInteger
 import kotlin.math.floor

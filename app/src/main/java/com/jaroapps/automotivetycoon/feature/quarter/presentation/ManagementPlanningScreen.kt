@@ -350,32 +350,6 @@ private fun AnnualPlanEditor(
             Text("Редактирование годового плана", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             OptionSelector("Стратегический фокус", focus, MarketSegment.entries, { it.segmentLabel() }) { focus = it }
             OptionSelector("Исследование рынка", researchLevel, MarketResearchLevel.entries, { it.researchLabel() }) { researchLevel = it }
-            Text("Продуктовый план", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            if (products.isEmpty()) {
-                Text("Нет активных моделей для производства.")
-            } else {
-                products.forEach { product ->
-                    Text(
-                        product.name + " · " + product.segment.segmentLabel() +
-                            " · на складе: " + product.inventoryUnits,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    AmountField(
-                        "Цена · " + product.name,
-                        productPrices[product.id].orEmpty(),
-                        { value -> productPrices = productPrices + (product.id to value) },
-                        currency,
-                        enabled
-                    )
-                    IntegerField(
-                        "План выпуска · " + product.name,
-                        productionTargets[product.id].orEmpty(),
-                        { value -> productionTargets = productionTargets + (product.id to value) },
-                        enabled
-                    )
-                }
-            }
             AmountField("Маркетинг за год", marketing, { marketing = it }, currency, enabled)
             AmountField("Исследование рынка за год", research, { research = it }, currency, enabled)
             AmountField("R&D за год", researchAndDevelopment, { researchAndDevelopment = it }, currency, enabled)
@@ -456,6 +430,32 @@ private fun QuarterlyOrdersEditor(
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Редактирование квартальных решений", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             OptionSelector("Исследование рынка", researchLevel, MarketResearchLevel.entries, { it.researchLabel() }) { researchLevel = it }
+            Text("Продуктовый план", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            if (products.isEmpty()) {
+                Text("Нет активных моделей для производства.")
+            } else {
+                products.forEach { product ->
+                    Text(
+                        product.name + " · " + product.segment.segmentLabel() +
+                            " · на складе: " + product.inventoryUnits,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    AmountField(
+                        "Цена · " + product.name,
+                        productPrices[product.id].orEmpty(),
+                        { value -> productPrices = productPrices + (product.id to value) },
+                        currency,
+                        enabled
+                    )
+                    IntegerField(
+                        "План выпуска · " + product.name,
+                        productionTargets[product.id].orEmpty(),
+                        { value -> productionTargets = productionTargets + (product.id to value) },
+                        enabled
+                    )
+                }
+            }
             if (brands.isEmpty()) {
                 Text("У компании пока нет брендов для маркетингового бюджета.")
             } else {

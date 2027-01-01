@@ -70,7 +70,7 @@ fun ManagementPlanningScreen(modifier: Modifier = Modifier) {
         } else {
             InformationCard(
                 title = "Режим управления",
-                message = uiState.directorLabel + ". " +
+                message = uiState.directorLabel + ". Деньги: " + uiState.cashLabel + ". " +
                     "Рекомендации директора — это проекты решений: они не применяются, пока вы их не утвердите."
             )
 
@@ -316,20 +316,26 @@ private fun AnnualPlanEditor(
                             error = "Введите неотрицательные целые суммы."
                         } else {
                             val amounts = values.filterNotNull()
-                            onSave(
-                                AnnualManagementPlan(
-                                    year = initial.year,
-                                    strategicFocus = focus,
-                                    marketResearchLevel = researchLevel,
-                                    annualSpendingLimits = ManagementSpending(
-                                        marketing = Money.fromMajorUnits(amounts[0], currency),
-                                        marketResearch = Money.fromMajorUnits(amounts[1], currency),
-                                        researchAndDevelopment = Money.fromMajorUnits(amounts[2], currency),
-                                        capitalInvestment = Money.fromMajorUnits(amounts[3], currency)
-                                    ),
-                                    minimumCashReserve = Money.fromMajorUnits(amounts[4], currency)
+                            try {
+                                onSave(
+                                    AnnualManagementPlan(
+                                        year = initial.year,
+                                        strategicFocus = focus,
+                                        marketResearchLevel = researchLevel,
+                                        annualSpendingLimits = ManagementSpending(
+                                            marketing = Money.fromMajorUnits(amounts[0], currency),
+                                            marketResearch = Money.fromMajorUnits(amounts[1], currency),
+                                            researchAndDevelopment = Money.fromMajorUnits(amounts[2], currency),
+                                            capitalInvestment = Money.fromMajorUnits(amounts[3], currency)
+                                        ),
+                                        minimumCashReserve = Money.fromMajorUnits(amounts[4], currency)
+                                    )
                                 )
-                            )
+                                error = null
+                            } catch (exception: Exception) {
+                                error = exception.message ?: "Сумма превышает допустимый диапазон."
+                            }
+
                         }
                     },
                     enabled = enabled,
@@ -390,14 +396,20 @@ private fun QuarterlyOrdersEditor(
                         if (parsed.values.any { it == null || it < 0L }) {
                             error = "Введите неотрицательные целые суммы."
                         } else {
-                            onSave(
-                                initial.copy(
-                                    marketingBudgetsByBrand = parsed.mapValues { (_, value) ->
-                                        Money.fromMajorUnits(requireNotNull(value), currency)
-                                    },
-                                    marketResearchLevel = researchLevel
+                            try {
+                                onSave(
+                                    initial.copy(
+                                        marketingBudgetsByBrand = parsed.mapValues { (_, value) ->
+                                            Money.fromMajorUnits(requireNotNull(value), currency)
+                                        },
+                                        marketResearchLevel = researchLevel
+                                    )
                                 )
-                            )
+                                error = null
+                            } catch (exception: Exception) {
+                                error = exception.message ?: "Сумма превышает допустимый диапазон."
+                            }
+
                         }
                     },
                     enabled = enabled,
@@ -488,8 +500,10 @@ private fun annualSummary(plan: AnnualManagementPlan): String =
         "Минимальный резерв: " + plan.minimumCashReserve.displayAmount()
 
 private fun quarterlySummary(orders: QuarterOrders, currency: CurrencyCode): String {
-    val totalMarketing = orders.marketingBudgetsByBrand.values.fold(Money.zero(currency)) { total, value -> total + value }
-    return "Маркетинг: " + totalMarketing.displayAmount() + "\n" +
+    val totalMarketing = runCatching {
+        orders.marketingBudgetsByBrand.values.fold(Money.zero(currency)) { total, value -> total + value }
+    }.getOrNull()
+    return "Маркетинг: " + (totalMarketing?.displayAmount() ?: "— (переполнение)") + "\n" +
         "Исследование рынка: " + orders.marketResearchLevel.researchLabel() + " · " +
         orders.marketResearchLevel.quarterlyCost(currency).displayAmount()
 }

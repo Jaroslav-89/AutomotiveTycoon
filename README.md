@@ -7,6 +7,7 @@
 ## Текущее состояние
 
 - Android-приложение на Kotlin и Jetpack Compose.
+- Архитектура: feature-first Clean Architecture, MVVM, Navigation Compose и Koin.
 - Реализован адаптивный UI-shell: штаб-квартира, рынок, продукты, операции и финансы.
 - Добавлены доменные модели компании, бренда и автомобильного продукта, а также типизированный план квартальных решений. Unit tests и debug build прошли CI run #8; квартальная симуляция и сохранения ещё не реализованы.
 - Основная интеграционная ветка разработки: `dev`.
@@ -21,6 +22,7 @@
 - [Концепция и игровой дизайн](docs/GAME_DESIGN.md)
 - [UX/UI спецификация](docs/UX_UI_SPEC.md)
 - [Техническая архитектура](docs/TECHNICAL_ARCHITECTURE.md)
+- [Архитектурные решения (ADR)](docs/ARCHITECTURE_DECISIONS.md)
 - [План переноса экономической модели](docs/ECONOMIC_MODEL_MIGRATION.md)
 - [Состояние и план проекта](docs/PROJECT_STATE.md)
 - [Процесс разработки](docs/DEVELOPMENT_WORKFLOW.md)
@@ -38,9 +40,13 @@
 
 - Kotlin
 - Android
-- Jetpack Compose
+- Jetpack Compose + Material 3
+- Navigation Compose
+- MVVM + Lifecycle ViewModel + Coroutines/Flow
+- Koin (DI)
+- Room + KSP и Preferences DataStore — подключаются вместе с локальным хранилищем
 - Gradle Kotlin DSL
-- JUnit и AndroidX UI tests
+- JUnit, Coroutines Test и AndroidX UI tests
 
 Точные версии инструментов и библиотек задаются в Gradle Version Catalog: `gradle/libs.versions.toml`.
 

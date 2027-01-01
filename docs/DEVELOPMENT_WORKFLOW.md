@@ -89,3 +89,15 @@ Workflow: `.github/workflows/android-ci.yml`.
 4. Создать/обновить Draft PR.
 5. Сообщить ссылку на ветку и PR, commit SHA, результаты CI и оставшиеся ограничения.
 6. Не сливать PR без явного согласия пользователя.
+
+
+## 9. Архитектурные соглашения
+
+- Использовать feature-first структуру: `feature/<name>/{domain,data,presentation}`; общие доменные модели и UI-компоненты размещать в `core`.
+- Направление зависимостей: Compose → ViewModel → UseCase → Repository interface; реализация repository и Room находятся в data.
+- ViewModel публикует immutable `UiState` через StateFlow. Compose собирает Flow lifecycle-aware.
+- Composable не обращается напрямую к DAO, репозиториям или экономическому движку.
+- Koin конфигурируется в app layer; не использовать глобальный service locator в domain/presentation.
+- Domain не зависит от Android, Compose, Koin, Room или Firebase.
+- Не создавать все слои формально: добавлять domain/data/usecase тогда, когда появляется реальная логика или источник данных.
+- Не разбивать проект на Gradle-модули до появления стабильной границы, которую действительно выгодно собирать отдельно.

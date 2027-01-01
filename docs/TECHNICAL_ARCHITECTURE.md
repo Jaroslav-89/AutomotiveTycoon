@@ -425,7 +425,7 @@ The first runtime implementation is feature/quarter/domain/model/QuarterResoluti
 
 GameState + ApprovedManagementPlan + yearToDateSpending -> QuarterResolution(nextState, report, validation).
 
-The resolver explicitly supports only a world with one company. It rejects multi-company worlds until AI policies, competitor production and competitive sales allocation exist. It requires PLANNING phase and passes the approved plan through ManagementPlanExecutor; pending/declined proposals cannot be resolved.
+The resolver supports a player company plus active AI competitors. The player supplies an explicitly approved plan; each AI company creates a deterministic plan through AiCompetitorManagementPolicy. Every plan is passed to ManagementPlanExecutor with an explicit companyId scope so the common QuarterOrders/ManagementPlanValidator rules validate company ownership, currency and cash constraints. All policies are generated from the same pre-surprise GameState. After that, one shared market transition distributes segment demand across all active product offers and settles each company separately. Pending/declined player proposals still cannot be resolved.
 
 The transition order is:
 1. Validate the approved plan and current phase.
@@ -444,7 +444,7 @@ QuarterReport contains opening/closing cash, revenue, operating profit, net cash
 
 AdvanceQuarterUseCase requires both approved annual and quarterly decisions, resolves the period once, posts the new GameState and increments year-to-date actual management spend. ContinueToNextQuarterUseCase requires a report, advances the calendar, changes phase to PLANNING, applies director appointments effective at the new quarter boundary, validates GameState and initializes the next planning session.
 
-Current adapters are in-memory and the multi-repository write is not a Room transaction. The first resolver uses a single abstract production pool and an approximate fixed-overhead formula. It does not yet include factories/lines, suppliers/components, payroll, dealer network, warranty, taxes, financing covenants, active events, seasonal curves or AI competitors. Bankrupt companies cannot advance into another planning quarter.
+Current adapters are in-memory and the multi-repository write is not a Room transaction. Each company still uses one abstract production pool and approximate fixed-overhead formula. The first AI policy adjusts only product prices and requested output; AI marketing, research, investment and strategic product changes are not modelled. Factories/lines, contract manufacturing, suppliers/components, payroll, dealer network, warranty, taxes, financing covenants, active events and seasonal curves remain future systems. A bankrupt player company cannot advance into another planning quarter.
 
 ## Текущее состояние реализации и архитектурные ограничения (2027-01-02)
 
@@ -462,7 +462,7 @@ Current adapters are in-memory and the multi-repository write is not a Room tran
 
 ### Реальные границы текущего состояния
 
-- `QuarterResolutionEngine` пока поддерживает ровно одну компанию. Поддержку нескольких компаний нельзя добавлять простой отменой проверки: сначала нужны независимые AI plans, общая конкурентная модель спроса и отчётные инварианты по всем участникам рынка.
+- `QuarterResolutionEngine` поддерживает игрока и несколько активных AI-компаний. AI policies обязаны использовать общий QuarterOrders contract и validator/executor с companyId scope. Нельзя разрешать AI менять чужие продукты/бренды или обходить валютные/денежные проверки.
 - `Company.productionCapacityUnitsPerQuarter` — абстрактный пул мощности; это не сущность завода/линии и не модель контрактного производства.
 - `AnnualManagementPlan` содержит R&D и capex envelopes, но не создаёт инженерные проекты, активы или реальные денежные потоки таких систем.
 - Денежный цикл разделяет оплату полного производства и COGS проданных единиц. Inventory write-down — неденежный расход; он не изменяет net cash flow.
@@ -471,8 +471,18 @@ Current adapters are in-memory and the multi-repository write is not a Room tran
 ### Следующие архитектурные вертикали
 
 1. Ввести AI management policy, создающую `QuarterOrders`/approved execution input через общий validator/executor, а не параллельный контракт.
-2. Расширить world transition до конкурентного рынка: все компании формируют планы до раскрытия текущих рыночных сюрпризов; затем один общий resolver распределяет покупателей и обновляет все компании.
+2. Улучшить AI policies, добавить их маркетинговые/R&D решения только после появления исполняемых подсистем и покрыть многолетнюю конкурентную динамику.
 3. До подключения Room определить сериализуемые агрегаты и атомарную границу сохранения: GameState, планы/review state, random state, director history и quarter reports.
 4. Производственные активы, продуктовые проекты и кредиты вводить как реальные доменные агрегаты с отдельными денежными и временными потоками; не реализовывать их фиктивными полями или UI-only counters.
 
 Подробные продуктовые критерии MVP: [ROADMAP_TO_PLAYABLE_GAME.md](ROADMAP_TO_PLAYABLE_GAME.md).
+
+
+## Конкурентное разрешение квартала — первая реализация
+
+- `QuarterOrdersValidator.validate(state, orders, companyId)` проверяет, что все заказы принадлежат именно указанной компании. Значение по умолчанию остаётся `playerCompanyId` для обратной совместимости.
+- `ManagementPlanValidator` и `ManagementPlanExecutor` получили тот же scope компании. AI не использует альтернативный или ослабленный контракт.
+- `AiCompetitorManagementPolicy` — pure deterministic policy; она не получает доступ к рынку после surprise и формирует утверждённый AI plan для конкретной компании.
+- `QuarterResolutionEngine` строит единый пул предложений, единожды развивает рынок и распределяет спрос между всеми продуктами в сегменте. Затем каждый активный владелец отдельно получает ограничение мощности/денег, производство, продажи, себестоимость, денежный поток, обновление запасов и бренда.
+- Отчёт не смешивает P&L игрока с экономикой конкурентов: подробные строки игрока сохраняются отдельно, конкуренты представлены агрегатами и долями рынка.
+- Текущий AI deliberately simple: 4 стартовые компании, одна модель каждая, только цена и выпуск. Room, физические заводы, suppliers, AI marketing/R&D и long-run balancing — ещё не реализованы.

@@ -4,6 +4,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
+import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 import com.jaroapps.automotivetycoon.core.domain.model.ManagementProposalResponse
 import com.jaroapps.automotivetycoon.feature.newgame.domain.factory.NewGameFactory
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig

@@ -11,6 +11,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductionLine
 import com.jaroapps.automotivetycoon.core.domain.model.ProductionLineId
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
+import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
 import com.jaroapps.automotivetycoon.feature.production.domain.usecase.AddProductionLineUseCase
@@ -172,7 +173,7 @@ class ProductionAssetsViewModel(
         val game = requireNotNull(gameRepository.currentGame.value) {
             "Сначала создайте или загрузите компанию."
         }
-        require(game.phase.name == "PLANNING") {
+        require(game.phase == GamePhase.PLANNING) {
             "Производственные активы можно изменять только на этапе планирования."
         }
         return game
@@ -246,7 +247,7 @@ class ProductionAssetsViewModel(
 
         return ProductionAssetsUiState(
             hasActiveGame = true,
-            isPlanningPhase = phase.name == "PLANNING",
+            isPlanningPhase = phase == GamePhase.PLANNING,
             isWorking = isWorking,
             companyName = company.name,
             periodLabel = "${calendar.year} · Q${calendar.quarter}",

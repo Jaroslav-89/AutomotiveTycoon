@@ -67,7 +67,7 @@ Workflow: `.github/workflows/android-ci.yml`.
 - Выполняются `testDebugUnitTest` и `assembleDebug`.
 - Instrumentation tests пока не включены: для них нужно отдельное окружение с Android emulator.
 
-Проверка считается успешной только после получения завершённого успешного workflow run. Ожидающий или отсутствующий запуск не считается пройденным.
+Первый повторный запуск после исправления идентификатора Android 17 SDK завершился успешно: run #2 — https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53165111023. Проверка считается успешной только после получения завершённого успешного workflow run. Ожидающий или отсутствующий запуск не считается пройденным.
 
 ## 7. Commits
 

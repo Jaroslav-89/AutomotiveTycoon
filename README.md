@@ -9,7 +9,7 @@
 - Android-приложение на Kotlin и Jetpack Compose.
 - Основная интеграционная ветка разработки: `dev`.
 - Проектная спецификация и план первой игровой версии ведутся в `docs/`.
-- GitHub Actions workflow настроен для unit tests и debug APK build.
+- GitHub Actions workflow настроен и успешно проверен для unit tests и debug APK build ([последний CI run](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53165111023)).
 - Игровой цикл планируется как последовательность кварталов: подготовка решений → расчёт квартала → отчёт → следующий квартал.
 
 См. [PROJECT_STATE.md](docs/PROJECT_STATE.md), чтобы узнать, что уже сделано и что является следующим шагом.

@@ -12,6 +12,9 @@ import com.jaroapps.automotivetycoon.core.domain.model.GameStateValidator
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductId
+import com.jaroapps.automotivetycoon.core.domain.model.ProductDevelopmentStatus
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProject
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProjectId
 import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleModel
 import com.jaroapps.automotivetycoon.core.domain.model.ProductionCapacityBreakdown
@@ -142,6 +145,13 @@ object QuarterResolutionEngine {
         val settlements = mutableMapOf<CompanyId, CompanyQuarterSettlement>()
         val productsAfterSales = agedProducts.toMutableMap()
         val updatedCompanies = state.companies.toMutableMap()
+        val updatedDevelopmentProjects = state.vehicleDevelopmentProjects.toMutableMap()
+        val playerAnnualRAndDBudget = approvedPlan.annualPlan.annualSpendingLimits.researchAndDevelopment
+        val playerRAndDBudgetRemaining = Money(
+            (playerAnnualRAndDBudget.minorUnits -
+                yearToDateSpending.researchAndDevelopment.minorUnits).coerceAtLeast(0L),
+            currency
+        )
         val soldByProduct = mutableMapOf<ProductId, Long>()
         val marketingByBrand = mutableMapOf<BrandId, Money>()
 
@@ -158,9 +168,19 @@ object QuarterResolutionEngine {
                 macroInputCostIndex = nextMarket.macroEconomy.inputCostIndex,
                 annualInterestRateBasisPoints = nextMarket.macroEconomy.annualInterestRateBasisPoints,
                 currency = currency,
-                capacityProfile = capacityProfiles.getValue(company.id)
+                capacityProfile = capacityProfiles.getValue(company.id),
+                developmentProjects = state.vehicleDevelopmentProjects.values
+                    .filter { it.companyId == company.id }
+                    .sortedBy { it.id.value },
+                developmentBudgetRemaining = if (company.id == state.playerCompanyId) {
+                    playerRAndDBudgetRemaining
+                } else {
+                    Money.zero(currency)
+                },
+                random = random
             )
             settlements[company.id] = settlement
+            updatedDevelopmentProjects.putAll(settlement.updatedDevelopmentProjects)
             updatedCompanies[company.id] = settlement.updatedCompany
             productsAfterSales.putAll(settlement.updatedProducts)
             settlement.soldByProduct.forEach { (productId, units) -> soldByProduct[productId] = units }
@@ -186,7 +206,8 @@ object QuarterResolutionEngine {
             market = nextMarket,
             factoryFacilities = state.factoryFacilities.mapValues { (_, facility) ->
                 facility.afterQuarterResolution()
-            }
+            },
+            vehicleDevelopmentProjects = updatedDevelopmentProjects
         )
         GameStateValidator.requireValid(nextState)
 
@@ -338,7 +359,8 @@ object QuarterResolutionEngine {
             ownedProductionCapacityUnits = playerSettlement.ownedProductionCapacityUnits,
             contractedProductionCapacityUnits = playerSettlement.contractedProductionCapacityUnits,
             unitsProducedInOwnedFacilities = playerSettlement.unitsProducedInOwnedFacilities,
-            unitsProducedByContractors = playerSettlement.unitsProducedByContractors
+            unitsProducedByContractors = playerSettlement.unitsProducedByContractors,
+            researchAndDevelopmentSpend = playerSettlement.researchAndDevelopmentSpend
         )
         return QuarterResolution(nextState, report, playerPrepared.validation)
     }
@@ -369,7 +391,9 @@ object QuarterResolutionEngine {
         val unitsProduced: Long,
         val unitsSold: Long,
         val endingInventoryUnits: Long,
-        val actualManagementSpending: ManagementSpending
+        val actualManagementSpending: ManagementSpending,
+        val researchAndDevelopmentSpend: Money,
+        val updatedDevelopmentProjects: Map<VehicleDevelopmentProjectId, VehicleDevelopmentProject>
     )
 
     private fun settleCompany(
@@ -380,7 +404,10 @@ object QuarterResolutionEngine {
         macroInputCostIndex: Double,
         annualInterestRateBasisPoints: Int,
         currency: com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode,
-        capacityProfile: ProductionCapacityBreakdown
+        capacityProfile: ProductionCapacityBreakdown,
+        developmentProjects: List<VehicleDevelopmentProject>,
+        developmentBudgetRemaining: Money,
+        random: QuarterRandom
     ): CompanyQuarterSettlement {
         val companyProducts = company.productIds
             .mapNotNull(products::get)
@@ -402,8 +429,39 @@ object QuarterResolutionEngine {
             currency = currency
         )
         val mandatoryBeforeProduction = marketingSpend + researchSpend + interestExpense + fixedCosts
-        val productionCashAvailable = (company.cash - mandatoryBeforeProduction)
+        var cashAvailableForProduction = (company.cash - mandatoryBeforeProduction)
             .minorUnits.coerceAtLeast(0L)
+        var rAndDBudgetAvailable = developmentBudgetRemaining.minorUnits.coerceAtLeast(0L)
+        var developmentSpendMinorUnits = 0L
+        val updatedDevelopmentProjects = mutableMapOf<VehicleDevelopmentProjectId, VehicleDevelopmentProject>()
+
+        developmentProjects.forEach { project ->
+            if (project.status != ProductDevelopmentStatus.IN_PROGRESS &&
+                project.status != ProductDevelopmentStatus.PAUSED
+            ) return@forEach
+
+            val installment = project.nextInstallment().minorUnits
+            if (cashAvailableForProduction >= installment &&
+                rAndDBudgetAvailable >= installment
+            ) {
+                cashAvailableForProduction -= installment
+                rAndDBudgetAvailable -= installment
+                developmentSpendMinorUnits = Math.addExact(
+                    developmentSpendMinorUnits,
+                    installment
+                )
+                val riskRoll = if (project.quartersCompleted + 1 == project.duration.quarters) {
+                    random.nextDouble()
+                } else {
+                    0.0
+                }
+                updatedDevelopmentProjects[project.id] = project.recordPaidQuarter(riskRoll)
+            } else {
+                updatedDevelopmentProjects[project.id] = project.pause()
+            }
+        }
+        val researchAndDevelopmentSpend = Money(developmentSpendMinorUnits, currency)
+        val productionCashAvailable = cashAvailableForProduction
 
         data class RemainingSource(
             val source: com.jaroapps.automotivetycoon.core.domain.model.ProductionCapacitySource,
@@ -518,10 +576,10 @@ object QuarterResolutionEngine {
         }
 
         val operatingProfit = revenue - costOfGoodsSold - fixedCosts - marketingSpend -
-            researchSpend - interestExpense - storageCosts - obsolescenceCosts
+            researchSpend - researchAndDevelopmentSpend - interestExpense - storageCosts - obsolescenceCosts
         // Inventory write-downs affect book value/profit but are not a cash payment.
         val netCashFlow = revenue - productionCashSpend - fixedCosts - marketingSpend -
-            researchSpend - interestExpense - storageCosts
+            researchSpend - researchAndDevelopmentSpend - interestExpense - storageCosts
         val projectedCash = company.cash + netCashFlow
         val insolvent = projectedCash.isNegative()
         val closingCash = if (insolvent) Money.zero(currency) else projectedCash
@@ -532,7 +590,7 @@ object QuarterResolutionEngine {
         val actualSpending = ManagementSpending(
             marketing = marketingSpend,
             marketResearch = researchSpend,
-            researchAndDevelopment = Money.zero(currency),
+            researchAndDevelopment = researchAndDevelopmentSpend,
             capitalInvestment = Money.zero(currency)
         )
         return CompanyQuarterSettlement(
@@ -561,7 +619,9 @@ object QuarterResolutionEngine {
             unitsProduced = producedByProduct.values.fold(0L, Math::addExact),
             unitsSold = productResults.sumOf { it.unitsSold },
             endingInventoryUnits = productResults.sumOf { it.closingInventoryUnits },
-            actualManagementSpending = actualSpending
+            actualManagementSpending = actualSpending,
+            researchAndDevelopmentSpend = researchAndDevelopmentSpend,
+            updatedDevelopmentProjects = updatedDevelopmentProjects
         )
     }
 

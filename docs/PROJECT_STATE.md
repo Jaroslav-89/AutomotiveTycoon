@@ -79,7 +79,7 @@
 - [x] Создана feature-ветка `feature/android-ci` поверх документационной ветки.
 - [x] Добавлен Android CI workflow для unit tests и debug APK.
 - [x] Подтверждён успешный запуск CI после исправления Android SDK package ID.
-- [x] Реализован первый частичный вертикальный срез: новая игра → управление → однокомпанейский квартал → отчёт → следующий квартал. Полный playable vertical slice ещё не завершён: см. `docs/ROADMAP_TO_PLAYABLE_GAME.md`.
+- [x] Реализован первый частичный конкурентный вертикальный срез: новая игра → решения игрока/AI → общий конкурентный квартальный расчёт → отчёт с долями рынка → следующий квартал. Полный playable vertical slice ещё не завершён: см. `docs/ROADMAP_TO_PLAYABLE_GAME.md`.
 - [x] Зафиксирован доменный контракт директора и жизненного цикла управленческих предложений; CI run #19 — SUCCESS: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53174503395 (commit `3ae76ad7c9a5b0b14d098c7d434ac9d3dce6d565`).
 - [x] Проверить продуктовую модель и QuarterOrders в CI run #8 и открыть Draft PR #5.
 - [x] Подтвердить CI для актуального доменного commit и обновить PR #4 (run #6 — success).

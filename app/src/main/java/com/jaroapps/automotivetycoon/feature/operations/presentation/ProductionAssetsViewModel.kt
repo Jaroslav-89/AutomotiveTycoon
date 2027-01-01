@@ -12,6 +12,8 @@ import com.jaroapps.automotivetycoon.core.domain.model.ProductionLine
 import com.jaroapps.automotivetycoon.core.domain.model.ProductionLineId
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
+import com.jaroapps.automotivetycoon.core.domain.model.ProductionLineStatus
+import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
 import com.jaroapps.automotivetycoon.feature.production.domain.usecase.AddProductionLineUseCase
@@ -210,7 +212,7 @@ class ProductionAssetsViewModel(
             val lines = productionLines.values.filter { it.facilityId == facility.id }
             val ratedCapacity = lines.sumOf { it.capacityUnitsPerQuarter }
             val activeCapacity = if (facility.status == FactoryFacilityStatus.OPERATIONAL) {
-                lines.filter { it.status.name == "ACTIVE" }.sumOf { it.capacityUnitsPerQuarter }
+                lines.filter { it.status == ProductionLineStatus.ACTIVE }.sumOf { it.capacityUnitsPerQuarter }
             } else {
                 0L
             }

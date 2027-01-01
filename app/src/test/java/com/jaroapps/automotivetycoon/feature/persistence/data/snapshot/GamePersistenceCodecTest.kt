@@ -1,0 +1,140 @@
+package com.jaroapps.automotivetycoon.feature.persistence.data.snapshot
+
+import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
+import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
+import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
+import com.jaroapps.automotivetycoon.core.domain.model.Money
+import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
+import com.jaroapps.automotivetycoon.feature.newgame.domain.factory.NewGameFactory
+import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.AnnualManagementPlan
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ApprovedManagementPlan
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.DirectorManagementProposalGenerator
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementDecisionReview
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanApproval
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanSource
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanningSession
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementSpending
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.MarketResearchLevel
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ProductQuarterOrder
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterOrders
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterResolutionEngine
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GamePersistenceCodecTest {
+
+    private val codec = GamePersistenceCodec()
+
+    @Test
+    fun gameStateRoundTripPreservesAllCompaniesRandomStateAndRelationships() {
+        val game = world().copy(randomState = -723_456_789L)
+
+        val restored = codec.decodeGameState(codec.encodeGameState(game))
+
+        assertEquals(game, restored)
+        assertEquals(5, restored.companies.size)
+        assertEquals(4, restored.companies.values.count { it.id != restored.playerCompanyId })
+        assertEquals(game.randomState, restored.randomState)
+    }
+
+    @Test
+    fun planningSessionRoundTripPreservesReviewedDirectorProposalsAndYtdSpending() {
+        val game = world()
+        val annualPending = requireNotNull(DirectorManagementProposalGenerator.annualProposal(game))
+        val annualReviewed = annualPending.acceptUnchanged()
+        val annualPlan = requireNotNull(annualReviewed.decisionsForExecutionOrNull())
+        val quarterlyPending = requireNotNull(
+            DirectorManagementProposalGenerator.quarterlyProposal(game, annualPlan)
+        )
+        val quarterlyReviewed = quarterlyPending.edit(
+            quarterlyPending.proposedDecisions.copy(
+                marketResearchLevel = MarketResearchLevel.NONE
+            )
+        )
+        val quarterlyOrders = requireNotNull(quarterlyReviewed.decisionsForExecutionOrNull())
+        val ytd = ManagementSpending(
+            marketing = Money.fromMajorUnits(125_000L, game.baseCurrency),
+            marketResearch = Money.fromMajorUnits(250_000L, game.baseCurrency),
+            researchAndDevelopment = Money.fromMajorUnits(90_000L, game.baseCurrency),
+            capitalInvestment = Money.zero(game.baseCurrency)
+        )
+        val session = ManagementPlanningSession(
+            gameSaveId = game.saveId,
+            period = game.calendar,
+            annual = ManagementDecisionReview(
+                proposal = annualReviewed,
+                approvedDecisions = annualPlan,
+                source = ManagementPlanSource.PLAYER_DIRECTOR_PROPOSAL
+            ),
+            quarterly = ManagementDecisionReview(
+                proposal = quarterlyReviewed,
+                approvedDecisions = quarterlyOrders,
+                source = ManagementPlanSource.PLAYER_DIRECTOR_PROPOSAL
+            ),
+            yearToDateSpending = ytd
+        )
+
+        val restored = codec.decodePlanningSession(codec.encodePlanningSession(session))
+
+        assertEquals(session, restored)
+        assertEquals(ManagementProposalResponseForTest.EDITED, restored.quarterly.proposal?.response?.name)
+        assertEquals(ytd, restored.yearToDateSpending)
+        assertTrue(restored.approvedPlanOrNull() != null)
+    }
+
+    @Test
+    fun quarterReportRoundTripPreservesPlayerAndCompetitorResults() {
+        val game = world()
+        val playerCompany = game.companies.getValue(game.playerCompanyId)
+        val product = game.products.getValue(playerCompany.productIds.single())
+        val plan = ApprovedManagementPlan(
+            period = game.calendar,
+            annualPlan = AnnualManagementPlan(
+                year = game.calendar.year,
+                strategicFocus = product.targetSegment,
+                marketResearchLevel = MarketResearchLevel.NONE,
+                annualSpendingLimits = ManagementSpending.zero(game.baseCurrency),
+                minimumCashReserve = Money.zero(game.baseCurrency)
+            ),
+            quarterOrders = QuarterOrders(
+                productOrders = mapOf(
+                    product.id to ProductQuarterOrder(
+                        plannedListPrice = product.listPrice,
+                        targetProductionUnits = playerCompany.productionCapacityUnitsPerQuarter / 2L
+                    )
+                ),
+                marketingBudgetsByBrand = playerCompany.brandIds.associateWith {
+                    Money.zero(game.baseCurrency)
+                }
+            ),
+            approval = ManagementPlanApproval.manual()
+        )
+        val report = QuarterResolutionEngine.resolve(game, plan).report
+
+        val restored = codec.decodeReports(codec.encodeReports(listOf(report)))
+
+        assertEquals(listOf(report), restored)
+        assertEquals(4, restored.single().competitors.size)
+        assertEquals(report.totalIndustryUnitsSold, restored.single().totalIndustryUnitsSold)
+        assertEquals(report.competitors.map { it.marketShare }, restored.single().competitors.map { it.marketShare })
+    }
+
+    private fun world() = NewGameFactory().create(
+        NewGameConfig(
+            companyName = "Persistence Test Motors",
+            brandName = "Persistence",
+            strategicProfile = StrategicProfile.FAMILY,
+            targetSegment = MarketSegment.FAMILY,
+            initialCapitalMajorUnits = 250_000_000L,
+            directorArchetype = DirectorArchetype.BALANCED,
+            worldSeed = 912_2027L
+        )
+    )
+
+    private object ManagementProposalResponseForTest {
+        const val EDITED = "EDITED"
+    }
+}

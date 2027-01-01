@@ -105,11 +105,11 @@ Workflow: `.github/workflows/android-ci.yml`.
 
 ## 10.1. Текущий вертикальный срез
 
-На 2027-01-02 текущая кодовая feature-ветка — `feature/ai-competitor-market`, stacked поверх документационной ветки `docs/playable-game-roadmap` (PR #13). Текущий этап включает четыре AI-компании и общий конкурентный квартальный расчёт. Draft PR #14 направляется в `docs/playable-game-roadmap`; PR #1–#14 остаются открытыми Draft и не слиты.
+На 2027-01-02 текущая feature-цепочка заканчивается на `feature/room-persistence` (Draft PR #15), stacked поверх `feature/ai-competitor-market` (Draft PR #14), затем PR #13 и `feature/quarter-resolution-engine`. PR #1–#15 остаются открытыми Draft и не слиты. PR #15 направлен в parent branch PR #14.
 
 `main` и `dev` пока содержат исходный scaffold commit; не считать реализацию интегрированной в `dev` только потому, что существует stacked-цепочка. Следующую зависимую работу вести от актуальной родительской feature-ветки. Не выполнять merge автоматически.
 
-In-memory repositories допускаются только как временные adapters. До playable release необходимо заменить их Room с сериализацией полного GameState, AI компаний, planning session, randomState, истории директора и отчётов; нужны транзакции, миграции и round-trip tests.
+RoomGameRepository является production adapter; InMemoryGameRepository оставлен для unit tests. Room сохраняет полный GameState (включая AI-компании/randomState), planning session/review, YTD spending и report history. Quarter commit должен атомарно сохранять новое состояние, updated session и QuarterReport одной Room transaction. Schema v1 — первая durable schema; destructive migrations запрещены, будущие версии требуют явных migration и migration tests.
 
 ## 10.2. Передача контекста в новый чат
 
@@ -118,8 +118,8 @@ In-memory repositories допускаются только как временн
 1. Прочитать `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP_TO_PLAYABLE_GAME.md` и этот workflow.
 2. Повторно проверить GitHub branches, PR #1–#14, head/base SHA и завершённые CI runs.
 3. Проверить исходный код родительской ветки; не полагаться только на текст предыдущего чата.
-4. Следующий рекомендуемый feature slice — Room persistence и save slots: атомарно сохранять и восстанавливать все компании, бренды/модели, планирование, RNG state и квартальные отчёты.
-5. Затем реализовать производственные активы/контрактное производство, проекты новых моделей с выбором срока/риска и динамические кредитные договоры.
+4. Следующий рекомендуемый feature slice — production assets и contract manufacturing: реальные заводы/линии, собственные и внешние мощности, сроки и денежные обязательства.
+5. Затем реализовать проекты новых моделей с выбором срока/риска, динамические кредитные договоры и расширенные экраны рынка/финансов.
 6. Сохранять единый command contract и validator/executor для player/director/AI; pending предложения не должны исполняться.
 7. После задачи обновить состояние, дорожную карту и затронутые технические/UI документы; PR оставить Draft, merge не выполнять без прямого запроса пользователя.
 
@@ -150,4 +150,11 @@ In-memory repositories допускаются только как временн
 - Report totals reconcile with product-level totals, operating profit and cash-flow formulas; repeated report insertion for one saveId/period is rejected.
 - The same quarter cannot resolve twice. Calendar advancement requires REPORT plus a saved report and applies due director appointments before new planning starts.
 - Every active non-player company must receive a deterministic policy plan from the same pre-surprise GameState as the player plan; execute it through the shared validator/executor with explicit companyId scope. Bankrupt companies must not create new offers or receive a new settlement.
-- Current limitations (one player-controlled company plus AI competitors, abstract capacity per company, approximate overhead, in-memory repositories, basic price/output-only AI) must remain visible in docs and report warnings.
+- Current limitations (one player-controlled company plus AI competitors, abstract capacity per company, approximate overhead, Room schema v1 without future migration set, basic price/output-only AI) must remain visible in docs and report warnings.
+## Room persistence test requirements
+
+- GameState snapshot round-trip preserves all AI companies, brands, products/inventory, market segments, directors/appointments, saveId and exact randomState.
+- Planning-session round-trip preserves pending/accepted/edited/declined proposal responses, approved decisions, source/audit metadata and YTD spending.
+- QuarterReport round-trip preserves player product/segment details, competitor aggregates and market-share reconciliation.
+- Slot tests cover create/list/load/delete/active-slot fallback and no cross-slot leakage.
+- Instrumented Room tests cover durable reopen, atomic quarter commit and duplicate-commit rejection; emulator execution is required before claiming process-death recovery.

@@ -187,6 +187,16 @@ object GameStateValidator {
                 )
             }
 
+            if (product.inventoryBookValue.currency != state.baseCurrency) {
+                add(
+                    GameStateValidationIssue(
+                        code = "product_inventory_currency_mismatch",
+                        path = "products[$key].inventoryBookValue",
+                        message = "Product inventory book value must use the game world's base currency."
+                    )
+                )
+            }
+
             if (product.unitProductionCost.currency != state.baseCurrency) {
                 add(
                     GameStateValidationIssue(

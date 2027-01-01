@@ -118,3 +118,19 @@ Workflow: `.github/workflows/android-ci.yml`.
 - Director replacement/removal is scheduled for the next quarter; do not mutate the active director or rewrite historical reports retroactively.
 - The quarter-transition workflow must call the pending director appointment policy before generating the new period's plans.
 - Do not claim R&D/capital investments execute until their engineering/factory subsystems exist.
+
+
+## Quarter resolution test requirements
+
+- Resolver input must be an explicitly approved annual+quarterly plan; pending/declined proposal payloads are never executable.
+- Same GameState, approved plan and randomState must produce equal logical QuarterResolution output.
+- Resolver is immutable: source GameState remains unchanged; next state advances randomState and enters REPORT.
+- Money stays in the world's currency and uses checked integer/BigInteger arithmetic at rounding boundaries.
+- Requested production is not actual production: test company capacity and available-cash limits separately.
+- Sales cannot exceed demand or opening inventory plus actual production.
+- Inventory value follows weighted-average cost; full production cash spend is distinct from COGS on units sold.
+- Storage expenses reduce cash flow; inventory write-downs reduce operating profit and book value but are non-cash and must not reduce net cash flow.
+- Report totals reconcile with product-level totals, operating profit and cash-flow formulas; repeated report insertion for one saveId/period is rejected.
+- The same quarter cannot resolve twice. Calendar advancement requires REPORT plus a saved report and applies due director appointments before new planning starts.
+- Until competitive policies exist, multi-company worlds must fail explicitly rather than silently ignore AI firms.
+- Current limitations (single player company, abstract company capacity, approximate overhead, in-memory repositories) must remain visible in docs and report warnings.

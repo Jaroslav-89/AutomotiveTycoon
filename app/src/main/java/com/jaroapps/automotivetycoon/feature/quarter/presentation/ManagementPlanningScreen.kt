@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
+import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.AnnualManagementPlan
@@ -36,6 +37,8 @@ import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlan
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementSpending
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.MarketResearchLevel
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterOrders
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ProductQuarterOrder
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterReport
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -67,6 +70,32 @@ fun ManagementPlanningScreen(modifier: Modifier = Modifier) {
                 title = "Нет активной игры",
                 message = "Сначала создайте компанию в разделе «Штаб-квартира». После этого здесь появятся годовой и квартальный планы."
             )
+        } else if (uiState.gamePhase == GamePhase.REPORT) {
+            InformationCard(
+                title = "Квартал рассчитан",
+                message = (uiState.companyName ?: "Компания") + " · " +
+                    (uiState.periodLabel ?: "") + ". Деньги на счету: " + uiState.cashLabel
+            )
+            uiState.latestReport?.let { report ->
+                QuarterReportCard(report)
+            } ?: InformationCard(
+                title = "Отчёт не найден",
+                message = "Квартал рассчитан, но запись отчёта отсутствует в текущей истории."
+            )
+            if (uiState.playerCompanyActive) {
+                Button(
+                    onClick = viewModel::continueToNextQuarter,
+                    enabled = !uiState.isBusy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (uiState.isBusy) "Открываем следующий квартал…" else "Перейти к следующему кварталу")
+                }
+            } else {
+                InformationCard(
+                    title = "Деятельность компании остановлена",
+                    message = "Компания больше не может продолжать обычный игровой цикл. Этот отчёт остаётся последним доступным результатом."
+                )
+            }
         } else {
             InformationCard(
                 title = "Режим управления",
@@ -114,6 +143,12 @@ fun ManagementPlanningScreen(modifier: Modifier = Modifier) {
                     val quarterInitial = session.quarterly.proposal?.proposedDecisions
                         ?: session.quarterly.approvedDecisions
                         ?: QuarterOrders(
+                            productOrders = uiState.productOptions.associate { product ->
+                                product.id to ProductQuarterOrder(
+                                    plannedListPrice = product.listPrice,
+                                    targetProductionUnits = product.defaultTargetUnits
+                                )
+                            },
                             marketingBudgetsByBrand = uiState.brandOptions.associate {
                                 it.id to Money.zero(uiState.currency ?: CurrencyCode.USD)
                             },
@@ -123,6 +158,7 @@ fun ManagementPlanningScreen(modifier: Modifier = Modifier) {
                         QuarterlyOrdersEditor(
                             initial = quarterInitial,
                             brands = uiState.brandOptions,
+                            products = uiState.productOptions,
                             currency = uiState.currency ?: CurrencyCode.USD,
                             enabled = !uiState.isBusy,
                             onCancel = { editingQuarterly = false },
@@ -136,6 +172,7 @@ fun ManagementPlanningScreen(modifier: Modifier = Modifier) {
                         QuarterlyPlanCard(
                             session = session,
                             currency = uiState.currency ?: CurrencyCode.USD,
+                            products = uiState.productOptions,
                             busy = uiState.isBusy,
                             onAccept = viewModel::acceptQuarterly,
                             onEdit = { editingQuarterly = true },
@@ -155,14 +192,26 @@ fun ManagementPlanningScreen(modifier: Modifier = Modifier) {
                         title = if (uiState.isPlanReady) "План готов" else "Проверка плана",
                         message = buildString {
                             if (validation.errors.isEmpty() && validation.warnings.isEmpty()) {
-                                append("Годовой и квартальный план прошли общую проверку и готовы для будущего игрового цикла.")
+                                append("Годовой и квартальный план прошли общую проверку и готовы к расчёту квартала.")
                             } else {
                                 validation.errors.forEach { append("Ошибка: ").append(it.message).append("\n") }
                                 validation.warnings.forEach { append("Предупреждение: ").append(it.message).append("\n") }
                             }
-                            append("\nПока квартальный движок не подключён, подтверждение не списывает деньги и не меняет цены или выпуск.")
+                            append("\nПосле расчёта будут применены выпуск и продажи, списаны производственные и операционные расходы, обновятся запасы, бренд и рыночные показатели.")
                         }
                     )
+                }
+                if (uiState.isPlanReady &&
+                    uiState.hasApprovedAnnualPlan &&
+                    uiState.hasApprovedQuarterlyOrders
+                ) {
+                    Button(
+                        onClick = viewModel::resolveCurrentQuarter,
+                        enabled = !uiState.isBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (uiState.isBusy) "Рассчитываем квартал…" else "Завершить квартал")
+                    }
                 }
             }
         }
@@ -229,6 +278,7 @@ private fun AnnualPlanCard(
 private fun QuarterlyPlanCard(
     session: com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanningSession,
     currency: CurrencyCode,
+    products: List<ManagementProductOption>,
     busy: Boolean,
     onAccept: () -> Unit,
     onEdit: () -> Unit,
@@ -242,13 +292,13 @@ private fun QuarterlyPlanCard(
     when {
         orders != null -> InformationCard(
             title = "Квартальные решения · Q" + session.period.quarter,
-            message = quarterlySummary(orders, currency) + "\nИсточник: " + sourceLabel(review.source)
+            message = quarterlySummary(orders, currency, products) + "\nИсточник: " + sourceLabel(review.source)
         )
         review.isPending && proposal != null -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             InformationCard(
                 title = "Предложение директора · Q" + session.period.quarter,
-                message = quarterlySummary(proposal.proposedDecisions, currency) +
-                    "\n\nЦены и целевой выпуск не меняются: эти решения появятся после реализации спроса и производственных мощностей."
+                message = quarterlySummary(proposal.proposedDecisions, currency, products) +
+                    "\n\nЦены и целевой выпуск утверждаются здесь, а фактический выпуск будет ограничен доступной производственной квотой и денежными средствами."
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onAccept, enabled = !busy, modifier = Modifier.weight(1f)) {
@@ -350,6 +400,7 @@ private fun AnnualPlanEditor(
 private fun QuarterlyOrdersEditor(
     initial: QuarterOrders,
     brands: List<ManagementBrandOption>,
+    products: List<ManagementProductOption>,
     currency: CurrencyCode,
     enabled: Boolean,
     onCancel: () -> Unit,
@@ -363,12 +414,48 @@ private fun QuarterlyOrdersEditor(
             }
         )
     }
+    var productPrices by remember(initial, products) {
+        mutableStateOf(products.associate { product ->
+            product.id to (initial.productOrders[product.id]?.plannedListPrice ?: product.listPrice).majorUnitsText()
+        })
+    }
+    var productionTargets by remember(initial, products) {
+        mutableStateOf(products.associate { product ->
+            product.id to (initial.productOrders[product.id]?.targetProductionUnits ?: product.defaultTargetUnits).toString()
+        })
+    }
     var error by remember(initial, brands) { mutableStateOf<String?>(null) }
 
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Редактирование квартальных решений", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             OptionSelector("Исследование рынка", researchLevel, MarketResearchLevel.entries, { it.researchLabel() }) { researchLevel = it }
+            Text("Продуктовый план", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            if (products.isEmpty()) {
+                Text("Нет активных моделей для производства.")
+            } else {
+                products.forEach { product ->
+                    Text(
+                        product.name + " · " + product.segment.segmentLabel() +
+                            " · на складе: " + product.inventoryUnits,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    AmountField(
+                        "Цена · " + product.name,
+                        productPrices[product.id].orEmpty(),
+                        { value -> productPrices = productPrices + (product.id to value) },
+                        currency,
+                        enabled
+                    )
+                    IntegerField(
+                        "План выпуска · " + product.name,
+                        productionTargets[product.id].orEmpty(),
+                        { value -> productionTargets = productionTargets + (product.id to value) },
+                        enabled
+                    )
+                }
+            }
             if (brands.isEmpty()) {
                 Text("У компании пока нет брендов для маркетингового бюджета.")
             } else {
@@ -383,7 +470,8 @@ private fun QuarterlyOrdersEditor(
                 }
             }
             Text(
-                "Цена и объём выпуска пока остаются без изменений: производственная мощность и фактический спрос ещё не рассчитываются.",
+                "Общий лимит компании: " + products.sumOf { it.defaultTargetUnits } +
+                    " шт. Резолюция ограничит суммарный выпуск фактической мощностью и доступными средствами; спрос заранее неизвестен.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -392,14 +480,27 @@ private fun QuarterlyOrdersEditor(
                 OutlinedButton(onClick = onCancel, enabled = enabled, modifier = Modifier.weight(1f)) { Text("Отмена") }
                 Button(
                     onClick = {
-                        val parsed = budgets.mapValues { it.value.toLongOrNull() }
-                        if (parsed.values.any { it == null || it < 0L }) {
-                            error = "Введите неотрицательные целые суммы."
+                        val parsedBudgets = budgets.mapValues { it.value.toLongOrNull() }
+                        val parsedPrices = productPrices.mapValues { it.value.toLongOrNull() }
+                        val parsedTargets = productionTargets.mapValues { it.value.toLongOrNull() }
+                        if (parsedBudgets.values.any { it == null || it < 0L } ||
+                            parsedPrices.values.any { it == null || it <= 0L } ||
+                            parsedTargets.values.any { it == null || it < 0L }
+                        ) {
+                            error = "Введите неотрицательные суммы, положительные цены и целые объёмы выпуска."
                         } else {
                             try {
                                 onSave(
                                     initial.copy(
-                                        marketingBudgetsByBrand = parsed.mapValues { (_, value) ->
+                                        productOrders = products.associate { product ->
+                                            product.id to ProductQuarterOrder(
+                                                plannedListPrice = Money.fromMajorUnits(
+                                                    requireNotNull(parsedPrices[product.id]), currency
+                                                ),
+                                                targetProductionUnits = requireNotNull(parsedTargets[product.id])
+                                            )
+                                        },
+                                        marketingBudgetsByBrand = parsedBudgets.mapValues { (_, value) ->
                                             Money.fromMajorUnits(requireNotNull(value), currency)
                                         },
                                         marketResearchLevel = researchLevel
@@ -409,7 +510,6 @@ private fun QuarterlyOrdersEditor(
                             } catch (exception: Exception) {
                                 error = exception.message ?: "Сумма превышает допустимый диапазон."
                             }
-
                         }
                     },
                     enabled = enabled,
@@ -433,6 +533,25 @@ private fun AmountField(
         onValueChange = { input -> if (input.all(Char::isDigit)) onValueChange(input) },
         label = { Text(label) },
         supportingText = { Text("Целые суммы в " + currency.name) },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        enabled = enabled,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+    )
+}
+
+@Composable
+private fun IntegerField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { input -> if (input.all(Char::isDigit)) onValueChange(input) },
+        label = { Text(label) },
+        supportingText = { Text("Целое количество автомобилей за квартал") },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
         enabled = enabled,
@@ -469,6 +588,54 @@ private fun <T> OptionSelector(
 }
 
 @Composable
+private fun QuarterReportCard(report: QuarterReport) {
+    InformationCard(
+        title = "Финансовый результат · " + report.period.year + " Q" + report.period.quarter,
+        message = buildString {
+            append("Выручка: ").append(report.revenue.displayAmount()).append("\n")
+            append("Операционная прибыль: ").append(report.operatingProfit.displayAmount()).append("\n")
+            append("Движение денег: ").append(report.netCashFlow.displayAmount()).append("\n")
+            append("Деньги на конец квартала: ").append(report.closingCash.displayAmount())
+        }
+    )
+    InformationCard(
+        title = "Расходы и выпуск",
+        message = buildString {
+            append("Выпуск / план: ").append(report.unitsProduced).append(" / ")
+                .append(report.requestedProductionUnits).append(" шт.\n")
+            append("Продано: ").append(report.unitsSold).append(" шт.\n")
+            append("Запасы: ").append(report.endingInventoryUnits).append(" шт.\n")
+            append("Оплачено производства: ").append(report.productionCashSpend.displayAmount()).append("\n")
+            append("Себестоимость проданного: ").append(report.costOfGoodsSold.displayAmount()).append("\n")
+            append("Постоянные расходы: ").append(report.fixedOperatingCosts.displayAmount()).append("\n")
+            append("Маркетинг: ").append(report.marketingSpend.displayAmount()).append("\n")
+            append("Исследования: ").append(report.marketResearchSpend.displayAmount()).append("\n")
+            append("Проценты: ").append(report.interestExpense.displayAmount()).append("\n")
+            append("Обесценение запасов (неденежное): ").append(report.obsolescenceCosts.displayAmount())
+        }
+    )
+    report.products.forEach { product ->
+        InformationCard(
+            title = product.productName,
+            message = buildString {
+                append("Цена: ").append(product.listPrice.displayAmount()).append("\n")
+                append("Выпущено / продано: ").append(product.producedUnits).append(" / ")
+                    .append(product.unitsSold).append(" шт.\n")
+                append("Спрос: ").append(product.demandUnits).append(" шт.\n")
+                append("Запасы: ").append(product.closingInventoryUnits).append(" шт.\n")
+                append("Выручка: ").append(product.revenue.displayAmount())
+            }
+        )
+    }
+    if (report.warnings.isNotEmpty()) {
+        InformationCard(
+            title = "Ограничения текущей модели",
+            message = report.warnings.joinToString(separator = "\n") { "• " + it }
+        )
+    }
+}
+
+@Composable
 private fun InformationCard(title: String, message: String) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -499,13 +666,29 @@ private fun annualSummary(plan: AnnualManagementPlan): String =
         "Капитальные вложения: " + plan.annualSpendingLimits.capitalInvestment.displayAmount() + "\n" +
         "Минимальный резерв: " + plan.minimumCashReserve.displayAmount()
 
-private fun quarterlySummary(orders: QuarterOrders, currency: CurrencyCode): String {
+private fun quarterlySummary(
+    orders: QuarterOrders,
+    currency: CurrencyCode,
+    products: List<ManagementProductOption>
+): String {
     val totalMarketing = runCatching {
         orders.marketingBudgetsByBrand.values.fold(Money.zero(currency)) { total, value -> total + value }
     }.getOrNull()
-    return "Маркетинг: " + (totalMarketing?.displayAmount() ?: "— (переполнение)") + "\n" +
-        "Исследование рынка: " + orders.marketResearchLevel.researchLabel() + " · " +
-        orders.marketResearchLevel.quarterlyCost(currency).displayAmount()
+    val productLines = products.mapNotNull { product ->
+        orders.productOrders[product.id]?.let { order ->
+            product.name + ": цена " + order.plannedListPrice.displayAmount() +
+                ", выпуск " + order.targetProductionUnits + " шт."
+        }
+    }
+    return buildString {
+        append("Маркетинг: ").append(totalMarketing?.displayAmount() ?: "— (переполнение)").append("\n")
+        append("Исследование рынка: ").append(orders.marketResearchLevel.researchLabel())
+            .append(" · ").append(orders.marketResearchLevel.quarterlyCost(currency).displayAmount())
+        if (productLines.isNotEmpty()) {
+            append("\nМодели:\n")
+            productLines.forEach { append("• ").append(it).append("\n") }
+        }
+    }
 }
 
 private fun Money.displayAmount(): String =

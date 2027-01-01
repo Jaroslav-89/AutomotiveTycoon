@@ -4,17 +4,25 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jaroapps.automotivetycoon.core.domain.model.BrandId
 import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
+import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
+import com.jaroapps.automotivetycoon.core.domain.model.ProductId
+import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
+import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.AnnualManagementPlan
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanExecutor
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanningSession
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterOrders
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterReport
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanValidationResult
+import com.jaroapps.automotivetycoon.feature.quarter.domain.usecase.AdvanceQuarterUseCase
+import com.jaroapps.automotivetycoon.feature.quarter.domain.usecase.ContinueToNextQuarterUseCase
 import com.jaroapps.automotivetycoon.feature.quarter.domain.usecase.InitializeManagementPlanningSessionUseCase
 import com.jaroapps.automotivetycoon.feature.quarter.domain.usecase.ReviewManagementProposalUseCase
 import com.jaroapps.automotivetycoon.feature.quarter.domain.repository.ManagementPlanningRepository
+import com.jaroapps.automotivetycoon.feature.quarter.domain.repository.QuarterReportRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +36,15 @@ data class ManagementBrandOption(
     val name: String
 )
 
+data class ManagementProductOption(
+    val id: ProductId,
+    val name: String,
+    val segment: MarketSegment,
+    val listPrice: Money,
+    val inventoryUnits: Long,
+    val defaultTargetUnits: Long
+)
+
 data class ManagementPlanningUiState(
     val hasActiveGame: Boolean = false,
     val companyName: String? = null,
@@ -35,10 +52,15 @@ data class ManagementPlanningUiState(
     val directorLabel: String = "—",
     val cashLabel: String = "—",
     val currency: CurrencyCode? = null,
+    val gamePhase: GamePhase? = null,
+    val playerCompanyActive: Boolean = false,
+    val productionCapacityUnits: Long = 0L,
     val brandOptions: List<ManagementBrandOption> = emptyList(),
+    val productOptions: List<ManagementProductOption> = emptyList(),
     val defaultStrategicFocus: MarketSegment = MarketSegment.ECONOMY,
     val session: ManagementPlanningSession? = null,
     val validation: ManagementPlanValidationResult? = null,
+    val latestReport: QuarterReport? = null,
     val isBusy: Boolean = false,
     val errorMessage: String? = null
 ) {
@@ -61,24 +83,30 @@ data class ManagementPlanningUiState(
 class ManagementPlanningViewModel(
     private val gameRepository: GameRepository,
     planningRepository: ManagementPlanningRepository,
+    reportRepository: QuarterReportRepository,
     private val initializeSession: InitializeManagementPlanningSessionUseCase,
-    private val reviewProposal: ReviewManagementProposalUseCase
+    private val reviewProposal: ReviewManagementProposalUseCase,
+    private val advanceQuarter: AdvanceQuarterUseCase,
+    private val continueToNextQuarterUseCase: ContinueToNextQuarterUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ManagementPlanningUiState())
     val uiState = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
-            gameRepository.currentGame.collect {
-                initializeSession()
+            gameRepository.currentGame.collect { game ->
+                if (game?.phase == GamePhase.PLANNING) {
+                    initializeSession()
+                }
             }
         }
         viewModelScope.launch {
             combine(
                 gameRepository.currentGame,
-                planningRepository.currentSession
-            ) { game, session ->
-                createUiState(game, session)
+                planningRepository.currentSession,
+                reportRepository.reports
+            ) { game, session, reports ->
+                createUiState(game, session, reports)
             }.collect { state ->
                 _uiState.value = state
             }
@@ -99,6 +127,9 @@ class ManagementPlanningViewModel(
     fun editQuarterly(orders: QuarterOrders) =
         performAction { reviewProposal.editQuarterly(orders) }
 
+    fun resolveCurrentQuarter() = performAction { advanceQuarter() }
+    fun continueToNextQuarter() = performAction { continueToNextQuarterUseCase() }
+
     private fun performAction(action: suspend () -> Any?) {
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, errorMessage = null) }
@@ -108,7 +139,7 @@ class ManagementPlanningViewModel(
                 throw exception
             } catch (exception: Exception) {
                 _uiState.update {
-                    it.copy(errorMessage = exception.message ?: "Не удалось сохранить решение.")
+                    it.copy(errorMessage = exception.message ?: "Не удалось выполнить действие.")
                 }
             } finally {
                 _uiState.update { it.copy(isBusy = false) }
@@ -118,7 +149,8 @@ class ManagementPlanningViewModel(
 
     private fun createUiState(
         game: GameState?,
-        session: ManagementPlanningSession?
+        session: ManagementPlanningSession?,
+        reports: List<QuarterReport>
     ): ManagementPlanningUiState {
         if (game == null) return ManagementPlanningUiState()
         val company = game.companies[game.playerCompanyId]
@@ -127,14 +159,41 @@ class ManagementPlanningViewModel(
         val activeSession = session?.takeIf {
             it.gameSaveId == game.saveId && it.period == game.calendar
         }
-        val validation = activeSession?.let { currentSession ->
-            currentSession.approvedPlanOrNull()?.let { approvedPlan ->
-                ManagementPlanExecutor.prepareExecution(
-                    state = game,
-                    approvedPlan = approvedPlan,
-                    yearToDateSpending = currentSession.yearToDateSpending
-                ).validation
+        val validation = if (game.phase == GamePhase.PLANNING) {
+            activeSession?.let { currentSession ->
+                currentSession.approvedPlanOrNull()?.let { approvedPlan ->
+                    ManagementPlanExecutor.prepareExecution(
+                        state = game,
+                        approvedPlan = approvedPlan,
+                        yearToDateSpending = currentSession.yearToDateSpending
+                    ).validation
+                }
             }
+        } else {
+            null
+        }
+        val activeProducts = company.productIds
+            .mapNotNull(game.products::get)
+            .filter { it.status == ProductStatus.ACTIVE }
+            .sortedBy { it.id.value }
+        val defaultTotal = company.productionCapacityUnitsPerQuarter -
+            company.productionCapacityUnitsPerQuarter / 4L
+        val baseTarget = if (activeProducts.isEmpty()) 0L else defaultTotal / activeProducts.size
+        var assignedRemainder = if (activeProducts.isEmpty()) 0L else defaultTotal % activeProducts.size
+        val productOptions = activeProducts.map { product ->
+            val target = baseTarget + if (assignedRemainder > 0L) 1L else 0L
+            if (assignedRemainder > 0L) assignedRemainder--
+            ManagementProductOption(
+                id = product.id,
+                name = product.name,
+                segment = product.targetSegment,
+                listPrice = product.listPrice,
+                inventoryUnits = product.inventoryUnits,
+                defaultTargetUnits = target
+            )
+        }
+        val latestReport = reports.lastOrNull {
+            it.saveId == game.saveId && it.period == game.calendar
         }
 
         return ManagementPlanningUiState(
@@ -144,16 +203,18 @@ class ManagementPlanningViewModel(
             directorLabel = director?.name ?: "Ручное управление",
             cashLabel = game.formatCash(company.cash.minorUnits, game.baseCurrency),
             currency = game.baseCurrency,
+            gamePhase = game.phase,
+            playerCompanyActive = company.status == com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus.ACTIVE,
+            productionCapacityUnits = company.productionCapacityUnitsPerQuarter,
             brandOptions = company.brandIds
                 .mapNotNull(game.brands::get)
                 .sortedBy { it.name }
                 .map { ManagementBrandOption(it.id, it.name) },
-            defaultStrategicFocus = company.productIds
-                .mapNotNull(game.products::get)
-                .firstOrNull()
-                ?.targetSegment ?: MarketSegment.ECONOMY,
+            productOptions = productOptions,
+            defaultStrategicFocus = activeProducts.firstOrNull()?.targetSegment ?: MarketSegment.ECONOMY,
             session = activeSession,
-            validation = validation
+            validation = validation,
+            latestReport = latestReport
         )
     }
 

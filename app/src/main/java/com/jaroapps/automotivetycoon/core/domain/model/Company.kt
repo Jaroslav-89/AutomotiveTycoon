@@ -18,7 +18,9 @@ data class Company(
     val productIds: Set<ProductId> = emptySet(),
     val status: CompanyStatus = CompanyStatus.ACTIVE,
     /** Null means the owner manages the company manually without director proposals. */
-    val directorId: DirectorId? = null
+    val directorId: DirectorId? = null,
+    /** Abstract initial quarterly production allocation; factory assets are modelled separately later. */
+    val productionCapacityUnitsPerQuarter: Long = 0L
 ) {
     init {
         require(name.isNotBlank()) { "Company name must not be blank." }
@@ -27,6 +29,7 @@ data class Company(
         require(!debt.isNegative()) { "Company debt cannot be negative." }
         require(brandIds.none { it.value.isBlank() }) { "Company brand IDs must not be blank." }
         require(productIds.none { it.value.isBlank() }) { "Company product IDs must not be blank." }
+        require(productionCapacityUnitsPerQuarter >= 0L) { "Quarterly production capacity cannot be negative." }
     }
 }
 

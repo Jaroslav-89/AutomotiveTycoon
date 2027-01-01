@@ -29,6 +29,8 @@ data class VehicleModel(
     val qualityIndex: Double,
     val status: ProductStatus = ProductStatus.ACTIVE,
     val inventoryUnits: Long = 0L,
+    /** Book value of on-hand inventory using a weighted-average cost basis. */
+    val inventoryBookValue: Money = unitProductionCost * inventoryUnits,
     val modelAgeQuarters: Int = 0,
     val generationNumber: Int = 1,
     val refreshCount: Int = 0
@@ -43,6 +45,10 @@ data class VehicleModel(
             "Product quality must be a finite value between 0.0 and 1.0."
         }
         require(inventoryUnits >= 0L) { "Product inventory cannot be negative." }
+        require(inventoryBookValue.currency == unitProductionCost.currency) {
+            "Inventory book value must use the product cost currency."
+        }
+        require(!inventoryBookValue.isNegative()) { "Inventory book value cannot be negative." }
         require(modelAgeQuarters >= 0) { "Model age cannot be negative." }
         require(generationNumber >= 1) { "Generation number must be positive." }
         require(refreshCount >= 0) { "Refresh count cannot be negative." }

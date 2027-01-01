@@ -5,6 +5,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.BrandId
 import com.jaroapps.automotivetycoon.core.domain.model.Company
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
 import com.jaroapps.automotivetycoon.core.domain.model.Director
+import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorId
 import com.jaroapps.automotivetycoon.core.domain.model.EconomicCyclePhase
 import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar

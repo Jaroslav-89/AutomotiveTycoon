@@ -6,12 +6,14 @@ import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterResolut
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementSpending
 import com.jaroapps.automotivetycoon.feature.quarter.domain.repository.ManagementPlanningRepository
 import com.jaroapps.automotivetycoon.feature.quarter.domain.repository.QuarterReportRepository
+import com.jaroapps.automotivetycoon.feature.quarter.domain.repository.QuarterResolutionPersistenceRepository
 
-/** Resolves the explicitly approved plan and posts the new world state/report. */
+/** Resolves the explicitly approved plan and atomically posts state, session and report. */
 class AdvanceQuarterUseCase(
     private val gameRepository: GameRepository,
     private val planningRepository: ManagementPlanningRepository,
-    private val reportRepository: QuarterReportRepository
+    private val reportRepository: QuarterReportRepository,
+    private val quarterPersistence: QuarterResolutionPersistenceRepository
 ) {
     suspend operator fun invoke(): QuarterReport {
         val game = requireNotNull(gameRepository.currentGame.value) {
@@ -37,17 +39,18 @@ class AdvanceQuarterUseCase(
             approvedPlan = approvedPlan,
             yearToDateSpending = session.yearToDateSpending
         )
-        val updatedYearToDate = addActualSpending(
-            session.yearToDateSpending,
-            resolution.report.actualManagementSpending
+        val updatedSession = session.copy(
+            yearToDateSpending = addActualSpending(
+                session.yearToDateSpending,
+                resolution.report.actualManagementSpending
+            )
         )
-        val updatedSession = session.copy(yearToDateSpending = updatedYearToDate)
 
-        // These repositories are in-memory adapters today. The order is kept
-        // explicit so a future Room implementation can replace this with one transaction.
-        gameRepository.save(resolution.nextState)
-        planningRepository.save(updatedSession)
-        reportRepository.append(resolution.report)
+        quarterPersistence.commitResolvedQuarter(
+            nextState = resolution.nextState,
+            updatedSession = updatedSession,
+            report = resolution.report
+        )
         return resolution.report
     }
 

@@ -47,8 +47,8 @@ object AiCompetitorManagementPolicy {
                 state.market.segments.getValue(it).preferenceIndex
             }
 
-        val targetUnits = company.productionCapacityUnitsPerQuarter -
-            company.productionCapacityUnitsPerQuarter / 4L
+        val availableCapacity = state.productionCapacityFor(companyId, state.calendar).totalCapacityUnits
+        val targetUnits = availableCapacity - availableCapacity / 4L
         val weights = products.map { product ->
             val segment = state.market.segments.getValue(product.targetSegment)
             val brand = requireNotNull(state.brands[product.brandId])

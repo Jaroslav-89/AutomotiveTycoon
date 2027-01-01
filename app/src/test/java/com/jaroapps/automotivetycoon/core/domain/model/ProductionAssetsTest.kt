@@ -113,7 +113,12 @@ class ProductionAssetsTest {
     @Test
     fun gameStateValidatorRejectsProductionLinesWithoutAnExistingFactory() {
         val state = world()
-        val orphan = state.productionLines.values.single().copy(
+        val playerFactory = state.factoryFacilities.values.single {
+            it.companyId == state.playerCompanyId
+        }
+        val orphan = state.productionLines.values.single {
+            it.facilityId == playerFactory.id
+        }.copy(
             facilityId = FactoryFacilityId("missing-factory")
         )
         val invalid = state.copy(

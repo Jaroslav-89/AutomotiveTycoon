@@ -87,10 +87,9 @@ class ProductionAssetUseCasesTest {
             constructionInvestment = Money.fromMajorUnits(35_000_000L, legacyWorld.baseCurrency)
         )
 
-        assertEquals(
-            oldCapacity + newLine.capacityUnitsPerQuarter,
-            updated.productionCapacityFor(company.id).totalCapacityUnits
-        )
+        // Legacy capacity is retained immediately; the newly built line is
+        // present but unavailable until the factory's two-quarter build completes.
+        assertEquals(oldCapacity, updated.productionCapacityFor(company.id).totalCapacityUnits)
         assertTrue(updated.factoryFacilities.values.any {
             it.id.value == "legacy-factory-${company.id.value}" &&
                 it.status == FactoryFacilityStatus.OPERATIONAL
@@ -99,6 +98,18 @@ class ProductionAssetUseCasesTest {
             it.id.value == "legacy-line-${company.id.value}" &&
                 it.capacityUnitsPerQuarter == oldCapacity
         })
+        assertTrue(updated.factoryFacilities.values.any {
+            it.id == newFacility.id &&
+                it.status == FactoryFacilityStatus.UNDER_CONSTRUCTION
+        })
+        val commissionedFacility = newFacility.afterQuarterResolution().afterQuarterResolution()
+        val commissioned = updated.copy(
+            factoryFacilities = updated.factoryFacilities + (newFacility.id to commissionedFacility)
+        )
+        assertEquals(
+            oldCapacity + newLine.capacityUnitsPerQuarter,
+            commissioned.productionCapacityFor(company.id).totalCapacityUnits
+        )
     }
 
     @Test

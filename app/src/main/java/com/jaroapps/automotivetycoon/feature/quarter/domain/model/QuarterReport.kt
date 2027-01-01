@@ -80,7 +80,11 @@ data class CompetitorQuarterResult(
     val endingInventoryUnits: Long,
     val marketShare: Double,
     val marketShareBySegment: Map<MarketSegment, Double>,
-    val status: CompanyStatus
+    val status: CompanyStatus,
+    val ownedProductionCapacityUnits: Long = productionCapacityUnits,
+    val contractedProductionCapacityUnits: Long = 0L,
+    val unitsProducedInOwnedFacilities: Long = unitsProduced,
+    val unitsProducedByContractors: Long = 0L
 ) {
     init {
         require(companyName.isNotBlank())
@@ -88,7 +92,12 @@ data class CompetitorQuarterResult(
             .all { it.currency == openingCash.currency })
         require(!openingCash.isNegative() && !closingCash.isNegative())
         require(productionCapacityUnits >= 0L && requestedProductionUnits >= 0L)
+        require(ownedProductionCapacityUnits >= 0L && contractedProductionCapacityUnits >= 0L)
+        require(productionCapacityUnits == Math.addExact(
+            ownedProductionCapacityUnits, contractedProductionCapacityUnits
+        ))
         require(unitsProduced in 0L..minOf(requestedProductionUnits, productionCapacityUnits))
+        require(unitsProduced == Math.addExact(unitsProducedInOwnedFacilities, unitsProducedByContractors))
         require(unitsSold >= 0L && endingInventoryUnits >= 0L)
         require(marketShare.isFinite() && marketShare in 0.0..1.0)
         require(marketShareBySegment.keys == MarketSegment.entries.toSet())
@@ -124,7 +133,11 @@ data class QuarterReport(
     val warnings: List<String>,
     val totalIndustryUnitsSold: Long = unitsSold,
     val playerMarketShare: Double = if (totalIndustryUnitsSold == 0L) 0.0 else unitsSold.toDouble() / totalIndustryUnitsSold,
-    val competitors: List<CompetitorQuarterResult> = emptyList()
+    val competitors: List<CompetitorQuarterResult> = emptyList(),
+    val ownedProductionCapacityUnits: Long = productionCapacityUnits,
+    val contractedProductionCapacityUnits: Long = 0L,
+    val unitsProducedInOwnedFacilities: Long = unitsProduced,
+    val unitsProducedByContractors: Long = 0L
 ) {
     init {
         require(saveId.isNotBlank())
@@ -141,7 +154,12 @@ data class QuarterReport(
             actualManagementSpending.capitalInvestment
         ).all { it.currency == openingCash.currency })
         require(productionCapacityUnits >= 0L && requestedProductionUnits >= 0L)
+        require(ownedProductionCapacityUnits >= 0L && contractedProductionCapacityUnits >= 0L)
+        require(productionCapacityUnits == Math.addExact(
+            ownedProductionCapacityUnits, contractedProductionCapacityUnits
+        ))
         require(unitsProduced in 0L..productionCapacityUnits)
+        require(unitsProduced == Math.addExact(unitsProducedInOwnedFacilities, unitsProducedByContractors))
         require(unitsSold >= 0L && endingInventoryUnits >= 0L)
         require(unitsProduced == products.sumOf { it.producedUnits })
         require(unitsSold == products.sumOf { it.unitsSold })

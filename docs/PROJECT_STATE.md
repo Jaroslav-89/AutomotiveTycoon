@@ -21,6 +21,7 @@
 - Ветка доменного контракта руководства: `feature/director-management-contract` (stacked поверх PR #6).
 - Ветка создания новой игры: `feature/new-game-flow` (stacked поверх PR #7).
 - Ветка годового/квартального управления и смены директора: `feature/annual-quarter-management` (stacked поверх PR #8).
+- Ветка генератора предложений директора: `feature/director-proposal-generation` (stacked поверх `feature/annual-quarter-management`).
 - Разработка ведётся через feature branches и Draft PR.
 
 ## 3. Текущее состояние приложения
@@ -48,7 +49,7 @@
 - Общие доменные модели находятся в core/domain/model; квартальные заказы и их валидация — в feature/quarter/domain/model.
 - Добавлены семь архетипов директоров, нормализованные характеристики, nullable-связь Company.directorId и каталог directors в GameState; отсутствие директора означает ручное управление.
 - Unit tests модели продукта и квартальных заказов, а также debug build прошли CI run #8.
-- Квартальный расчёт/QuarterResolution, производственные мощности, фактическое исполнение экономических решений, Room-сохранения, генератор предложений директора и UI их рассмотрения пока не реализованы.
+- Доменный генератор предложений директора реализован: annual proposal создаётся в Q1, quarterly proposal — каждый квартал, только при назначенном директоре. UI рассмотрения, сохранение предложений, QuarterResolution, производственные мощности и фактическое исполнение экономических решений пока не реализованы.
 - Приложение должно поддерживать портретную и альбомную ориентации. Не включать принудительную ориентацию.
 
 ## 4. Выполнено
@@ -103,7 +104,8 @@
 - [x] Определить VehicleModel, QuarterOrders и командную валидацию; unit tests и debug build прошли CI run #8.
 - [x] Добавить Director/DirectorArchetype/DirectorTraits и проверку ссылок назначения директора.
 - [x] Добавить типизированный ManagementProposal с периодом ANNUAL/QUARTERLY и состояниями PENDING, ACCEPTED_UNCHANGED, EDITED, DECLINED.
-- [ ] Реализовать генерацию годовых и квартальных предложений, их редактирование в UI и передачу только утверждённых решений в игровой цикл.
+- [x] Реализовать детерминированную генерацию годовых и квартальных предложений назначенного директора с проверкой бюджета, лимитов, доступных денег и ручного режима.
+- [ ] Добавить UI принять/изменить/отклонить, сохранять рассмотренные предложения и передавать только утверждённые решения в квартальный цикл.
 - [ ] Определить QuarterResolution и структуру квартального отчёта.
 - [ ] Реализовать каркас перехода на один квартал с детерминированным random state.
 - [ ] Добавить Room-схему и локальное сохранение/загрузку GameState с миграциями; текущий in-memory adapter теряет состояние после завершения процесса.
@@ -187,7 +189,8 @@
 - PR #6: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/6 — архитектурная основа, Draft, base `feature/product-quarter-order-contract`. CI run #17 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53171676302; CI run #18 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53172266887; последний проверенный code commit `43f834e644dc4010a99da25967ba7fe7a1473397`. Последующий commit `ce45564f431a8babb36a0ddc3fe3b991223335df` обновляет документацию.
 - PR #7: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/7 — доменные модели директоров и управленческих предложений, Draft, stacked base `feature/clean-architecture-foundation`. CI run #19 — SUCCESS: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53174503395, commit `3ae76ad7c9a5b0b14d098c7d434ac9d3dce6d565`.
 - PR #8: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/8 — сценарий новой игры, Draft, stacked base `feature/director-management-contract`; код включает экран формы, NewGameFactory, use case, in-memory repository и отображение GameState в штаб-квартире. CI run #20 — SUCCESS на commit `338f267b54c48fa4f82e0cc4bb77a63eb16595d1`; CI run #21 — SUCCESS на commit `184e8de5fcf4570f1965a817457c928c54e1cb78`: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53180098229.
-- PR #9: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/9 — годовые/квартальные планы управления и отложенная смена директора, Draft, stacked base `feature/new-game-flow`; последний кодовый commit `01636e5fd0e1c086c0c03bb12c1198a000430195`; CI run #53186173533 выполняется для этого SHA: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53186173533.
+- PR #9: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/9 — годовые/квартальные планы управления и отложенная смена директора, Draft, stacked base `feature/new-game-flow`; последний code commit `e007d6f93e5f09b1dc36e62abb2a3e4159211f1a`; CI run #53187510848 — SUCCESS (unit tests + debug APK): https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53187510848. Предыдущий run #53186173533 выявил отсутствующий import extension-свойства в тесте; исправление включено в `e007d6f`.
+- PR #10: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/10 — детерминированная генерация годовых и квартальных предложений директора, Draft, stacked base `feature/annual-quarter-management`; проверенный code commit `1bc2dd5bbacc4bec0bfe1f88eda52428bf2dccff`; CI run #53187970095 — **SUCCESS** (unit tests + debug APK): https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53187970095. Последующие коммиты `838d06e`, `d844ebe`, `ebd409b` и `8096f39` меняли только документацию.
 - Все PR #1–#8 остаются открытыми Draft; слияние не выполнялось.
 
 
@@ -214,3 +217,17 @@
 ### Проверки
 
 Добавлены unit tests годового бюджета, накопленных расходов, cash feasibility, reserve warning, currency/period mismatch, одинакового order preparation для разных источников, запрета pending/declined proposal, смены директора со следующего квартала и детерминированного каталога семи архетипов. Результат CI будет зафиксирован после проверки exact branch head.
+
+
+## Генерация предложений директора
+
+Реализация находится в `feature/quarter/domain/model/DirectorManagementProposalGenerator.kt`.
+
+- Годовое предложение формируется только в Q1; квартальное — в каждом квартале. Обе функции возвращают `null` в ручном режиме, когда `Company.directorId == null`.
+- Стратегический фокус выбирается детерминированной оценкой размера сегмента, предпочтения покупателей, доступности цены, лояльности бренда, соответствия текущему портфелю и характеристик директора.
+- Годовой бюджет — консервативная доля текущих денег компании, зависящая от склонности директора к риску и финансовой дисциплины. Минимальный резерв и категории маркетинга/исследований/R&D/capex рассчитываются без floating-point арифметики денег; распределение использует целые minor units.
+- Квартальные маркетинг и исследование распределяются в пределах остатка годовых лимитов с учётом фактических расходов с начала года, количества оставшихся кварталов и денежного резерва. Исследовательский уровень дополнительно ограничен характеристикой marketInsight и годовым решением.
+- ID предложений стабильны для компании, директора и периода; повторная генерация одного периода даёт одинаковый результат. Все предложения создаются в статусе PENDING и не исполняются автоматически.
+- `productOrders` пока остаётся пустым: генератор не меняет цены и целевой выпуск до появления расчёта спроса и производственных мощностей. UI рассмотрения, редактирование/отклонение и долговременное хранение предложений остаются следующими задачами.
+
+Последний проверенный CI родительского PR #9: run #53187510848 — SUCCESS, commit `e007d6f`. Для PR #10 run #53187970095 — SUCCESS на code commit `1bc2dd5`; после него в ветке были только документационные коммиты.

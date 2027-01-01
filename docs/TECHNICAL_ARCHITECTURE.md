@@ -389,3 +389,17 @@ The validator receives year-to-date spending from the caller. It does not derive
 `DirectorAppointment` is part of the core GameState aggregate. `DirectorAppointmentPolicy.scheduleForNextQuarter` records a pending change without mutating Company.directorId. The future quarter-start workflow calls `applyAtQuarterStart` after the calendar moves and before decisions are formed. Applied appointments remain in GameState history. GameStateValidator checks director/company references, chronology, duplicate company-quarter appointments and effective/status consistency.
 
 The initial factory creates deterministic IDs for the full seven-director roster. Only the selected archetype is assigned to the player's company; no selection means `Company.managementMode == MANUAL`. Changing to null at a later quarter uses the same appointment path.
+
+
+## Director proposal generation
+
+`DirectorManagementProposalGenerator` is a pure Kotlin domain policy in `feature/quarter/domain/model`. It reuses `ManagementProposal<TDecision>`, `AnnualManagementPlan`, `ManagementSpending`, `QuarterOrders` and the existing plan validator; it does not introduce a second command model.
+
+- `annualProposal(state)` is valid only in PLANNING/Q1. `quarterlyProposal(state, annualPlan, yearToDateSpending)` is valid in any PLANNING quarter and requires the annual plan for the current year.
+- Both methods return null when the player company has no assigned director. An active company and a valid director reference are required.
+- The annual focus score is a deterministic weighted sum of normalized segment reach, preference, affordability, brand loyalty, portfolio quality/fit and price ease; director traits adjust the corresponding weights.
+- The annual discretionary envelope is calculated in basis points from cash, risk tolerance and financial discipline. Four trait-derived category weights are normalized; all money splits and remainders are computed using integer minor units with overflow-checked arithmetic.
+- Quarterly marketing and research budgets use remaining annual envelopes divided by the number of quarters still in the year. Research level is capped by director market insight, the annual maximum, remaining annual research budget and cash above the minimum reserve. Marketing is distributed deterministically across sorted brand IDs.
+- Proposal IDs are stable for company/director/year/quarter. Results always start as PENDING; there is no hidden approval or execution path.
+
+The first pass intentionally leaves `QuarterOrders.productOrders` empty. Price and production proposals must be connected to the future demand and factory-capacity calculations rather than guessing quantities without those systems. The generator is not yet wired to a ViewModel/repository, no review UI or proposal persistence exists, and the game still has no QuarterResolution.

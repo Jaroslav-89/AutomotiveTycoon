@@ -464,17 +464,17 @@ Current adapters are in-memory and the multi-repository write is not a Room tran
 
 - `QuarterResolutionEngine` поддерживает игрока и несколько активных AI-компаний. AI policies обязаны использовать общий QuarterOrders contract и validator/executor с companyId scope. Нельзя разрешать AI менять чужие продукты/бренды или обходить валютные/денежные проверки.
 - `Company.productionCapacityUnitsPerQuarter` сохранено только как legacy fallback для старых payload. Новые миры используют `FactoryFacility` и `ProductionLine`, а внешняя мощность представлена `ContractManufacturingAgreement`.
-- `AnnualManagementPlan` содержит R&D и capex envelopes, но не создаёт инженерные проекты, активы или реальные денежные потоки таких систем.
+- `AnnualManagementPlan` задаёт R&D envelope. `VehicleDevelopmentProject` получает из него поквартальные транши; `QuarterResolutionEngine` проверяет остаток YTD лимита и cash после обязательных расходов, обновляет progress/status и включает фактический R&D spend в P&L, cash flow и `actualManagementSpending`.
 - Денежный цикл разделяет оплату полного производства и COGS проданных единиц. Inventory write-down — неденежный расход; он не изменяет net cash flow.
 - RoomGameRepository сохраняет game state, planning session и report history в одном save-slot row. Обновление результата квартала выполняется одной Room transaction; active slot и список сохранений наблюдаются через DAO Flow.
 
 ### Следующие архитектурные вертикали
 
-1. Добавить проекты разработки моделей с этапами, сроками и денежными потоками; связать запуск новых моделей с доступными производственными активами.
-2. Добавить кредитные предложения и договоры с графиком процентов/погашения и проверкой долговой нагрузки.
+1. Добавить динамические кредитные предложения и договоры с графиком процентов/погашения, денежными потоками и проверкой долговой нагрузки.
+2. Расширить product development до инженерных стадий, прототипов, workforce, shared platforms, технических компетенций и жизненного цикла поколений.
 3. Развивать AI management policy вместе с реальными подсистемами маркетинга, R&D и инвестиционных решений; покрыть многолетние конкурентные сценарии и баланс.
 4. Расширить production domain до компонентов, поставщиков, логистики, загрузки линий, обслуживания, payroll и амортизации.
-5. Выпускать явные Room migrations и migration tests при изменении Room entity/schema; текущие production поля добавлены только в JSON DTO и не меняют Room schema v1.
+5. Выпускать явные Room migrations и migration tests при изменении Room entity/schema; новые development project fields добавлены только в JSON DTO и не меняют Room schema v1.
 
 Подробные продуктовые критерии MVP: [ROADMAP_TO_PLAYABLE_GAME.md](ROADMAP_TO_PLAYABLE_GAME.md).
 
@@ -524,3 +524,22 @@ Production assets находятся в `core/domain/model` и являются 
 - UI раздела Operations показывает заводы, номинальную/доступную мощность, активные постоянные расходы линий и контракты; пользователь может начать строительство, расширить действующий завод или заключить краткосрочный контракт.
 
 Текущая реализация намеренно упрощена: мощность общая для компании, без assignment конкретных моделей к линиям; нет компонентов, поставщиков, логистики, downtime, workforce, depreciation или maintenance. Пресеты затрат/ёмкости пока фиксированы в UI. Покупка активов уменьшает cash сразу, но пока не интегрирована с годовым director capex envelope.
+## Product development domain and quarterly R&D
+
+`VehicleDevelopmentProject` входит в `GameState` и ссылается на player company и brand. Хранит спецификацию будущего `VehicleModel` (modelName, segment, listPrice, unitProductionCost, targetQualityIndex), выбранные Duration/Risk, totalBudget, amountPaid, quartersCompleted, status, resolvedQualityIndex и launchedProductId.
+
+`VehicleDevelopmentProjectFactory` вычисляет бюджет из базового бюджета duration, сегментного коэффициента и risk multiplier. FAST=2Q/7m, STANDARD=4Q/6m, ECONOMICAL=6Q/5m; сегментный коэффициент и валютный minor unit учитываются целочисленной арифметикой BigInteger. Price positioning от 80% до 140% reference segment price; UI предлагает 90/100/110/120%.
+
+Risk presets: CONSERVATIVE — budget ×1.25, 5% chance quality shortfall −0.025; BALANCED — ×1.0, 15% / −0.055; AGGRESSIVE — ×0.85, 35% / −0.110. Риск roll потребляется из `QuarterRandom` только на заключительном квартале проекта; результат сохраняется в `resolvedQualityIndex`.
+
+`StartVehicleDevelopmentProjectUseCase` требует фазу PLANNING, активную player company, принадлежащий ей brand, уникальное имя/ID, согласованную валюту, актуальную ManagementPlanningSession и approved annual R&D budget. Активные проекты резервируют следующий транш в расчёте бюджета запуска новых проектов.
+
+`QuarterResolutionEngine.settleCompany` сортирует проекты игрока по ID. Каждый IN_PROGRESS/PAUSED проект получает один транш, только если `cashAvailableForProduction` после маркетинга, market research, процентов и fixed costs, а также остаток годового R&D envelope достаточны. В противном случае проект становится PAUSED без списания; следующий квартал повторно проверяет условия. Оплаченный транш увеличивает `amountPaid` и `quartersCompleted`; последний завершает проект и разрешает риск.
+
+R&D фактические расходы — отдельное поле `QuarterReport.researchAndDevelopmentSpend`; оно входит в `actualManagementSpending`, YTD, operating profit и net cash flow. `QuarterReportSnapshot` имеет nullable default `null`, который при decode старых reports fallback-ит на `actualManagementSpending.researchAndDevelopment`.
+
+`LaunchVehicleDevelopmentProjectUseCase` разрешает запуск только в PLANNING для COMPLETED project компании игрока. Он создаёт ACTIVE `VehicleModel`, добавляет ProductId в Company и переводит проект в LAUNCHED. Pending quarterly director proposal пересоздаётся с новой моделью, оставаясь PENDING. Если квартальные заказы уже approved, use case блокирует launch до следующего периода, не меняя утверждённый приказ.
+
+`GameStateSnapshot` serializes development projects with `vehicleDevelopmentProjects = emptyList()` default for old JSON payloads; Room entity/schema v1 не меняется. UI Products показывает модельный портфель, список проектов/прогресс/транши/качество/статус, оценку бюджета и запуск completed model.
+
+Ограничения: нет инженерных этапов, prototypes, engineering staff, shared platforms, IP reuse, AI product development, product-line assignment или детального lifecycle generation/refresh. Segment cost multipliers/duration/risk presets — стартовый балансировочный набор.

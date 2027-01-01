@@ -25,6 +25,81 @@ class GameStateValidatorTest {
     }
 
     @Test
+    fun acceptsManualManagementWithoutAssignedDirector() {
+        val state = validState()
+        val company = state.companies.getValue(state.playerCompanyId)
+
+        assertEquals(null, company.directorId)
+        assertTrue(state.directors.isEmpty())
+        assertTrue(GameStateValidator.validate(state).isEmpty())
+    }
+
+    @Test
+    fun reportsCompanyReferenceToMissingDirector() {
+        val state = validState()
+        val company = state.companies.getValue(state.playerCompanyId)
+        val brokenState = state.copy(
+            companies = mapOf(company.id to company.copy(directorId = DirectorId("missing")))
+        )
+
+        val issues = GameStateValidator.validate(brokenState)
+
+        assertTrue(issues.any { it.code == "company_director_missing" })
+    }
+
+    @Test
+    fun reportsDirectorMapKeyMismatch() {
+        val state = validState()
+        val director = Director(
+            id = DirectorId("director-1"),
+            name = "Alex Morgan",
+            archetype = DirectorArchetype.BALANCED
+        )
+        val brokenState = state.copy(
+            directors = mapOf(DirectorId("wrong-key") to director)
+        )
+
+        val issues = GameStateValidator.validate(brokenState)
+
+        assertTrue(issues.any { it.code == "director_key_mismatch" })
+    }
+
+    @Test
+    fun reportsDirectorAssignedToMultipleCompanies() {
+        val state = validState()
+        val player = state.companies.getValue(state.playerCompanyId)
+        val secondCompanyId = CompanyId("second-company")
+        val directorId = DirectorId("shared-director")
+        val director = Director(
+            id = directorId,
+            name = "Alex Morgan",
+            archetype = DirectorArchetype.BALANCED
+        )
+        val secondCompany = Company(
+            id = secondCompanyId,
+            name = "Second Motors",
+            foundingYear = 2027,
+            strategicProfile = StrategicProfile.FAMILY,
+            cash = Money.fromMajorUnits(100_000L, CurrencyCode.USD),
+            debt = Money.zero(CurrencyCode.USD),
+            brandIds = emptySet(),
+            directorId = directorId
+        )
+        val updatedPlayer = player.copy(directorId = directorId)
+        val updatedState = state.copy(
+            companies = mapOf(
+                updatedPlayer.id to updatedPlayer,
+                secondCompanyId to secondCompany
+            ),
+            directors = mapOf(directorId to director)
+        )
+
+        val issues = GameStateValidator.validate(updatedState)
+
+        assertTrue(issues.any { it.code == "director_assigned_to_multiple_companies" })
+    }
+
+    @Test
     fun reportsMissingPlayerCompany() {
         val state = validState().copy(playerCompanyId = CompanyId("missing"))
 

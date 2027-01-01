@@ -12,7 +12,8 @@ data class GameState(
     val companies: Map<CompanyId, Company>,
     val brands: Map<BrandId, Brand>,
     val market: MarketState,
-    val products: Map<ProductId, VehicleModel> = emptyMap()
+    val products: Map<ProductId, VehicleModel> = emptyMap(),
+    val directors: Map<DirectorId, Director> = emptyMap()
 ) {
     init {
         require(schemaVersion > 0) { "Save schema version must be positive." }
@@ -55,6 +56,18 @@ object GameStateValidator {
                         message = "Company map key does not match the company's own ID."
                     )
                 )
+            }
+
+            company.directorId?.let { directorId ->
+                if (state.directors[directorId] == null) {
+                    add(
+                        GameStateValidationIssue(
+                            code = "company_director_missing",
+                            path = "companies[$key].directorId",
+                            message = "Company references a director that does not exist: ${directorId.value}."
+                        )
+                    )
+                }
             }
 
             if (company.cash.currency != state.baseCurrency) {
@@ -212,6 +225,33 @@ object GameStateValidator {
                 }
             }
         }
+
+        state.directors.forEach { (key, director) ->
+            if (key != director.id) {
+                add(
+                    GameStateValidationIssue(
+                        code = "director_key_mismatch",
+                        path = "directors[$key]",
+                        message = "Director map key does not match the director's own ID."
+                    )
+                )
+            }
+        }
+
+        state.companies.values.mapNotNull { it.directorId }
+            .groupingBy { it }
+            .eachCount()
+            .filterValues { it > 1 }
+            .keys
+            .forEach { directorId ->
+                add(
+                    GameStateValidationIssue(
+                        code = "director_assigned_to_multiple_companies",
+                        path = "directors[$directorId]",
+                        message = "A director can only be assigned to one company at a time."
+                    )
+                )
+            }
 
         state.market.segments.forEach { (segment, marketSegment) ->
             if (marketSegment.averageBuyerBudget.currency != state.baseCurrency) {

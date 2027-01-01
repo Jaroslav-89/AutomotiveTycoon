@@ -27,9 +27,9 @@ import kotlin.math.roundToLong
 /**
  * Builds the initial world as a pure, reproducible domain operation.
  *
- * The first playable company starts with one brand and one product, plus an
- * abstract company-wide quarterly production quota. Physical plants, lines,
- * suppliers and AI competitors are introduced in later game-loop slices.
+ * The player company starts with one brand and one product. Four deterministic
+ * AI competitors populate the initial market; physical plants and lines remain
+ * represented by an abstract company-wide quarterly quota for now.
  */
 class NewGameFactory {
 
@@ -103,6 +103,60 @@ class NewGameFactory {
                 .roundToLong().coerceAtLeast(MINIMUM_STARTING_CAPACITY_UNITS)
         )
 
+        val aiCompanies = mutableMapOf<CompanyId, Company>()
+        val aiBrands = mutableMapOf<BrandId, Brand>()
+        val aiProducts = mutableMapOf<ProductId, VehicleModel>()
+        AI_COMPETITOR_TEMPLATES.forEachIndexed { index, template ->
+            val suffix = (index + 1).toString()
+            val companyId = CompanyId("ai-company-${config.worldSeed}-" + suffix)
+            val brandId = BrandId("ai-brand-${config.worldSeed}-" + suffix)
+            val productId = ProductId("ai-product-${config.worldSeed}-" + suffix)
+            val parameters = strategyProfile(template.profile)
+            val marketProfile = initialSegmentProfile(template.segment)
+            val competitorBrand = Brand(
+                id = brandId,
+                companyId = companyId,
+                name = template.brandName,
+                awareness = 0.31 + index * 0.035,
+                reputation = (0.43 + parameters.quality * 0.18).coerceIn(0.05, 0.95),
+                satisfaction = (0.45 + parameters.quality * 0.16).coerceIn(0.05, 0.95),
+                loyaltyBySegment = MarketSegment.entries.associateWith { segment ->
+                    if (segment == template.segment) 0.16 + index * 0.015 else 0.035
+                }
+            )
+            val competitorProduct = VehicleModel(
+                id = productId,
+                brandId = brandId,
+                name = template.brandName + " " + template.modelName,
+                targetSegment = template.segment,
+                listPrice = Money.fromMajorUnits(
+                    (marketProfile.referencePriceMajorUnits * parameters.priceMultiplier).roundToLong(),
+                    currency
+                ),
+                unitProductionCost = Money.fromMajorUnits(
+                    (marketProfile.referencePriceMajorUnits * parameters.productionCostRatio).roundToLong(),
+                    currency
+                ),
+                qualityIndex = parameters.quality
+            )
+            val competitorCompany = Company(
+                id = companyId,
+                name = template.companyName,
+                foundingYear = (config.startingYear - 5 - index).coerceAtLeast(1),
+                strategicProfile = template.profile,
+                cash = Money.fromMajorUnits(115_000_000L + index.toLong() * 20_000_000L, currency),
+                debt = Money.zero(currency),
+                brandIds = setOf(brandId),
+                productIds = setOf(productId),
+                productionCapacityUnitsPerQuarter =
+                    (STARTING_CAPACITY_UNITS * template.capacityMultiplier).roundToLong()
+                        .coerceAtLeast(MINIMUM_STARTING_CAPACITY_UNITS)
+            )
+            aiCompanies[companyId] = competitorCompany
+            aiBrands[brandId] = competitorBrand
+            aiProducts[productId] = competitorProduct
+        }
+
         val state = GameState(
             schemaVersion = 1,
             saveId = "save-${config.worldSeed}",
@@ -112,10 +166,10 @@ class NewGameFactory {
             phase = GamePhase.PLANNING,
             baseCurrency = currency,
             playerCompanyId = playerCompanyId,
-            companies = mapOf(playerCompanyId to company),
-            brands = mapOf(playerBrandId to brand),
+            companies = mapOf(playerCompanyId to company) + aiCompanies,
+            brands = mapOf(playerBrandId to brand) + aiBrands,
             market = initialMarket(currency),
-            products = mapOf(playerProductId to product),
+            products = mapOf(playerProductId to product) + aiProducts,
             directors = directors
         )
 
@@ -149,6 +203,15 @@ class NewGameFactory {
     private fun directorId(seed: Long, archetype: DirectorArchetype) =
         DirectorId("director-$seed-${archetype.name.lowercase()}")
 
+    private data class AiCompetitorTemplate(
+        val companyName: String,
+        val brandName: String,
+        val modelName: String,
+        val profile: StrategicProfile,
+        val segment: MarketSegment,
+        val capacityMultiplier: Double
+    )
+
     private data class StrategyProfileParameters(
         val priceMultiplier: Double,
         val quality: Double,
@@ -171,5 +234,23 @@ class NewGameFactory {
         const val INITIAL_QUARTERLY_BUYERS = 100_000L
         const val STARTING_CAPACITY_UNITS = 6_500.0
         const val MINIMUM_STARTING_CAPACITY_UNITS = 900L
+        val AI_COMPETITOR_TEMPLATES = listOf(
+            AiCompetitorTemplate(
+                "Aster Motors", "Aster", "City", StrategicProfile.MASS_MARKET,
+                MarketSegment.ECONOMY, 0.68
+            ),
+            AiCompetitorTemplate(
+                "Boreal Automotive", "Boreal", "Touring", StrategicProfile.FAMILY,
+                MarketSegment.FAMILY, 0.72
+            ),
+            AiCompetitorTemplate(
+                "Canyon Mobility", "Canyon", "Trail", StrategicProfile.SUV,
+                MarketSegment.SUV, 0.76
+            ),
+            AiCompetitorTemplate(
+                "Meridian Performance", "Meridian", "Grand", StrategicProfile.PREMIUM,
+                MarketSegment.PREMIUM, 0.62
+            )
+        )
     }
 }

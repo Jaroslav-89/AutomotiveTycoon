@@ -7,6 +7,7 @@
 ## Текущее состояние
 
 - Android-приложение на Kotlin и Jetpack Compose.
+- Реализован начальный адаптивный UI-shell: штаб-квартира, рынок, продукты, операции и финансы.
 - Основная интеграционная ветка разработки: `dev`.
 - Проектная спецификация и план первой игровой версии ведутся в `docs/`.
 - GitHub Actions workflow настроен и успешно проверен для unit tests и debug APK build ([последний CI run](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53165111023)).

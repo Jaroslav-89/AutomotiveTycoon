@@ -14,6 +14,7 @@
 - Базовый commit исходного Android scaffold: `b609e45af32d53e500c01376e4d06ff503edeed7`.
 - Документационная ветка: `feature/project-foundation-and-game-spec`.
 - Ветка настройки CI: `feature/android-ci` (stacked поверх документационной ветки).
+- Ветка адаптивной UI-оболочки: `feature/adaptive-game-shell` (stacked поверх CI-ветки).
 - Разработка ведётся через feature branches и Draft PR.
 
 ## 3. Текущее состояние приложения
@@ -23,11 +24,14 @@
 - В репозитории есть Gradle Kotlin DSL, Version Catalog и Gradle Wrapper.
 - Используются Gradle 9.6.0 и Gradle daemon JDK 25 (зафиксировано в `gradle/gradle-daemon-jvm.properties`).
 - Android compile SDK и target SDK заданы как API 37; min SDK — 26.
-- Стартовый экран пока остаётся демонстрационным Compose Greeting (`Hello Android`); следующая задача — адаптивная игровая оболочка.
+- Демонстрационный Greeting удалён; вместо него реализуется адаптивная игровая оболочка на Compose.
+- Реализованы разделы «Штаб-квартира», «Рынок», «Продукты», «Операции» и «Финансы».
+- Навигация использует нижнюю панель при ширине окна меньше 600 dp и боковую Navigation Rail при ширине от 600 dp.
+- Главная панель содержит честное пустое состояние без выдуманных финансовых показателей; игровые данные и сохранения ещё не подключены.
 - Есть шаблонные unit и instrumented tests.
 - Добавлен GitHub Actions workflow `.github/workflows/android-ci.yml`: unit tests и debug build.
 - Первая попытка CI остановилась до Gradle из-за package ID `platforms;android-37`. После исправления на `platforms;android-37.0` и установки Build-Tools 37.0.0 повторный запуск #2 завершился успешно: unit tests и debug APK build прошли.
-- Игрового домена, экономического движка, навигации и игровых сохранений пока нет.
+- Игрового домена, экономического движка и игровых сохранений пока нет; навигационная оболочка реализована.
 - Приложение должно поддерживать портретную и альбомную ориентации. Не включать принудительную ориентацию.
 
 ## 4. Выполнено
@@ -41,6 +45,7 @@
 - [x] Добавлен Android CI workflow для unit tests и debug APK.
 - [x] Подтверждён успешный запуск CI после исправления Android SDK package ID.
 - [ ] Реализован первый игровой вертикальный срез.
+- [ ] Проверена адаптивная UI-оболочка в CI (текущий commit ожидает результата сборки).
 
 ## 5. Принятые решения
 
@@ -66,7 +71,7 @@
 - [x] Получен успешный CI run #2: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53165111023
 
 ### Этап 1 — игровой фундамент
-- [ ] Удалить демонстрационный Greeting и создать базовую Compose-навигацию.
+- [x] Удалить демонстрационный Greeting и создать базовую Compose-навигацию (реализация есть; новая CI-проверка ожидается).
 - [ ] Создать доменные типы GameState, GameCalendar, Company, Market и Brand.
 - [ ] Определить QuarterOrders, командную валидацию и QuarterResolution.
 - [ ] Реализовать каркас перехода на один квартал с детерминированным random state.
@@ -119,4 +124,5 @@
 
 - PR #1: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/1 — проектная документация, Draft, base `dev`.
 - PR #2: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/2 — Android CI, Draft, base `feature/project-foundation-and-game-spec` (stacked PR, зависит от PR #1). CI run #2 — success, commit `9c4819cf1c09a20309b75f25ab1d86381d49acdd`.
+- PR #3: будет открыт для `feature/adaptive-game-shell` → `feature/android-ci` после проверки UI-сборки.
 - Оба PR остаются открытыми; слияние не выполнялось.

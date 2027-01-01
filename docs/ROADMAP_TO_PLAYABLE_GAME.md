@@ -208,6 +208,8 @@ Automotive Tycoon задумывается как пошаговая эконо�
 
 ## Статус базовой конкурентной реализации (2027-01-02)
 
-Реализовано в ветке `feature/ai-competitor-market`: четыре AI-компании создаются в NewGameFactory; AI формирует deterministic price/output orders; player и AI проходят один executor с company-scoped validation; общий market resolver распределяет спрос между предложениями и обновляет все компании; QuarterReport и экран результата показывают долю игрока и агрегаты конкурентов.
+Реализовано в ветке `feature/ai-competitor-market` (Draft PR #14): четыре AI-компании создаются в NewGameFactory; AI формирует deterministic price/output orders; player и AI проходят один executor с company-scoped validation; общий market resolver распределяет спрос между предложениями и обновляет все компании; QuarterReport и экран результата показывают долю игрока и агрегаты конкурентов.
+
+CI run #53201116555 — **SUCCESS** для code commit `2cb434593460a90027905e0ba638f405d986b624`: прошли `testDebugUnitTest` и `assembleDebug`.
 
 Это закрывает первый технический этап конкурентного рынка, но не закрывает P0 целиком. Следующие P0 задачи: Room persistence, production assets/contract manufacturing, проекты разработки новых моделей с переменным сроком, кредиты, полноценный market/finance UI и многолетний баланс.

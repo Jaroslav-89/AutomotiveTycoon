@@ -1,6 +1,7 @@
 package com.jaroapps.automotivetycoon.feature.persistence.data.snapshot
 
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
+import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
@@ -137,7 +138,7 @@ class GamePersistenceCodecTest {
             earlyRepaymentFeeBasisPoints = 100
         )
         val withLoan = game.copy(
-            companies = game.companies + (company.id to company.copy(debt = company.debt + principal)),
+            companies = game.companies + (company.id to company.copy(debt = company.debt + loan.outstandingPrincipal)),
             loanContracts = mapOf(loan.id to loan)
         )
 

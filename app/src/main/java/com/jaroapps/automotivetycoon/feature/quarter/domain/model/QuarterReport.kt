@@ -29,7 +29,7 @@ data class ProductQuarterResult(
         require(producedUnits in 0L..requestedProductionUnits)
         require(demandUnits >= 0L)
         require(unitsSold in 0L..minOf(demandUnits, openingInventoryUnits + producedUnits))
-        require(closingInventoryUnits == openingInventoryUnits + producedUnits - unitsSold)
+        require(closingInventoryUnits == Math.addExact(openingInventoryUnits, producedUnits) - unitsSold)
         require(closingInventoryBookValue.currency == listPrice.currency && !closingInventoryBookValue.isNegative())
     }
 }
@@ -97,7 +97,14 @@ data class QuarterReport(
         require(amounts.all { it.currency == openingCash.currency }) {
             "All quarter report amounts must use one currency."
         }
-        require(actualManagementSpending.marketing.currency == openingCash.currency)
+        require(
+            listOf(
+                actualManagementSpending.marketing,
+                actualManagementSpending.marketResearch,
+                actualManagementSpending.researchAndDevelopment,
+                actualManagementSpending.capitalInvestment
+            ).all { it.currency == openingCash.currency }
+        )
         require(productionCapacityUnits >= 0L)
         require(requestedProductionUnits >= 0L)
         require(unitsProduced in 0L..productionCapacityUnits)
@@ -105,6 +112,12 @@ data class QuarterReport(
         require(unitsProduced == products.sumOf { it.producedUnits })
         require(unitsSold == products.sumOf { it.unitsSold })
         require(endingInventoryUnits == products.sumOf { it.closingInventoryUnits })
+        require(requestedProductionUnits == products.fold(0L) { total, product ->
+            Math.addExact(total, product.requestedProductionUnits)
+        })
+        require(revenue == products.fold(Money.zero(openingCash.currency)) { total, product ->
+            total + product.revenue
+        })
     }
 }
 

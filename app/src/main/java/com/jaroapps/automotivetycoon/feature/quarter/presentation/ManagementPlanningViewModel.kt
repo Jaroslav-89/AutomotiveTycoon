@@ -53,6 +53,7 @@ data class ManagementPlanningUiState(
     val cashLabel: String = "—",
     val currency: CurrencyCode? = null,
     val gamePhase: GamePhase? = null,
+    val playerCompanyActive: Boolean = false,
     val productionCapacityUnits: Long = 0L,
     val brandOptions: List<ManagementBrandOption> = emptyList(),
     val productOptions: List<ManagementProductOption> = emptyList(),
@@ -203,6 +204,7 @@ class ManagementPlanningViewModel(
             cashLabel = game.formatCash(company.cash.minorUnits, game.baseCurrency),
             currency = game.baseCurrency,
             gamePhase = game.phase,
+            playerCompanyActive = company.status == com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus.ACTIVE,
             productionCapacityUnits = company.productionCapacityUnitsPerQuarter,
             brandOptions = company.brandIds
                 .mapNotNull(game.brands::get)

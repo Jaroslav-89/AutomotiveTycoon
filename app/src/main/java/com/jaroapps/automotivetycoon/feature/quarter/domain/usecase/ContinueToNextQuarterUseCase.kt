@@ -20,6 +20,12 @@ class ContinueToNextQuarterUseCase(
         require(game.phase == GamePhase.REPORT) {
             "The next quarter can only start after the current quarter report."
         }
+        val playerCompany = requireNotNull(game.companies[game.playerCompanyId]) {
+            "Player company does not exist."
+        }
+        require(playerCompany.status == com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus.ACTIVE) {
+            "A company that has become insolvent cannot continue to another quarter."
+        }
         val completedReport = reportRepository.reports.value.lastOrNull {
             it.saveId == game.saveId && it.period == game.calendar
         }

@@ -82,12 +82,19 @@ fun ManagementPlanningScreen(modifier: Modifier = Modifier) {
                 title = "Отчёт не найден",
                 message = "Квартал рассчитан, но запись отчёта отсутствует в текущей истории."
             )
-            Button(
-                onClick = viewModel::continueToNextQuarter,
-                enabled = !uiState.isBusy,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (uiState.isBusy) "Открываем следующий квартал…" else "Перейти к следующему кварталу")
+            if (uiState.playerCompanyActive) {
+                Button(
+                    onClick = viewModel::continueToNextQuarter,
+                    enabled = !uiState.isBusy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (uiState.isBusy) "Открываем следующий квартал…" else "Перейти к следующему кварталу")
+                }
+            } else {
+                InformationCard(
+                    title = "Деятельность компании остановлена",
+                    message = "Компания больше не может продолжать обычный игровой цикл. Этот отчёт остаётся последним доступным результатом."
+                )
             }
         } else {
             InformationCard(

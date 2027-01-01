@@ -4,7 +4,6 @@ import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
 import com.jaroapps.automotivetycoon.core.domain.model.ManagementProposal
 import com.jaroapps.automotivetycoon.core.domain.model.ManagementProposalPeriod
 import com.jaroapps.automotivetycoon.core.domain.model.ManagementProposalResponse
-import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 
 /**
  * Separates a director's recommendation from the decision that the company
@@ -56,12 +55,14 @@ data class ManagementDecisionReview<T : Any>(
 
 /** Temporary planning workspace for the current year/quarter. */
 data class ManagementPlanningSession(
+    val gameSaveId: String,
     val period: GameCalendar,
     val annual: ManagementDecisionReview<AnnualManagementPlan> = ManagementDecisionReview(),
     val quarterly: ManagementDecisionReview<QuarterOrders> = ManagementDecisionReview(),
     val yearToDateSpending: ManagementSpending
 ) {
     init {
+        require(gameSaveId.isNotBlank()) { "Planning session must reference a game save." }
         annual.proposal?.let { proposal ->
             require(proposal.period == ManagementProposalPeriod.ANNUAL)
             require(proposal.targetYear == period.year)
@@ -113,16 +114,5 @@ data class ManagementPlanningSession(
     }
 
     companion object {
-        fun manualAnnualTemplate(
-            period: GameCalendar,
-            strategicFocus: MarketSegment,
-            spending: ManagementSpending
-        ) = AnnualManagementPlan(
-            year = period.year,
-            strategicFocus = strategicFocus,
-            marketResearchLevel = MarketResearchLevel.NONE,
-            annualSpendingLimits = spending,
-            minimumCashReserve = spending.marketing.copy(minorUnits = 0L)
-        )
     }
 }

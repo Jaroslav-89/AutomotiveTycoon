@@ -105,7 +105,7 @@ Workflow: `.github/workflows/android-ci.yml`.
 
 ## 10.1. Текущий вертикальный срез
 
-На 2027-01-02 текущая кодовая feature-ветка — `feature/ai-competitor-market`, stacked поверх документационной ветки `docs/playable-game-roadmap` (PR #13). Текущий этап включает четыре AI-компании и общий конкурентный квартальный расчёт. Draft PR #14 направляется в `docs/playable-game-roadmap`; PR #1–#13 остаются открытыми Draft и не слиты.
+На 2027-01-02 текущая кодовая feature-ветка — `feature/ai-competitor-market`, stacked поверх документационной ветки `docs/playable-game-roadmap` (PR #13). Текущий этап включает четыре AI-компании и общий конкурентный квартальный расчёт. Draft PR #14 направляется в `docs/playable-game-roadmap`; PR #1–#14 остаются открытыми Draft и не слиты.
 
 `main` и `dev` пока содержат исходный scaffold commit; не считать реализацию интегрированной в `dev` только потому, что существует stacked-цепочка. Следующую зависимую работу вести от актуальной родительской feature-ветки. Не выполнять merge автоматически.
 
@@ -149,5 +149,5 @@ In-memory repositories допускаются только как временн
 - Storage expenses reduce cash flow; inventory write-downs reduce operating profit and book value but are non-cash and must not reduce net cash flow.
 - Report totals reconcile with product-level totals, operating profit and cash-flow formulas; repeated report insertion for one saveId/period is rejected.
 - The same quarter cannot resolve twice. Calendar advancement requires REPORT plus a saved report and applies due director appointments before new planning starts.
-- Until competitive policies exist, multi-company worlds must fail explicitly rather than silently ignore AI firms.
-- Current limitations (single player company, abstract company capacity, approximate overhead, in-memory repositories) must remain visible in docs and report warnings.
+- Every active non-player company must receive a deterministic policy plan from the same pre-surprise GameState as the player plan; execute it through the shared validator/executor with explicit companyId scope. Bankrupt companies must not create new offers or receive a new settlement.
+- Current limitations (one player-controlled company plus AI competitors, abstract capacity per company, approximate overhead, in-memory repositories, basic price/output-only AI) must remain visible in docs and report warnings.

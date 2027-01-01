@@ -7,7 +7,7 @@
 ## Текущее состояние
 
 - Android-приложение на Kotlin и Jetpack Compose.
-- Архитектура: feature-first Clean Architecture, MVVM, Navigation Compose и Koin.
+- Архитектура: feature-first Clean Architecture, MVVM, Navigation Compose и Koin; базовая интеграция прошла CI run #17.
 - Реализован адаптивный UI-shell: штаб-квартира, рынок, продукты, операции и финансы.
 - Добавлены доменные модели компании, бренда и автомобильного продукта, а также типизированный план квартальных решений. Unit tests и debug build прошли CI run #8; квартальная симуляция и сохранения ещё не реализованы.
 - Основная интеграционная ветка разработки: `dev`.

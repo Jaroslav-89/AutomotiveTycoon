@@ -28,6 +28,13 @@ enum class GameSection(
         navigationCode = "PR",
         description = "Бренды, модельный ряд, разработка и жизненный цикл автомобилей."
     ),
+    MANAGEMENT(
+        route = "management",
+        title = "План управления",
+        navigationLabel = "План",
+        navigationCode = "PL",
+        description = "Годовая стратегия, рекомендации директора и квартальные решения."
+    ),
     OPERATIONS(
         route = "operations",
         title = "Операции",

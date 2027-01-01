@@ -2,16 +2,13 @@ package com.jaroapps.automotivetycoon.feature.products.domain.usecase
 
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
-import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.GameStateValidator
 import com.jaroapps.automotivetycoon.core.domain.model.ProductId
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentStatus
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProjectId
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleModel
-import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.DirectorManagementProposalGenerator
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementDecisionReview
-import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanningSession
 import com.jaroapps.automotivetycoon.feature.quarter.domain.repository.ManagementPlanningRepository
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
 

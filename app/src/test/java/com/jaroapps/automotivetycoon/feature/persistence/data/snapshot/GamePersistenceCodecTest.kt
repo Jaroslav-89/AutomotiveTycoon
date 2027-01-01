@@ -78,7 +78,7 @@ class GamePersistenceCodecTest {
         )
         val encoded = codec.encodeGameState(legacyState)
         val legacyPayload = encoded.replace(
-            ",\"factoryFacilities\":[],\"productionLines\":[],\"manufacturingContracts\":[]",
+            ",\"factoryFacilities\":[],\"productionLines\":[],\"manufacturingContracts\":[],\"vehicleDevelopmentProjects\":[]",
             ""
         )
         assertNotEquals(encoded, legacyPayload)

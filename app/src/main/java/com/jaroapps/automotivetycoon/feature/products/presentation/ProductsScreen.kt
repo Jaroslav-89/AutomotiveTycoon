@@ -364,7 +364,6 @@ private fun InfoCard(title: String, message: String) {
     }
 }
 
-@Composable
 private fun Money.formatForProductsScreen(): String {
     val formatter = NumberFormat.getCurrencyInstance()
     formatter.currency = Currency.getInstance(currency.name)

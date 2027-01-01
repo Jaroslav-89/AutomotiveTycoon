@@ -18,6 +18,7 @@ class GameSectionTest {
         assertTrue(GameSection.entries.contains(GameSection.HEADQUARTERS))
         assertTrue(GameSection.entries.contains(GameSection.MARKET))
         assertTrue(GameSection.entries.contains(GameSection.PRODUCTS))
+        assertTrue(GameSection.entries.contains(GameSection.MANAGEMENT))
         assertTrue(GameSection.entries.contains(GameSection.OPERATIONS))
         assertTrue(GameSection.entries.contains(GameSection.FINANCE))
     }

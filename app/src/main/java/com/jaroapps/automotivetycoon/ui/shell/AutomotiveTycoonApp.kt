@@ -36,7 +36,9 @@ import com.jaroapps.automotivetycoon.navigation.GameSection
 fun AutomotiveTycoonApp() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val selectedSection = GameSection.fromRoute(backStackEntry?.destination?.route)
+    val currentRoute = backStackEntry?.destination?.route
+    val selectedSection = GameSection.fromRoute(currentRoute)
+    val isNewGameScreen = currentRoute == GameSection.NEW_GAME_ROUTE
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavigationRail = maxWidth >= 600.dp
@@ -46,7 +48,7 @@ fun AutomotiveTycoonApp() {
             containerColor = MaterialTheme.colorScheme.background,
             topBar = { GameTopBar() },
             bottomBar = {
-                if (!useNavigationRail) {
+                if (!useNavigationRail && !isNewGameScreen) {
                     GameBottomNavigation(
                         selectedSection = selectedSection,
                         onSectionSelected = { navController.navigateToSection(it) }
@@ -59,7 +61,7 @@ fun AutomotiveTycoonApp() {
                     .fillMaxSize()
                     .padding(contentPadding)
             ) {
-                if (useNavigationRail) {
+                if (useNavigationRail && !isNewGameScreen) {
                     GameNavigationRail(
                         selectedSection = selectedSection,
                         onSectionSelected = { navController.navigateToSection(it) }

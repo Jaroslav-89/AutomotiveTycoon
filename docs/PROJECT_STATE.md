@@ -18,6 +18,8 @@
 - Ветка доменной основы: `feature/game-state-domain-foundation` (stacked поверх UI-оболочки).
 - Ветка продукта и квартальных заказов: `feature/product-quarter-order-contract` (stacked поверх доменной основы).
 - Ветка архитектурного перехода: `feature/clean-architecture-foundation` (stacked поверх PR #5).
+- Ветка доменного контракта руководства: `feature/director-management-contract` (stacked поверх PR #6).
+- Ветка создания новой игры: `feature/new-game-flow` (stacked поверх PR #7).
 - Разработка ведётся через feature branches и Draft PR.
 
 ## 3. Текущее состояние приложения
@@ -32,6 +34,9 @@
 - Реализованы разделы «Штаб-квартира», «Рынок», «Продукты», «Операции» и «Финансы».
 - Навигация реализована через Navigation Compose. Нижняя панель используется при ширине окна меньше 600 dp, боковая Navigation Rail — при ширине от 600 dp.
 - Штаб-квартира отделена в feature/headquarters/presentation и использует HeadquartersViewModel + StateFlow.
+- Реализован экран новой игры с настройкой названия компании/бренда, стратегического профиля, сегмента, стартового капитала и директора/ручного режима.
+- NewGameFactory создаёт валидный начальный GameState: компанию, бренд, одну модель и состояние пяти рыночных сегментов; данные проходят через CreateNewGameUseCase и GameRepository.
+- InMemoryGameRepository публикует текущее состояние в StateFlow; сохранение после завершения процесса приложения пока отсутствует.
 - Главная панель содержит честное пустое состояние без выдуманных финансовых показателей; игровые данные и сохранения ещё не подключены.
 - Есть шаблонные unit и instrumented tests.
 - Добавлен GitHub Actions workflow `.github/workflows/android-ci.yml`: unit tests и debug build.
@@ -100,9 +105,10 @@
 - [ ] Реализовать генерацию годовых и квартальных предложений, их редактирование в UI и передачу только утверждённых решений в игровой цикл.
 - [ ] Определить QuarterResolution и структуру квартального отчёта.
 - [ ] Реализовать каркас перехода на один квартал с детерминированным random state.
-- [ ] Добавить Room-схему и локальное сохранение/загрузку GameState с миграциями.
+- [ ] Добавить Room-схему и локальное сохранение/загрузку GameState с миграциями; текущий in-memory adapter теряет состояние после завершения процесса.
 - [ ] Добавить Preferences DataStore для настроек приложения.
-- [ ] Создать экран новой игры, штаб-квартиру, состояние планирования и пустую страницу квартального отчёта.
+- [x] Создать экран новой игры, начальную фабрику мира, репозиторий в памяти и подключить начальные сведения к штаб-квартире (CI run #20 — SUCCESS на commit `338f267b54c48fa4f82e0cc4bb77a63eb16595d1`; CI run #21 — SUCCESS на commit `184e8de5fcf4570f1965a817457c928c54e1cb78`).
+- [ ] Создать полноценное состояние планирования и страницу квартального отчёта.
 
 ### Этап 2 — первый игровой цикл
 - [ ] Подключить сегментированный спрос и конкурентов.
@@ -141,6 +147,9 @@
 - `VehicleModel` описывает активную/снятую с производства модель, сегмент, цену, базовую себестоимость, качество, складские остатки и возраст поколения.
 - `QuarterOrders` хранит частичные решения игрока по цене и выпуску каждой модели, маркетинговым бюджетам брендов и уровню исследования рынка.
 - `Director` хранит архетип и семь нормализованных характеристик; семь стартовых профилей перенесены из reference-прототипа. `Company.directorId == null` означает ручное управление.
+- `NewGameFactory` детерминированно строит начальный мир по `NewGameConfig`: одну компанию, один бренд, одну модель, рынок из пяти сегментов и необязательного директора. При повторном создании с одинаковым seed получается одинаковый GameState.
+- Стартовый капитал по умолчанию — 250 млн USD; игрок может изменить его в UI. Текущая стартовая дата — 2027 Q1.
+- `GameRepository` имеет временную реализацию InMemoryGameRepository; закрытие процесса пока сбрасывает игру.
 - `ManagementProposal<TDecision>` отделяет рекомендации от приказов: только принятый без изменений или отредактированный вариант возвращает payload для дальнейшей валидации/исполнения; ожидающее и отклонённое предложение ничего не исполняет. Отсутствующая позиция означает сохранение текущего плана.
 - `QuarterOrdersValidator` блокирует управление чужими продуктами/брендами, снятыми с производства моделями, отрицательными значениями, неверной валютой и изменением решений вне фазы PLANNING.
 - `MarketResearchLevel` сохраняет уровни и параметры точности/стоимости из прототипа; исследование повышает точность прогноза, но не меняет фактический рынок.
@@ -176,4 +185,5 @@
 - PR #5: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/5 — продукты и квартальные заказы, Draft, base `feature/game-state-domain-foundation`. CI run #8 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53168193036; code commit `e5f2eb1841a9a5a94e46a53b1da651e5d6fec092`.
 - PR #6: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/6 — архитектурная основа, Draft, base `feature/product-quarter-order-contract`. CI run #17 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53171676302; CI run #18 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53172266887; последний проверенный code commit `43f834e644dc4010a99da25967ba7fe7a1473397`. Последующий commit `ce45564f431a8babb36a0ddc3fe3b991223335df` обновляет документацию.
 - PR #7: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/7 — доменные модели директоров и управленческих предложений, Draft, stacked base `feature/clean-architecture-foundation`. CI run #19 — SUCCESS: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53174503395, commit `3ae76ad7c9a5b0b14d098c7d434ac9d3dce6d565`.
-- Все PR #1–#7 остаются открытыми Draft; слияние не выполнялось.
+- PR #8: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/8 — сценарий новой игры, Draft, stacked base `feature/director-management-contract`; код включает экран формы, NewGameFactory, use case, in-memory repository и отображение GameState в штаб-квартире. CI run #20 — SUCCESS на commit `338f267b54c48fa4f82e0cc4bb77a63eb16595d1`; CI run #21 — SUCCESS на commit `184e8de5fcf4570f1965a817457c928c54e1cb78`: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53180098229.
+- Все PR #1–#8 остаются открытыми Draft; слияние не выполнялось.

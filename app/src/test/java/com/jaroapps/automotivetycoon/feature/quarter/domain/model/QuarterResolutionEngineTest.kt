@@ -101,6 +101,22 @@ class QuarterResolutionEngineTest {
     }
 
     @Test
+    fun priceSensitivityChangesAffordabilityForTheSameRelativePrice() {
+        val highlySensitive = affordabilityMultiplier(
+            priceSensitivity = 0.9,
+            averageOfferPriceMajorUnits = 30_000.0,
+            averageBuyerBudgetMajorUnits = 20_000.0
+        )
+        val lessSensitive = affordabilityMultiplier(
+            priceSensitivity = 0.2,
+            averageOfferPriceMajorUnits = 30_000.0,
+            averageBuyerBudgetMajorUnits = 20_000.0
+        )
+
+        assertTrue(lessSensitive > highlySensitive)
+    }
+
+    @Test
     fun rejectsPlansOutsidePlanningPhaseAndWorldsWithUnmanagedCompetitors() {
         val state = world()
         val plan = approvedPlan(state)

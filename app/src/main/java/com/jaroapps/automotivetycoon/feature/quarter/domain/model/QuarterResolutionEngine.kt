@@ -95,7 +95,7 @@ object QuarterResolutionEngine {
             val averageOfferPrice = capacityWeightedAveragePrice(offers, state)
             val buyerBudgetMajor = marketSegment.averageBuyerBudget.toMajorUnits()
             val affordability = affordabilityMultiplier(
-                segment = segment,
+                priceSensitivity = marketSegment.priceSensitivity,
                 averageOfferPriceMajorUnits = averageOfferPrice,
                 averageBuyerBudgetMajorUnits = buyerBudgetMajor
             )

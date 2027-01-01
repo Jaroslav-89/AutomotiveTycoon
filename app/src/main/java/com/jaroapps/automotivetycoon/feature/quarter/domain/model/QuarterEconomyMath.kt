@@ -43,31 +43,33 @@ internal fun moneyFromMajorUnits(
 /** Reference market tuning kept separate from stable MarketSegment identity. */
 internal data class MarketSegmentEconomyParameters(
     val referencePriceMajorUnits: Long,
-    val priceElasticity: Double,
     val fixedOverheadMultiplier: Double,
     val designObsolescenceRate: Double
 )
 
 internal fun MarketSegment.economyParameters(): MarketSegmentEconomyParameters = when (this) {
-    MarketSegment.ECONOMY -> MarketSegmentEconomyParameters(20_000L, 1.75, 0.90, 0.006)
-    MarketSegment.FAMILY -> MarketSegmentEconomyParameters(31_000L, 1.45, 1.00, 0.007)
-    MarketSegment.SUV -> MarketSegmentEconomyParameters(38_000L, 1.20, 1.10, 0.009)
-    MarketSegment.SPORT -> MarketSegmentEconomyParameters(56_000L, 1.00, 1.30, 0.014)
-    MarketSegment.PREMIUM -> MarketSegmentEconomyParameters(72_000L, 0.70, 1.55, 0.015)
+    MarketSegment.ECONOMY -> MarketSegmentEconomyParameters(20_000L, 0.90, 0.006)
+    MarketSegment.FAMILY -> MarketSegmentEconomyParameters(31_000L, 1.00, 0.007)
+    MarketSegment.SUV -> MarketSegmentEconomyParameters(38_000L, 1.10, 0.009)
+    MarketSegment.SPORT -> MarketSegmentEconomyParameters(56_000L, 1.30, 0.014)
+    MarketSegment.PREMIUM -> MarketSegmentEconomyParameters(72_000L, 1.55, 0.015)
 }
 
 internal fun affordabilityMultiplier(
-    segment: MarketSegment,
+    priceSensitivity: Double,
     averageOfferPriceMajorUnits: Double,
     averageBuyerBudgetMajorUnits: Double
 ): Double {
+    require(priceSensitivity.isFinite() && priceSensitivity in 0.0..1.0) {
+        "Price sensitivity must be normalized between zero and one."
+    }
     if (!averageOfferPriceMajorUnits.isFinite() || averageOfferPriceMajorUnits <= 0.0 ||
         !averageBuyerBudgetMajorUnits.isFinite() || averageBuyerBudgetMajorUnits <= 0.0
     ) return 1.0
 
-    val elasticity = segment.economyParameters().priceElasticity
     val exponent = (
-        4.0 * elasticity * (averageOfferPriceMajorUnits / averageBuyerBudgetMajorUnits - 1.0)
+        4.0 * priceSensitivity *
+            (averageOfferPriceMajorUnits / averageBuyerBudgetMajorUnits - 1.0)
     ).coerceIn(-30.0, 30.0)
     return (1.0 / (1.0 + kotlin.math.exp(exponent))).coerceIn(0.08, 1.0)
 }

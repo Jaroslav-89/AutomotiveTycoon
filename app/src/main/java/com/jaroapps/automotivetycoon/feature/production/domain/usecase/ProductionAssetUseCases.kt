@@ -9,6 +9,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.GameStateValidator
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductionLine
+import com.jaroapps.automotivetycoon.core.domain.model.toQuarterOrdinal
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
 
 /**

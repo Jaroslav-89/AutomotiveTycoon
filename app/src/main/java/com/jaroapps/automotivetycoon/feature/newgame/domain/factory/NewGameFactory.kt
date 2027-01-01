@@ -7,6 +7,11 @@ import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
 import com.jaroapps.automotivetycoon.core.domain.model.Director
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorId
+import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacility
+import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacilityId
+import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacilityStatus
+import com.jaroapps.automotivetycoon.core.domain.model.ProductionLine
+import com.jaroapps.automotivetycoon.core.domain.model.ProductionLineId
 import com.jaroapps.automotivetycoon.core.domain.model.EconomicCyclePhase
 import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase

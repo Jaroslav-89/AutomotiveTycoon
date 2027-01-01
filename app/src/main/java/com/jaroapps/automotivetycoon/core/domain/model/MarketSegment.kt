@@ -1,4 +1,4 @@
-package com.jaroapps.automotivetycoon.domain.model
+package com.jaroapps.automotivetycoon.core.domain.model
 
 /**
  * Buyer segments used by the initial automotive market model.

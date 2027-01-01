@@ -10,7 +10,7 @@
 
 Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже, если формулировки расходятся.
 
-- **Текущая feature-ветка:** `feature/market-analytics`; актуальный branch HEAD после документационных коммитов `52e850bf1bb4e4100b6b778d1c9fd26cff58fa0e`. Последний проверенный application code commit — `cd1284502ba185a2aaa12f27fb8485022a6e6c0e` (CI #156 SUCCESS); после него были только docs-only изменения.
+- **Текущая feature-ветка:** `feature/market-analytics`; последний проверенный application code commit — `cd1284502ba185a2aaa12f27fb8485022a6e6c0e` (CI #156 SUCCESS). Все последующие изменения в этой ветке — только документация/метаданные PR; перед новой задачей всегда перепроверять текущий branch HEAD через GitHub.
 - **Стек:** `feature/market-analytics` (Draft PR #19) → `feature/dynamic-loans` (Draft PR #18) → `feature/product-development` (Draft PR #17) → `feature/production-assets` (Draft PR #16) → `feature/room-persistence` (Draft PR #15) → `feature/ai-competitor-market` (PR #14) → `docs/playable-game-roadmap` (PR #13).
 - **Текущий PR:** [Draft PR #19](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/19), base `feature/dynamic-loans`; merge не выполнялся.
 - **Parent PR #18:** OPEN/Draft, base `feature/product-development`; PR #17, #16 и #15 также остаются OPEN/Draft. Никакой PR в цепочке не слит.

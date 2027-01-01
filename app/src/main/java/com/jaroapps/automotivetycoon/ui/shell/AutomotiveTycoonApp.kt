@@ -1,22 +1,11 @@
 package com.jaroapps.automotivetycoon.ui.shell
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -30,61 +19,26 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private enum class GameSection(
-    val title: String,
-    val navigationLabel: String,
-    val navigationCode: String,
-    val description: String
-) {
-    HEADQUARTERS(
-        title = "Штаб-квартира",
-        navigationLabel = "Обзор",
-        navigationCode = "HQ",
-        description = "Главная панель управления автомобильной компанией."
-    ),
-    MARKET(
-        title = "Рынок",
-        navigationLabel = "Рынок",
-        navigationCode = "MR",
-        description = "Спрос, покупатели, конкуренты и экономические циклы."
-    ),
-    PRODUCTS(
-        title = "Продукты",
-        navigationLabel = "Продукты",
-        navigationCode = "PR",
-        description = "Бренды, модельный ряд, разработка и жизненный цикл автомобилей."
-    ),
-    OPERATIONS(
-        title = "Операции",
-        navigationLabel = "Операции",
-        navigationCode = "OP",
-        description = "Производственные мощности, поставщики, запасы и выпуск."
-    ),
-    FINANCE(
-        title = "Финансы",
-        navigationLabel = "Финансы",
-        navigationCode = "FN",
-        description = "Денежные потоки, прибыльность, обязательства и капитал."
-    )
-}
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.jaroapps.automotivetycoon.navigation.AppNavHost
+import com.jaroapps.automotivetycoon.navigation.GameSection
 
 @Composable
 fun AutomotiveTycoonApp() {
-    var selectedSection by rememberSaveable { mutableStateOf(GameSection.HEADQUARTERS) }
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val selectedSection = GameSection.fromRoute(backStackEntry?.destination?.route)
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        // A navigation rail uses the available horizontal space on landscape phones
-        // and tablets. Compact portrait layouts keep navigation at the bottom.
         val useNavigationRail = maxWidth >= 600.dp
 
         Scaffold(
@@ -95,7 +49,7 @@ fun AutomotiveTycoonApp() {
                 if (!useNavigationRail) {
                     GameBottomNavigation(
                         selectedSection = selectedSection,
-                        onSectionSelected = { selectedSection = it }
+                        onSectionSelected = { navController.navigateToSection(it) }
                     )
                 }
             }
@@ -108,16 +62,26 @@ fun AutomotiveTycoonApp() {
                 if (useNavigationRail) {
                     GameNavigationRail(
                         selectedSection = selectedSection,
-                        onSectionSelected = { selectedSection = it }
+                        onSectionSelected = { navController.navigateToSection(it) }
                     )
                 }
 
-                GameSectionContent(
-                    section = selectedSection,
+                AppNavHost(
+                    navController = navController,
                     modifier = Modifier.weight(1f)
                 )
             }
         }
+    }
+}
+
+private fun NavHostController.navigateToSection(section: GameSection) {
+    navigate(section.route) {
+        popUpTo(graph.findStartDestination().id) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
     }
 }
 
@@ -225,249 +189,6 @@ private fun GameNavigationRail(
                 },
                 label = { Text(section.navigationLabel) },
                 alwaysShowLabel = true
-            )
-        }
-    }
-}
-
-@Composable
-private fun GameSectionContent(
-    section: GameSection,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 1_180.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = section.title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = section.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            when (section) {
-                GameSection.HEADQUARTERS -> HeadquartersDashboard()
-                else -> EmptyGameSection(section = section)
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeadquartersDashboard() {
-    WelcomeCard()
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        MetricCard(
-            title = "ДЕНЕЖНЫЕ СРЕДСТВА",
-            value = "—",
-            note = "Нет активной игры",
-            modifier = Modifier.weight(1f)
-        )
-        MetricCard(
-            title = "ВЫРУЧКА",
-            value = "—",
-            note = "Нет активной игры",
-            modifier = Modifier.weight(1f)
-        )
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        MetricCard(
-            title = "ОПЕРАЦИОННАЯ ПРИБЫЛЬ",
-            value = "—",
-            note = "Нет активной игры",
-            modifier = Modifier.weight(1f)
-        )
-        MetricCard(
-            title = "ДОЛГ",
-            value = "—",
-            note = "Нет активной игры",
-            modifier = Modifier.weight(1f)
-        )
-    }
-
-    DashboardInfoCard(
-        title = "ПЛАН НА КВАРТАЛ",
-        message = "После создания игрового мира здесь появятся решения по ценам, производству, маркетингу, исследованиям и инвестициям."
-    )
-
-    DashboardInfoCard(
-        title = "РЫНОК И КОНКУРЕНТЫ",
-        message = "Здесь будут отображаться состояние экономики, покупательский спрос, действия конкурентов и доступные рыночные исследования."
-    )
-}
-
-@Composable
-private fun WelcomeCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "СТРАТЕГИЯ. ПРОИЗВОДСТВО. РОСТ.",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                letterSpacing = 1.sp
-            )
-            Text(
-                text = "Постройте автомобильную компанию",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Text(
-                text = "Принимайте решения о продуктах, технологиях, заводах и финансах. Результат каждого решения проявится в следующих кварталах.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Surface(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                shape = RoundedCornerShape(50)
-            ) {
-                Text(
-                    text = "НОВАЯ ИГРА ЕЩЁ НЕ СОЗДАНА",
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MetricCard(
-    title: String,
-    value: String,
-    note: String,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.heightIn(min = 118.dp),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = note,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun DashboardInfoCard(
-    title: String,
-    message: String
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun EmptyGameSection(section: GameSection) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = "РАЗДЕЛ ГОТОВИТСЯ",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp
-            )
-            Text(
-                text = section.title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "Когда появится активная игра, здесь будут доступны данные и решения раздела «${section.title.lowercase()}». Экономические показатели будут поступать из игрового движка, а не рассчитываться в интерфейсе.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

@@ -17,18 +17,21 @@
 - Ветка адаптивной UI-оболочки: `feature/adaptive-game-shell` (stacked поверх CI-ветки).
 - Ветка доменной основы: `feature/game-state-domain-foundation` (stacked поверх UI-оболочки).
 - Ветка продукта и квартальных заказов: `feature/product-quarter-order-contract` (stacked поверх доменной основы).
+- Ветка архитектурного перехода: `feature/clean-architecture-foundation` (stacked поверх PR #5).
 - Разработка ведётся через feature branches и Draft PR.
 
 ## 3. Текущее состояние приложения
 
 - Android application на Kotlin и Jetpack Compose.
+- Архитектура: feature-first Clean Architecture в одном Gradle-модуле, MVVM, Navigation Compose, Koin и Coroutines/Flow.
 - Package/applicationId: `com.jaroapps.automotivetycoon`.
 - В репозитории есть Gradle Kotlin DSL, Version Catalog и Gradle Wrapper.
 - Используются Gradle 9.6.0 и Gradle daemon JDK 25 (зафиксировано в `gradle/gradle-daemon-jvm.properties`).
 - Android compile SDK и target SDK заданы как API 37; min SDK — 26.
 - Демонстрационный Greeting удалён; реализована адаптивная игровая оболочка на Compose.
 - Реализованы разделы «Штаб-квартира», «Рынок», «Продукты», «Операции» и «Финансы».
-- Навигация использует нижнюю панель при ширине окна меньше 600 dp и боковую Navigation Rail при ширине от 600 dp.
+- Навигация реализована через Navigation Compose. Нижняя панель используется при ширине окна меньше 600 dp, боковая Navigation Rail — при ширине от 600 dp.
+- Штаб-квартира отделена в feature/headquarters/presentation и использует HeadquartersViewModel + StateFlow.
 - Главная панель содержит честное пустое состояние без выдуманных финансовых показателей; игровые данные и сохранения ещё не подключены.
 - Есть шаблонные unit и instrumented tests.
 - Добавлен GitHub Actions workflow `.github/workflows/android-ci.yml`: unit tests и debug build.
@@ -36,6 +39,7 @@
 - Реализована доменная основа: деньги с точной целочисленной арифметикой, календарь, сегменты, компании, бренды, макроэкономика и GameState с проверкой связей.
 - Добавлена модель VehicleModel и связь продукта с брендом и компанией.
 - Добавлены QuarterOrders, уровни исследования рынка, цены/планы выпуска по продуктам и бюджеты маркетинга по брендам; валидация проверяет владение, статус продукта, фазу хода, валюту и допустимость значений.
+- Общие доменные модели находятся в core/domain/model; квартальные заказы и их валидация — в feature/quarter/domain/model.
 - Unit tests модели продукта и квартальных заказов, а также debug build прошли CI run #8.
 - Квартальный расчёт, QuarterResolution, производственные мощности и сохранения пока не реализованы.
 - Приложение должно поддерживать портретную и альбомную ориентации. Не включать принудительную ориентацию.
@@ -67,6 +71,10 @@
 8. Системы добавляются постепенно; будущая функциональность не должна приводить к фиктивным или неиспользуемым сущностям.
 9. Стратегии с высокой потенциальной прибылью могут иметь высокий риск банкротства. Не балансировать их путём искусственного снижения доходности без результатов новых экспериментов.
 10. CI использует JDK 25 в соответствии с Gradle daemon JVM и Android SDK API 37 в соответствии с compileSdk проекта.
+11. Архитектурный ориентир — DailyBrain: feature-first Clean Architecture в одном Gradle-модуле, MVVM/StateFlow, Navigation Compose и Koin.
+12. Shared domain размещается в core/domain; feature-specific domain/usecase/data/presentation — внутри feature-пакетов.
+13. Room предназначен для сохранений и истории кварталов, Preferences DataStore — для пользовательских настроек; зависимости появятся с реальными задачами persistence/settings.
+14. Экономическое ядро не зависит от Android, Compose, Navigation, Koin, Room и Firebase.
 
 ## 6. Следующие задачи
 
@@ -79,12 +87,16 @@
 - [x] Получен успешный CI run #2: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53165111023
 
 ### Этап 1 — игровой фундамент
+- [x] Согласован переход на feature-first Clean Architecture по образцу DailyBrain.
+- [x] Общие игровые модели перенесены в core/domain/model, квартальные заказы — в feature/quarter/domain/model.
+- [x] Подключены Navigation Compose, Koin, Lifecycle ViewModel и Coroutines/Flow; навигация и HQ экран переведены на новый подход. CI run #17 — success на commit `f9bc1929057ed297f3c8754caf914cf9d3c91d41`; CI run #18 — success на последнем проверенном code commit `43f834e644dc4010a99da25967ba7fe7a1473397`: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53172266887.
 - [x] Удалить демонстрационный Greeting и создать базовую Compose-навигацию (CI run #3 — success).
 - [x] Создать первую версию доменных типов GameState, GameCalendar, Company, Market и Brand; unit tests и debug build прошли CI run #6.
 - [x] Определить VehicleModel, QuarterOrders и командную валидацию; unit tests и debug build прошли CI run #8.
 - [ ] Определить QuarterResolution и структуру квартального отчёта.
 - [ ] Реализовать каркас перехода на один квартал с детерминированным random state.
-- [ ] Добавить первичное сохранение/загрузку с версией схемы.
+- [ ] Добавить Room-схему и локальное сохранение/загрузку GameState с миграциями.
+- [ ] Добавить Preferences DataStore для настроек приложения.
 - [ ] Создать экран новой игры, штаб-квартиру, состояние планирования и пустую страницу квартального отчёта.
 
 ### Этап 2 — первый игровой цикл
@@ -154,4 +166,5 @@
 - PR #3: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/3 — адаптивная UI-оболочка, Draft, base `feature/android-ci`. CI run #3 — success на кодовом commit `c2cd7a517de4a32e50ecdd1917e4063eb217a432`.
 - PR #4: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/4 — доменная основа, Draft, base `feature/adaptive-game-shell`. CI run #6 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53167035371, commit `303a3a1af4b448c572036e98271aa8f5da9a7d7f`.
 - PR #5: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/5 — продукты и квартальные заказы, Draft, base `feature/game-state-domain-foundation`. CI run #8 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53168193036; code commit `e5f2eb1841a9a5a94e46a53b1da651e5d6fec092`.
-- Все PR #1–#5 остаются открытыми Draft; слияние не выполнялось.
+- PR #6: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/6 — архитектурная основа, Draft, base `feature/product-quarter-order-contract`. CI run #17 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53171676302; CI run #18 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53172266887; последний проверенный code commit `43f834e644dc4010a99da25967ba7fe7a1473397`. Последующий commit `01c4dc33eec4432eea31d6bd8216951efdc702c8` содержит только обновление README и PROJECT_STATE.
+- Все PR #1–#6 остаются открытыми Draft; слияние не выполнялось.

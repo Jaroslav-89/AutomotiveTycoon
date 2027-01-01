@@ -243,3 +243,103 @@ Compose UI подписывается на состояние через ViewMod
 Указанный выпуск — целевой управленческий план, не гарантированный объём фактического производства. После добавления заводов, контрактного выпуска и цепочки поставок движок будет рассчитывать фактический объём с учётом мощности, доступности компонентов и ликвидности.
 
 `MarketResearchLevel` повторяет коэффициенты forecast accuracy и базовые номинальные расходы reference-прототипа. Исследование сужает неопределённость прогноза, но не изменяет фактические рыночные параметры и не раскрывает будущие события. Расход переводится в `Money` с валютой игрового мира.
+
+
+## 18. Feature-first Clean Architecture по образцу DailyBrain
+
+В качестве референса принят [DailyBrain, ветка feature/rock-paper-scissors](https://github.com/Jaroslav-89/DailyBrain/tree/feature/rock-paper-scissors), snapshot commit `7f5b84264bb94de8f8c1bec5bf5f2ab126cce546`. Переносится архитектурный подход и совместимый стек, а не реализация механики сетевой игры.
+
+### 18.1. Структура пакетов
+
+```text
+app/
+  app/
+    AutomotiveTycoonApplication.kt
+    di/
+  navigation/
+  core/
+    domain/model/
+    ui/components/
+    database/              # Room при реализации сохранений
+    datastore/             # DataStore для настроек
+  feature/
+    headquarters/
+      domain/
+      data/
+      presentation/
+    market/
+      domain/
+      data/
+      presentation/
+    products/
+      domain/
+      data/
+      presentation/
+    operations/
+      domain/
+      data/
+      presentation/
+    finance/
+      domain/
+      data/
+      presentation/
+    quarter/
+      domain/model/
+      domain/usecase/
+      data/
+      presentation/
+  ui/
+    shell/
+    theme/
+```
+
+Не каждый feature обязан сразу иметь все три слоя. Пока у раздела нет бизнес-логики или собственного источника данных, достаточно presentation; пустые domain/data пакеты не создаются формально.
+
+### 18.2. Направление зависимостей
+
+`Compose Screen → ViewModel → UseCase → Domain Repository interface ← Data Repository implementation → Room/other data source`
+
+- Presentation отображает состояние и передаёт намерения игрока.
+- ViewModel координирует состояние UI и вызывает use cases.
+- UseCase представляет отдельное бизнес-действие или сценарий.
+- Domain содержит модели, правила, валидацию и интерфейсы репозиториев.
+- Data содержит реализации репозиториев, DAO, сериализацию и маппинг.
+- Koin собирает граф зависимостей на уровне приложения.
+
+Не создавать искусственный use case для каждого геттера или простого преобразования. Смысл use case — отдельная пользовательская операция или бизнес-сценарий.
+
+### 18.3. Presentation contracts
+
+Каждый сложный экран предоставляет неизменяемый `UiState` и ViewModel со `StateFlow<UiState>`. Compose использует lifecycle-aware collection. ViewModel не содержит авторитетное игровое состояние и не рассчитывает экономику; эти операции выполняются domain/application слоем.
+
+Навигационный back stack принадлежит Navigation Compose, а не локальному enum-state в корневом Composable.
+
+### 18.4. Технологический стек
+
+- Kotlin и Jetpack Compose Material 3.
+- Navigation Compose.
+- Lifecycle ViewModel и lifecycle-aware Flow collection.
+- Kotlin Coroutines / Flow / StateFlow.
+- Koin Android + Koin Compose.
+- Room + KSP для сохранений/истории — добавляются вместе с persistence.
+- Preferences DataStore для пользовательских настроек — добавляется при реализации settings.
+- JUnit, kotlinx-coroutines-test и AndroidX UI tests.
+
+Firebase не включается в первую single-player версию: игровой цикл должен полностью работать без сети.
+
+### 18.5. Изоляция домена
+
+`core/domain` и `feature/*/domain` не импортируют Android framework, Compose, Navigation, Koin, Room или Firebase. Денежная арифметика, валидация и детерминированная экономика остаются в чистом Kotlin.
+
+Пока используется один Gradle-модуль `:app`. Отдельный Kotlin/JVM-модуль для simulation engine рассматривается после стабилизации квартального API, а не заранее.
+
+### 18.6. Первый этап миграции
+
+- Общие игровые модели перемещены в `core/domain/model`.
+- `QuarterOrders`, `MarketResearchLevel` и валидация вынесены в `feature/quarter/domain/model`.
+- Добавлены Koin Application bootstrap и DI module.
+- Навигация использует Navigation Compose и пять feature destinations.
+- Штаб-квартира использует ViewModel + StateFlow и lifecycle-aware collection.
+- Сохранена адаптивная нижняя/боковая навигация. Главная панель использует вертикальную прокрутку, чтобы не обрезать содержимое на коротких экранах.
+
+Room и DataStore остаются следующим инфраструктурным шагом вместе с реальным local save и настройками.

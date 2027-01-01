@@ -2,8 +2,6 @@ package com.jaroapps.automotivetycoon.feature.quarter.domain.usecase
 
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.ManagementProposal
-import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
-import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.AnnualManagementPlan
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.DirectorManagementProposalGenerator
@@ -12,7 +10,6 @@ import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlan
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanExecutor
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanSource
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanningSession
-import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementSpending
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterOrders
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterOrdersValidator
 import com.jaroapps.automotivetycoon.feature.quarter.domain.repository.ManagementPlanningRepository
@@ -193,10 +190,16 @@ class ReviewManagementProposalUseCase(
         }
     }
 
-    private suspend fun requireSession(): ManagementPlanningSession =
-        requireNotNull(planningRepository.currentSession.value) {
+    private suspend fun requireSession(): ManagementPlanningSession {
+        val session = requireNotNull(planningRepository.currentSession.value) {
             "The management planning session has not been initialized."
         }
+        val game = requireGame()
+        require(session.gameSaveId == game.saveId && session.period == game.calendar) {
+            "The management planning session does not match the active game period. Reopen the planning screen."
+        }
+        return session
+    }
 
     private suspend fun requireGame(): GameState =
         requireNotNull(gameRepository.currentGame.value) {

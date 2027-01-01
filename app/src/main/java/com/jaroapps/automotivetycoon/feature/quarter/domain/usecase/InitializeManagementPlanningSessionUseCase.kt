@@ -19,7 +19,9 @@ class InitializeManagementPlanningSessionUseCase(
     suspend operator fun invoke(): ManagementPlanningSession? {
         val game = gameRepository.currentGame.value ?: return null
         val previous = planningRepository.currentSession.value
-        if (previous?.gameSaveId == game.saveId && previous.period == game.calendar) return previous
+        if (previous != null && previous.gameSaveId == game.saveId && previous.period == game.calendar) {
+            return previous
+        }
 
         val isSameSave = previous?.gameSaveId == game.saveId
         val isSameYear = isSameSave && previous?.period?.year == game.calendar.year

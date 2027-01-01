@@ -35,7 +35,7 @@ data class ProductQuarterResult(
         require(inventoryWriteDown.currency == listPrice.currency && !inventoryWriteDown.isNegative())
         require(
             closingInventoryBookValue == openingInventoryBookValue +
-                (listPrice.copy(minorUnits = 0L)) + productionCashCost - costOfGoodsSold - inventoryWriteDown
+                Money.zero(listPrice.currency) + productionCashCost - costOfGoodsSold - inventoryWriteDown
         )
     }
 }

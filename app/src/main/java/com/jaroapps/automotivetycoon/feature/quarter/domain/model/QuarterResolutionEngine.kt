@@ -227,9 +227,11 @@ object QuarterResolutionEngine {
         }
 
         val operatingProfit = revenue - costOfGoodsSold - fixedCosts - marketingSpend -
-            researchSpend - interestExpense - storageCosts
-        val netCashFlow = revenue - productionCashSpend - fixedCosts - marketingSpend -
             researchSpend - interestExpense - storageCosts - obsolescenceCosts
+        // Inventory write-downs reduce accounting profit and inventory book value,
+        // but do not represent a cash payment.
+        val netCashFlow = revenue - productionCashSpend - fixedCosts - marketingSpend -
+            researchSpend - interestExpense - storageCosts
         val projectedCash = company.cash + netCashFlow
         val isInsolvent = projectedCash.isNegative()
         val closingCash = if (isInsolvent) Money.zero(currency) else projectedCash

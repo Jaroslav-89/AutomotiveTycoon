@@ -52,11 +52,11 @@ The existing engine does not expose a serializable world state or a public one-q
 |---|---|---|
 | `MarketSegment` | `MarketSegment` identity plus separate segment tuning definitions | Identity added; tuning table not yet ported |
 | `StrategyProfile` | Starting business/positioning configuration and company strategy | Initial profile identifiers added; full configuration not yet ported |
-| `CompanyState` | `Company` plus separate product, production, inventory, management and finance aggregates | Partial: Company exists; other aggregates not yet implemented |
+| `CompanyState` | `Company` plus separate product, production, inventory, management and finance aggregates | Partial: Company and VehicleModel exist; production, management and finance aggregates are not yet implemented |
 | `BrandState` | `Brand` | Initial brand model added |
 | `DirectorTraits` / `DirectorArchetype` | Director aggregate assigned to a company | Not yet implemented |
 | Market cycles and active events | Persisted macro state, cycle phases, active events and deterministic random state | Partial macro state added; phases/events not yet modelled in full |
-| `MarketResearchLevel` | Player research policy and estimated information quality | Not yet implemented |
+| `MarketResearchLevel` | Player research policy and estimated information quality | Initial levels, forecast accuracy and nominal cost baseline added to QuarterOrders |
 | `CompanyQuarterResult` / `QuarterSnapshot` | Player-facing `QuarterReport`, competitor summaries and event journal | Not yet implemented |
 | Final simulation result | Save state plus persistent history of quarter reports | Not yet implemented |
 
@@ -155,3 +155,14 @@ The existing prototype is not a complete tycoon game. The following systems need
 - motorsport teams, facilities, staff, sponsorship and delayed brand/technology effects.
 
 These systems must be designed as part of the game domain, then integrated with the preserved market and brand logic. They should not be simulated through arbitrary cash bonuses or disconnected counters.
+
+
+## 10. First product and player-order contract
+
+The game now has an initial `VehicleModel` aggregate and product identifiers. This is intentionally a thin commercial model: it does not yet include engineering projects, factories, suppliers, warranty, reliability or production-line constraints.
+
+`QuarterOrders` is a partial player plan. Product-level price and desired output are attached to a `ProductId`; marketing budgets are attached to a `BrandId`; market research is selected through the same four forecast-accuracy tiers used by the prototype. Validation ensures that the player cannot submit orders for another company's products or brands.
+
+Production targets are requests, not realized output. The future engine must apply actual capacity and supply constraints before calculating sales. Likewise, a list price is a planned offer, not guaranteed realized revenue: buyer affordability, demand, availability and competitors determine sales.
+
+The research tier copies the prototype's current forecast accuracy and nominal quarterly cost baseline. This should remain a configuration source during engine porting, not a hard-coded UI calculation.

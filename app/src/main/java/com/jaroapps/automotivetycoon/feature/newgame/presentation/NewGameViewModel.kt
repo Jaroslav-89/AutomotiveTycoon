@@ -7,6 +7,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
 import com.jaroapps.automotivetycoon.feature.newgame.domain.usecase.CreateNewGameUseCase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,12 +40,12 @@ class NewGameViewModel(
     private val eventsChannel = Channel<NewGameEvent>(Channel.BUFFERED)
     val events = eventsChannel.receiveAsFlow()
 
-    fun onCompanyNameChanged(value: String) = update { copy(companyName = value) }
-    fun onBrandNameChanged(value: String) = update { copy(brandName = value) }
-    fun onInitialCapitalChanged(value: String) = update { copy(initialCapitalMillions = value) }
-    fun onStrategicProfileChanged(value: StrategicProfile) = update { copy(strategicProfile = value) }
-    fun onTargetSegmentChanged(value: MarketSegment) = update { copy(targetSegment = value) }
-    fun onDirectorChanged(value: DirectorArchetype?) = update { copy(directorArchetype = value) }
+    fun onCompanyNameChanged(value: String) = update { copy(companyName = value, errorMessage = null) }
+    fun onBrandNameChanged(value: String) = update { copy(brandName = value, errorMessage = null) }
+    fun onInitialCapitalChanged(value: String) = update { copy(initialCapitalMillions = value, errorMessage = null) }
+    fun onStrategicProfileChanged(value: StrategicProfile) = update { copy(strategicProfile = value, errorMessage = null) }
+    fun onTargetSegmentChanged(value: MarketSegment) = update { copy(targetSegment = value, errorMessage = null) }
+    fun onDirectorChanged(value: DirectorArchetype?) = update { copy(directorArchetype = value, errorMessage = null) }
 
     fun createGame() {
         val current = _uiState.value
@@ -79,6 +80,8 @@ class NewGameViewModel(
                 )
                 update { copy(isCreating = false) }
                 eventsChannel.send(NewGameEvent.Created)
+            } catch (exception: CancellationException) {
+                throw exception
             } catch (exception: ArithmeticException) {
                 update {
                     copy(

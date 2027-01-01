@@ -8,6 +8,7 @@ import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepos
 import java.text.NumberFormat
 import java.util.Currency
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 

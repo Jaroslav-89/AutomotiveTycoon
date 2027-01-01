@@ -12,7 +12,7 @@
 
 - **Последняя кодовая ветка:** `feature/quarter-resolution-engine`, SHA `54538fdd2c3c554b2d84bc4b1a44bdfb0b07b487`.
 - **Последняя CI-проверка кода:** run #53193812421 — SUCCESS для code commit `745b0a3791677ea6f2fc0bf762eb0b05d7bc72ca`; прошли `testDebugUnitTest` и `assembleDebug`. После него в ветке были только документационные изменения.
-- **Документационная задача:** ветка `docs/playable-game-roadmap` создаётся поверх указанной feature-ветки; её Draft PR — [#13](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/13).
+- **Документационная задача:** ветка `docs/playable-game-roadmap`, SHA `f72f450c3b2f53690a00b523d6e11b1914d481b1`; Draft PR [#13](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/13), base `feature/quarter-resolution-engine`, mergeable на последней проверке.
 - **PR #1–#13:** все OPEN, Draft, unmerged; никакой merge не выполнялся. PR #1–#12 образуют feature-цепочку; PR #13 — документационный stacked PR поверх PR #12.
 - **`main` и `dev`:** обе ветки сейчас указывают на исходный scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`. Поэтому реализация из PR #1–#12 пока не интегрирована в `dev`/ `main`.
 - **Что уже работает:** создание базовой игры, директорские годовые/квартальные предложения и review flow, ручной режим, однокомпанейский квартальный расчёт, отчёт и переход между кварталами.
@@ -207,7 +207,7 @@
 | [#13](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/13) | `docs/playable-game-roadmap` | `feature/quarter-resolution-engine` | Сводная дорожная карта до playable MVP и актуализация handoff-документов |
 
 - PR #12 head SHA: `54538fdd2c3c554b2d84bc4b1a44bdfb0b07b487`.
-- PR #13 head SHA: `e2bce02d7f21ed91b1e5c84ee349565bdcc985c0` на момент первого открытия; после документационного уточнения проверить актуальный head в GitHub.
+- PR #13 head SHA: `f72f450c3b2f53690a00b523d6e11b1914d481b1`; PR открыт Draft, base `feature/quarter-resolution-engine`, `mergeable=true` на последней проверке.
 - CI run #53193812421 — SUCCESS для code commit `745b0a3791677ea6f2fc0bf762eb0b05d7bc72ca`: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53193812421.
 - В предыдущем CI run #53193308916 были ошибки устаревших тестов; они исправлены до успешного run #53193812421.
 - Ветка `dev` и `main` на момент проверки указывали на `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка PR ещё не интегрирована.

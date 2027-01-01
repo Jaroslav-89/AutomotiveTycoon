@@ -3,6 +3,7 @@ package com.jaroapps.automotivetycoon.app.di
 import androidx.room.Room
 import com.jaroapps.automotivetycoon.feature.finance.domain.usecase.AcceptLoanOfferUseCase
 import com.jaroapps.automotivetycoon.feature.finance.domain.usecase.RepayLoanEarlyUseCase
+import com.jaroapps.automotivetycoon.feature.finance.presentation.LoansViewModel
 import com.jaroapps.automotivetycoon.feature.headquarters.presentation.HeadquartersViewModel
 import com.jaroapps.automotivetycoon.feature.operations.presentation.ProductionAssetsViewModel
 import com.jaroapps.automotivetycoon.feature.products.presentation.ProductsViewModel
@@ -64,4 +65,5 @@ val appModule = module {
     viewModel { ManagementPlanningViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { ProductionAssetsViewModel(get(), get(), get(), get()) }
     viewModel { ProductsViewModel(get(), get(), get(), get()) }
+    viewModel { LoansViewModel(get(), get(), get()) }
 }

@@ -113,6 +113,4 @@ data class ManagementPlanningSession(
         )
     }
 
-    companion object {
-    }
 }

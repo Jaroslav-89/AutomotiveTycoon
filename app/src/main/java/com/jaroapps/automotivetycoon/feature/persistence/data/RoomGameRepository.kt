@@ -85,9 +85,11 @@ class RoomGameRepository(
                 val existing = dao.getById(state.saveId)
                 val existingState = existing?.let { codec.decodeGameState(it.gameStatePayload) }
                 val sameWorld = existingState?.worldSeed == state.worldSeed
-                val preservePlanningSession = sameWorld &&
-                    existingState?.calendar == state.calendar &&
-                    existingState.phase == state.phase
+                val preservePlanningSession = existingState?.let { savedState ->
+                    savedState.worldSeed == state.worldSeed &&
+                        savedState.calendar == state.calendar &&
+                        savedState.phase == state.phase
+                } == true
                 val player = requireNotNull(state.companies[state.playerCompanyId])
                 val now = nowEpochMillis()
                 dao.upsert(

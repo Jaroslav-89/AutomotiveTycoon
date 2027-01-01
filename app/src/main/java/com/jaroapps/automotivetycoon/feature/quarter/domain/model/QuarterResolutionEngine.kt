@@ -14,6 +14,9 @@ import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductId
 import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleModel
+import com.jaroapps.automotivetycoon.core.domain.model.ProductionCapacityBreakdown
+import com.jaroapps.automotivetycoon.core.domain.model.ProductionSourceKind
+import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToLong
@@ -81,6 +84,9 @@ object QuarterResolutionEngine {
         val random = QuarterRandom(state.randomState)
         val nextMarket = advanceMarket(state.market, random)
         val currency = state.baseCurrency
+        val capacityProfiles = state.companies.keys.associateWith { companyId ->
+            state.productionCapacityFor(companyId, state.calendar)
+        }
 
         // Apply every company's already-committed prices and age active models.
         val agedProducts = state.products.mapValues { (_, product) ->
@@ -108,7 +114,7 @@ object QuarterResolutionEngine {
         MarketSegment.entries.forEach { segment ->
             val marketSegment = nextMarket.segments.getValue(segment)
             val offers = activeOffers.filter { it.targetSegment == segment }
-            val averageOfferPrice = capacityWeightedAveragePrice(offers, agedState)
+            val averageOfferPrice = capacityWeightedAveragePrice(offers, agedState, capacityProfiles)
             val affordability = affordabilityMultiplier(
                 priceSensitivity = marketSegment.priceSensitivity,
                 averageOfferPriceMajorUnits = averageOfferPrice,
@@ -151,7 +157,8 @@ object QuarterResolutionEngine {
                 executable = executable,
                 macroInputCostIndex = nextMarket.macroEconomy.inputCostIndex,
                 annualInterestRateBasisPoints = nextMarket.macroEconomy.annualInterestRateBasisPoints,
-                currency = currency
+                currency = currency,
+                capacityProfile = capacityProfiles.getValue(company.id)
             )
             settlements[company.id] = settlement
             updatedCompanies[company.id] = settlement.updatedCompany
@@ -176,7 +183,10 @@ object QuarterResolutionEngine {
             companies = updatedCompanies,
             products = productsAfterSales,
             brands = updatedBrands,
-            market = nextMarket
+            market = nextMarket,
+            factoryFacilities = state.factoryFacilities.mapValues { (_, facility) ->
+                facility.afterQuarterResolution()
+            }
         )
         GameStateValidator.requireValid(nextState)
 
@@ -231,8 +241,12 @@ object QuarterResolutionEngine {
                         revenue = Money.zero(currency),
                         operatingProfit = Money.zero(currency),
                         netCashFlow = Money.zero(currency),
-                        productionCapacityUnits = company.productionCapacityUnitsPerQuarter,
+                        productionCapacityUnits = capacityProfiles.getValue(company.id).totalCapacityUnits,
                         requestedProductionUnits = 0L,
+                        ownedProductionCapacityUnits = capacityProfiles.getValue(company.id).ownedCapacityUnits,
+                        contractedProductionCapacityUnits = capacityProfiles.getValue(company.id).contractedCapacityUnits,
+                        unitsProducedInOwnedFacilities = 0L,
+                        unitsProducedByContractors = 0L,
                         unitsProduced = 0L,
                         unitsSold = 0L,
                         endingInventoryUnits = company.productIds.mapNotNull(productsAfterSales::get)
@@ -251,8 +265,12 @@ object QuarterResolutionEngine {
                         revenue = settlement.revenue,
                         operatingProfit = settlement.operatingProfit,
                         netCashFlow = settlement.netCashFlow,
-                        productionCapacityUnits = company.productionCapacityUnitsPerQuarter,
+                        productionCapacityUnits = settlement.productionCapacityUnits,
                         requestedProductionUnits = settlement.requestedProductionUnits,
+                        ownedProductionCapacityUnits = settlement.ownedProductionCapacityUnits,
+                        contractedProductionCapacityUnits = settlement.contractedProductionCapacityUnits,
+                        unitsProducedInOwnedFacilities = settlement.unitsProducedInOwnedFacilities,
+                        unitsProducedByContractors = settlement.unitsProducedByContractors,
                         unitsProduced = settlement.unitsProduced,
                         unitsSold = unitsSold,
                         endingInventoryUnits = settlement.endingInventoryUnits,
@@ -268,7 +286,14 @@ object QuarterResolutionEngine {
         val player = playerSettlement.updatedCompany
         val playerShare = share(playerSettlement.unitsSold, totalIndustryUnitsSold)
         val warnings = buildList {
-            add("Производственная мощность пока задана общей квотой компании; отдельные заводы и линии ещё не моделируются.")
+            if (state.factoryFacilities.isEmpty()) {
+                add("Этот мир использует устаревшую общую квоту производства; физические заводы и линии отсутствуют.")
+            } else {
+                add("Производство учитывает собственные заводы и линии; контрактные мощности доступны как более дорогой внешний источник.")
+            }
+            if (playerSettlement.unitsProducedByContractors > 0L) {
+                add("Часть выпуска выполнена внешним контрактным производителем по повышенной переменной себестоимости.")
+            }
             add("AI-конкуренты используют упрощённую детерминированную политику цены и выпуска; маркетинг и исследования конкурентов пока не моделируются.")
             add("Постоянные расходы учитывают базовый отраслевой overhead; зарплаты, дилерская сеть, гарантия и налоги ещё не моделируются.")
             if (activeCompetitorIds.isEmpty()) {
@@ -298,7 +323,7 @@ object QuarterResolutionEngine {
             obsolescenceCosts = playerSettlement.obsolescenceCosts,
             operatingProfit = playerSettlement.operatingProfit,
             netCashFlow = playerSettlement.netCashFlow,
-            productionCapacityUnits = playerCompany.productionCapacityUnitsPerQuarter,
+            productionCapacityUnits = playerSettlement.productionCapacityUnits,
             requestedProductionUnits = playerSettlement.requestedProductionUnits,
             unitsProduced = playerSettlement.unitsProduced,
             unitsSold = playerSettlement.unitsSold,
@@ -309,7 +334,11 @@ object QuarterResolutionEngine {
             warnings = warnings,
             totalIndustryUnitsSold = totalIndustryUnitsSold,
             playerMarketShare = playerShare,
-            competitors = competitorReports
+            competitors = competitorReports,
+            ownedProductionCapacityUnits = playerSettlement.ownedProductionCapacityUnits,
+            contractedProductionCapacityUnits = playerSettlement.contractedProductionCapacityUnits,
+            unitsProducedInOwnedFacilities = playerSettlement.unitsProducedInOwnedFacilities,
+            unitsProducedByContractors = playerSettlement.unitsProducedByContractors
         )
         return QuarterResolution(nextState, report, playerPrepared.validation)
     }
@@ -331,6 +360,11 @@ object QuarterResolutionEngine {
         val obsolescenceCosts: Money,
         val operatingProfit: Money,
         val netCashFlow: Money,
+        val productionCapacityUnits: Long,
+        val ownedProductionCapacityUnits: Long,
+        val contractedProductionCapacityUnits: Long,
+        val unitsProducedInOwnedFacilities: Long,
+        val unitsProducedByContractors: Long,
         val requestedProductionUnits: Long,
         val unitsProduced: Long,
         val unitsSold: Long,
@@ -345,7 +379,8 @@ object QuarterResolutionEngine {
         executable: ExecutableManagementOrders,
         macroInputCostIndex: Double,
         annualInterestRateBasisPoints: Int,
-        currency: com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
+        currency: com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode,
+        capacityProfile: ProductionCapacityBreakdown
     ): CompanyQuarterSettlement {
         val companyProducts = company.productIds
             .mapNotNull(products::get)
@@ -360,14 +395,27 @@ object QuarterResolutionEngine {
         val interestExpense = company.debt.scaleByBasisPoints(
             (annualInterestRateBasisPoints / 4.0).roundToLong()
         )
-        val fixedCosts = estimateFixedOperatingCosts(company, companyProducts, currency)
+        val fixedCosts = estimateFixedOperatingCosts(
+            company = company,
+            products = companyProducts,
+            productionFixedCosts = capacityProfile.fixedOperatingCosts,
+            currency = currency
+        )
         val mandatoryBeforeProduction = marketingSpend + researchSpend + interestExpense + fixedCosts
         val productionCashAvailable = (company.cash - mandatoryBeforeProduction)
             .minorUnits.coerceAtLeast(0L)
 
-        var remainingCapacity = company.productionCapacityUnitsPerQuarter
+        data class RemainingSource(
+            val source: com.jaroapps.automotivetycoon.core.domain.model.ProductionCapacitySource,
+            var remainingUnits: Long
+        )
+        val remainingSources = capacityProfile.sources.map {
+            RemainingSource(it, it.capacityUnitsPerQuarter)
+        }
         var remainingProductionCash = productionCashAvailable
         var productionCashSpend = Money.zero(currency)
+        var unitsProducedInOwnedFacilities = 0L
+        var unitsProducedByContractors = 0L
         val producedByProduct = mutableMapOf<ProductId, Long>()
         val productionCostByProduct = mutableMapOf<ProductId, Money>()
         val requestedByProduct = mutableMapOf<ProductId, Long>()
@@ -375,17 +423,42 @@ object QuarterResolutionEngine {
         companyProducts.forEach { product ->
             val requested = orders.productOrders[product.id]?.targetProductionUnits ?: 0L
             requestedByProduct[product.id] = requested
-            val unitCost = product.unitProductionCost.scaleByFactor(macroInputCostIndex)
-            val affordableUnits = if (unitCost.isZero()) requested else {
-                remainingProductionCash / unitCost.minorUnits
+            val baselineUnitCost = product.unitProductionCost.scaleByFactor(macroInputCostIndex)
+            var remainingRequest = requested
+            var productProduced = 0L
+            var productCashCost = Money.zero(currency)
+
+            remainingSources.forEach sourceLoop@ { source ->
+                if (remainingRequest <= 0L ||
+                    (remainingProductionCash <= 0L && baselineUnitCost.minorUnits > 0L) ||
+                    source.remainingUnits <= 0L
+                ) return@sourceLoop
+
+                val unitCost = baselineUnitCost.scaleByBasisPoints(
+                    source.source.unitCostMultiplierBasisPoints
+                )
+                val affordableUnits = if (unitCost.isZero()) remainingRequest
+                    else remainingProductionCash / unitCost.minorUnits
+                val produced = minOf(remainingRequest, source.remainingUnits, affordableUnits)
+                if (produced <= 0L) return@sourceLoop
+
+                val cashCost = unitCost * produced
+                source.remainingUnits -= produced
+                remainingRequest -= produced
+                productProduced = Math.addExact(productProduced, produced)
+                productCashCost += cashCost
+                productionCashSpend += cashCost
+                remainingProductionCash -= cashCost.minorUnits
+                when (source.source.kind) {
+                    ProductionSourceKind.CONTRACT_MANUFACTURING ->
+                        unitsProducedByContractors = Math.addExact(unitsProducedByContractors, produced)
+                    ProductionSourceKind.OWNED_FACTORY, ProductionSourceKind.LEGACY_CAPACITY ->
+                        unitsProducedInOwnedFacilities = Math.addExact(unitsProducedInOwnedFacilities, produced)
+                }
             }
-            val produced = minOf(requested, remainingCapacity, affordableUnits)
-            val cashCost = unitCost * produced
-            producedByProduct[product.id] = produced
-            productionCostByProduct[product.id] = cashCost
-            productionCashSpend += cashCost
-            remainingCapacity -= produced
-            remainingProductionCash -= cashCost.minorUnits
+
+            producedByProduct[product.id] = productProduced
+            productionCostByProduct[product.id] = productCashCost
         }
 
         val productResults = mutableListOf<ProductQuarterResult>()
@@ -479,6 +552,11 @@ object QuarterResolutionEngine {
             obsolescenceCosts = obsolescenceCosts,
             operatingProfit = operatingProfit,
             netCashFlow = netCashFlow,
+            productionCapacityUnits = capacityProfile.totalCapacityUnits,
+            ownedProductionCapacityUnits = capacityProfile.ownedCapacityUnits,
+            contractedProductionCapacityUnits = capacityProfile.contractedCapacityUnits,
+            unitsProducedInOwnedFacilities = unitsProducedInOwnedFacilities,
+            unitsProducedByContractors = unitsProducedByContractors,
             requestedProductionUnits = requestedByProduct.values.fold(0L, Math::addExact),
             unitsProduced = producedByProduct.values.fold(0L, Math::addExact),
             unitsSold = productResults.sumOf { it.unitsSold },
@@ -492,7 +570,8 @@ object QuarterResolutionEngine {
 
     private fun capacityWeightedAveragePrice(
         products: List<VehicleModel>,
-        state: GameState
+        state: GameState,
+        capacityProfiles: Map<CompanyId, ProductionCapacityBreakdown>
     ): Double {
         if (products.isEmpty()) return 0.0
         val countsByOwner = products.groupingBy { product ->
@@ -501,9 +580,9 @@ object QuarterResolutionEngine {
         var weightedPrice = 0.0
         var totalCapacity = 0.0
         products.forEach { product ->
-            val owner = state.brands[product.brandId]?.companyId?.let(state.companies::get)
-            val divisor = (countsByOwner[state.brands[product.brandId]?.companyId] ?: 1).coerceAtLeast(1)
-            val weight = ((owner?.productionCapacityUnitsPerQuarter ?: 0L).toDouble() / divisor)
+            val ownerId = state.brands[product.brandId]?.companyId
+            val divisor = (countsByOwner[ownerId] ?: 1).coerceAtLeast(1)
+            val weight = ((ownerId?.let(capacityProfiles::get)?.totalCapacityUnits ?: 0L).toDouble() / divisor)
                 .coerceAtLeast(1.0)
             weightedPrice += product.listPrice.toMajorUnits() * weight
             totalCapacity += weight
@@ -529,14 +608,14 @@ object QuarterResolutionEngine {
     private fun estimateFixedOperatingCosts(
         company: Company,
         products: List<VehicleModel>,
+        productionFixedCosts: Money,
         currency: com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
     ): Money {
         val overheadMultiplier = if (products.isEmpty()) 1.0 else {
             products.map { it.targetSegment.economyParameters().fixedOverheadMultiplier }.average()
         }
-        val capacityOverhead = Math.multiplyExact(company.productionCapacityUnitsPerQuarter, 165L)
-        val baseMajorUnits = Math.addExact(5_800_000L, capacityOverhead)
-        return Money.fromMajorUnits(baseMajorUnits, currency).scaleByFactor(overheadMultiplier)
+        val baseCosts = Money.fromMajorUnits(5_800_000L, currency) + productionFixedCosts
+        return baseCosts.scaleByFactor(overheadMultiplier)
     }
 
     private fun updateBrands(

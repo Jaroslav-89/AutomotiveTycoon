@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -21,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
+import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameSaveSummary
 import kotlinx.coroutines.flow.collect
 import org.koin.androidx.compose.koinViewModel
 
@@ -47,13 +50,33 @@ fun NewGameScreen(
 ) {
     val viewModel: NewGameViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var savePendingDelete by remember { mutableStateOf<GameSaveSummary?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                NewGameEvent.Created -> onGameCreated()
+                NewGameEvent.Created, NewGameEvent.Loaded -> onGameCreated()
             }
         }
+    }
+
+    savePendingDelete?.let { save ->
+        AlertDialog(
+            onDismissRequest = { savePendingDelete = null },
+            title = { Text("Удалить сохранение?") },
+            text = { Text("Сохранение «${save.companyName}» и вся его история кварталов будут удалены без возможности восстановления.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteSavedGame(save.saveId)
+                        savePendingDelete = null
+                    }
+                ) { Text("Удалить") }
+            },
+            dismissButton = {
+                TextButton(onClick = { savePendingDelete = null }) { Text("Отмена") }
+            }
+        )
     }
 
     Box(
@@ -75,10 +98,63 @@ fun NewGameScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Создайте автомобильную компанию и выберите, как будете ею управлять.",
+                    text = "Продолжите сохранённую компанию или создайте новую.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+
+            if (uiState.savedGames.isNotEmpty()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text("Сохранённые игры", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        uiState.savedGames.forEach { save ->
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(save.companyName, fontWeight = FontWeight.SemiBold)
+                                    if (save.isActive) {
+                                        Text(
+                                            "Активная",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                                Text(
+                                    "Год ${save.year} · Q${save.quarter}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(
+                                        onClick = { viewModel.loadSavedGame(save.saveId) },
+                                        enabled = uiState.loadingSaveId == null && uiState.deletingSaveId == null,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(if (uiState.loadingSaveId == save.saveId) "Загрузка…" else "Продолжить")
+                                    }
+                                    OutlinedButton(
+                                        onClick = { savePendingDelete = save },
+                                        enabled = uiState.loadingSaveId == null && uiState.deletingSaveId == null,
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("Удалить") }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             Card(

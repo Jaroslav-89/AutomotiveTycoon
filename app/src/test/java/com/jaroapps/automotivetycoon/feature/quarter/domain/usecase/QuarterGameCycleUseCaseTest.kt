@@ -118,7 +118,20 @@ class QuarterGameCycleUseCaseTest {
             reports = reports,
             initialize = initialize,
             review = ReviewManagementProposalUseCase(games, planning),
-            advance = AdvanceQuarterUseCase(games, planning, reports),
+            advance = AdvanceQuarterUseCase(
+                games, planning, reports,
+                object : com.jaroapps.automotivetycoon.feature.quarter.domain.repository.QuarterResolutionPersistenceRepository {
+                    override suspend fun commitResolvedQuarter(
+                        nextState: com.jaroapps.automotivetycoon.core.domain.model.GameState,
+                        updatedSession: com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanningSession,
+                        report: com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterReport
+                    ) {
+                        games.save(nextState)
+                        planning.save(updatedSession)
+                        reports.append(report)
+                    }
+                }
+            ),
             continueToNextQuarter = ContinueToNextQuarterUseCase(games, reports, initialize)
         )
     }

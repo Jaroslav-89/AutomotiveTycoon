@@ -402,7 +402,7 @@ The initial factory creates deterministic IDs for the full seven-director roster
 - Quarterly marketing and research budgets use remaining annual envelopes divided by the number of quarters still in the year. Research level is capped by director market insight, the annual maximum, remaining annual research budget and cash above the minimum reserve. Marketing is distributed deterministically across sorted brand IDs.
 - Proposal IDs are stable for company/director/year/quarter. Results always start as PENDING; there is no hidden approval or execution path.
 
-The first pass intentionally leaves `QuarterOrders.productOrders` empty. Price and production proposals must be connected to the future demand and factory-capacity calculations rather than guessing quantities without those systems. The generator is not yet wired to a ViewModel/repository, no review UI or proposal persistence exists, and the game still has no QuarterResolution.
+The generator includes current model prices and conservative production targets within 75% of the abstract company-wide quarterly quota. Player edits are validated before approval. The proposal and review UI are wired to the planning repository; the planning repository remains in-memory.
 
 
 ## Management planning review flow
@@ -416,4 +416,30 @@ The player-facing planning workflow is feature-owned by `feature/quarter`:
 - `ReviewManagementProposalUseCase` owns accept/edit/decline/manual-save operations. Before storing quarterly decisions it uses `QuarterOrdersValidator` and `ManagementPlanExecutor`; invalid orders are not saved as approved decisions.
 - `ManagementPlanningViewModel` observes both game and planning repositories. The Compose screen is connected to the navigation section `management` and to a shortcut from Headquarters.
 
-The UI currently edits annual budget envelopes/strategic focus and quarterly marketing budgets by brand/research level. `productOrders` remain unchanged/empty until the demand forecast and factory-capacity model can provide grounded price and production recommendations. The executor still prepares commands only: quarter resolution, money posting, reports and calendar advancement are separate future work.
+The UI edits annual budget envelopes/strategic focus and quarterly model prices/production targets, marketing budgets by brand and research level. `ManagementPlanExecutor` validates and prepares commands; `QuarterResolutionEngine` consumes only the approved result and returns a new immutable GameState plus report.
+
+
+## Quarter resolution and report
+
+The first runtime implementation is feature/quarter/domain/model/QuarterResolutionEngine.kt. It is a pure Kotlin transformation:
+
+GameState + ApprovedManagementPlan + yearToDateSpending -> QuarterResolution(nextState, report, validation).
+
+The resolver explicitly supports only a world with one company. It rejects multi-company worlds until AI policies, competitor production and competitive sales allocation exist. It requires PLANNING phase and passes the approved plan through ManagementPlanExecutor; pending/declined proposals cannot be resolved.
+
+The transition order is:
+1. Validate the approved plan and current phase.
+2. Advance the random stream from GameState.randomState; evolve macro conditions, input costs, segment preferences and buyer pool after planning.
+3. Apply submitted model prices and increment model age.
+4. Calculate segment demand using buyer budget and each live segment's priceSensitivity; distribute demand among active offers using price, quality, brand and age.
+5. Constrain requested production by the abstract company-wide quota and cash remaining after fixed overhead, marketing, research and interest.
+6. Sell at most the lesser of demand and available inventory + production; carry unsold vehicles forward.
+7. Update inventory book value using weighted-average cost, record cash-paid production separately from COGS, calculate operating costs/profit/cash flow, update brand metrics and produce the report.
+
+All monetary values remain Money in integer minor units. Floating-point market factors are quantized at documented money-rounding boundaries; proportional COGS allocation uses integer/BigInteger arithmetic. The resolver returns a new state with phase REPORT and an advanced randomState; it does not mutate the input state.
+
+QuarterReport contains opening/closing cash, revenue, operating profit, net cash flow, production cash spend, COGS, base fixed costs, marketing, research, interest, storage/obsolescence, capacity/requested/actual production, sales, ending inventory, product breakdown, segment breakdown and explicit model limitations. A report history port and in-memory adapter prevent duplicate records for one saveId/period.
+
+AdvanceQuarterUseCase requires both approved annual and quarterly decisions, resolves the period once, posts the new GameState and increments year-to-date actual management spend. ContinueToNextQuarterUseCase requires a report, advances the calendar, changes phase to PLANNING, applies director appointments effective at the new quarter boundary, validates GameState and initializes the next planning session.
+
+Current adapters are in-memory and the multi-repository write is not a Room transaction. The first resolver uses a single abstract production pool and an approximate fixed-overhead formula. It does not yet include factories/lines, suppliers/components, payroll, dealer network, warranty, taxes, financing covenants, active events, seasonal curves or AI competitors. Bankrupt companies cannot advance into another planning quarter.

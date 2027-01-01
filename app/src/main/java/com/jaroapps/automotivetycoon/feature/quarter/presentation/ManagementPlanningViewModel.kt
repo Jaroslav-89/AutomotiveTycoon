@@ -127,13 +127,14 @@ class ManagementPlanningViewModel(
         val activeSession = session?.takeIf {
             it.gameSaveId == game.saveId && it.period == game.calendar
         }
-        val approvedPlan = activeSession?.approvedPlanOrNull()
-        val validation = approvedPlan?.let {
-            ManagementPlanExecutor.prepareExecution(
-                state = game,
-                approvedPlan = it,
-                yearToDateSpending = activeSession.yearToDateSpending
-            ).validation
+        val validation = activeSession?.let { currentSession ->
+            currentSession.approvedPlanOrNull()?.let { approvedPlan ->
+                ManagementPlanExecutor.prepareExecution(
+                    state = game,
+                    approvedPlan = approvedPlan,
+                    yearToDateSpending = currentSession.yearToDateSpending
+                ).validation
+            }
         }
 
         return ManagementPlanningUiState(

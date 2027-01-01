@@ -18,7 +18,8 @@ data class GameState(
     val directorAppointments: List<DirectorAppointment> = emptyList(),
     val factoryFacilities: Map<FactoryFacilityId, FactoryFacility> = emptyMap(),
     val productionLines: Map<ProductionLineId, ProductionLine> = emptyMap(),
-    val contractManufacturingAgreements: Map<ManufacturingContractId, ContractManufacturingAgreement> = emptyMap()
+    val contractManufacturingAgreements: Map<ManufacturingContractId, ContractManufacturingAgreement> = emptyMap(),
+    val vehicleDevelopmentProjects: Map<VehicleDevelopmentProjectId, VehicleDevelopmentProject> = emptyMap()
 ) {
     init {
         require(schemaVersion > 0) { "Save schema version must be positive." }
@@ -432,6 +433,70 @@ object GameStateValidator {
                         message = "Manufacturing contract fee must use the game world's base currency."
                     )
                 )
+            }
+        }
+
+        state.vehicleDevelopmentProjects.forEach { (key, project) ->
+            if (key != project.id) {
+                add(
+                    GameStateValidationIssue(
+                        code = "vehicle_development_project_key_mismatch",
+                        path = "vehicleDevelopmentProjects[$key]",
+                        message = "Development project map key does not match the project's own ID."
+                    )
+                )
+            }
+            val company = state.companies[project.companyId]
+            if (company == null) {
+                add(
+                    GameStateValidationIssue(
+                        code = "vehicle_development_company_missing",
+                        path = "vehicleDevelopmentProjects[$key].companyId",
+                        message = "Development project references a company that does not exist."
+                    )
+                )
+            }
+            val brand = state.brands[project.brandId]
+            if (brand == null || company == null ||
+                brand.companyId != company.id ||
+                project.brandId !in company.brandIds
+            ) {
+                add(
+                    GameStateValidationIssue(
+                        code = "vehicle_development_brand_not_owned",
+                        path = "vehicleDevelopmentProjects[$key].brandId",
+                        message = "Development project must reference a brand owned by its company."
+                    )
+                )
+            }
+            if (listOf(
+                project.listPrice,
+                project.unitProductionCost,
+                project.totalBudget,
+                project.amountPaid
+            ).any { it.currency != state.baseCurrency }) {
+                add(
+                    GameStateValidationIssue(
+                        code = "vehicle_development_currency_mismatch",
+                        path = "vehicleDevelopmentProjects[$key]",
+                        message = "Development project money values must use the game world's base currency."
+                    )
+                )
+            }
+            project.launchedProductId?.let { productId ->
+                val product = state.products[productId]
+                if (product == null || company == null ||
+                    product.brandId != project.brandId ||
+                    productId !in company.productIds
+                ) {
+                    add(
+                        GameStateValidationIssue(
+                            code = "vehicle_development_launched_product_missing",
+                            path = "vehicleDevelopmentProjects[$key].launchedProductId",
+                            message = "Launched development project must reference a product owned by its company."
+                        )
+                    )
+                }
             }
         }
 

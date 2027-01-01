@@ -142,6 +142,26 @@ class VehicleDevelopmentUseCasesTest {
     }
 
     @Test
+    fun startingProjectRejectsInsufficientCompanyCashEvenWhenAnnualRnDBudgetIsAvailable() = runBlocking {
+        val original = world()
+        val player = original.companies.getValue(original.playerCompanyId)
+        val poorState = original.copy(
+            companies = original.companies + (
+                player.id to player.copy(cash = Money.fromMajorUnits(1L, original.baseCurrency))
+            )
+        )
+        val games = InMemoryGameRepository()
+        val planning = InMemoryManagementPlanningRepository()
+        games.save(poorState)
+        planning.save(session(poorState, rAndDBudgetMajorUnits = 20_000_000L))
+
+        assertTrue(runCatching {
+            StartVehicleDevelopmentProjectUseCase(games, planning).invoke(newProject(poorState))
+        }.isFailure)
+        assertTrue(games.currentGame.value!!.vehicleDevelopmentProjects.isEmpty())
+    }
+
+    @Test
     fun completedProjectLaunchAddsActiveProductToCompanyPortfolio() = runBlocking {
         val state = world()
         val company = state.companies.getValue(state.playerCompanyId)

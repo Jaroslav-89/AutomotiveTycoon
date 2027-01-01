@@ -51,6 +51,28 @@ class VehicleDevelopmentResolutionTest {
     }
 
     @Test
+    fun projectPausesWhenCompanyCashCannotCoverNextInstallment() {
+        val original = withProject(world())
+        val player = original.companies.getValue(original.playerCompanyId)
+        val poorState = original.copy(
+            companies = original.companies + (
+                player.id to player.copy(cash = Money.fromMajorUnits(1_000L, original.baseCurrency))
+            )
+        )
+        val project = poorState.vehicleDevelopmentProjects.values.single()
+        val result = QuarterResolutionEngine.resolve(
+            poorState,
+            plan(poorState, rAndDBudget = project.totalBudget)
+        )
+
+        val paused = result.nextState.vehicleDevelopmentProjects.getValue(project.id)
+        assertEquals(VehicleDevelopmentStatus.PAUSED, paused.status)
+        assertEquals(0, paused.quartersCompleted)
+        assertEquals(Money.zero(poorState.baseCurrency), paused.amountPaid)
+        assertEquals(Money.zero(poorState.baseCurrency), result.report.researchAndDevelopmentSpend)
+    }
+
+    @Test
     fun projectCompletesAfterAllFundedQuartersAndRiskOutcomeIsDeterministic() {
         val state = withProject(world())
         val project = state.vehicleDevelopmentProjects.values.single()

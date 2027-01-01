@@ -119,6 +119,49 @@ class QuarterResolutionEngineTest {
     }
 
     @Test
+    fun inventoryWriteDownAffectsProfitAndBookValueButNotCashFlow() {
+        val state = world()
+        val marketWithoutBuyers = state.market.copy(
+            segments = state.market.segments.mapValues { (_, segment) ->
+                segment.copy(potentialBuyers = 0L)
+            }
+        )
+        val noDemandState = state.copy(market = marketWithoutBuyers)
+        val requestedProduction = state.companies.getValue(state.playerCompanyId)
+            .productionCapacityUnitsPerQuarter / 2L
+
+        val report = QuarterResolutionEngine.resolve(
+            noDemandState,
+            approvedPlan(noDemandState, productionTarget = requestedProduction)
+        ).report
+        val product = report.products.single()
+
+        assertEquals(0L, report.unitsSold)
+        assertTrue(report.unitsProduced > 0L)
+        assertTrue(report.obsolescenceCosts > Money.zero(CurrencyCode.USD))
+        assertTrue(product.inventoryWriteDown > Money.zero(CurrencyCode.USD))
+        assertTrue(product.closingInventoryBookValue < (
+            product.openingInventoryBookValue + product.productionCashCost
+        ))
+        assertEquals(
+            report.openingCash + report.netCashFlow,
+            report.closingCash
+        )
+        assertEquals(
+            report.revenue - report.productionCashSpend - report.fixedOperatingCosts -
+                report.marketingSpend - report.marketResearchSpend -
+                report.interestExpense - report.storageCosts,
+            report.netCashFlow
+        )
+        assertEquals(
+            report.revenue - report.costOfGoodsSold - report.fixedOperatingCosts -
+                report.marketingSpend - report.marketResearchSpend -
+                report.interestExpense - report.storageCosts - report.obsolescenceCosts,
+            report.operatingProfit
+        )
+    }
+
+    @Test
     fun rejectsPlansOutsidePlanningPhaseAndWorldsWithUnmanagedCompetitors() {
         val state = world()
         val plan = approvedPlan(state)

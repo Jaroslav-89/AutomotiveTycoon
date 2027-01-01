@@ -127,6 +127,23 @@ data class QuarterReport(
         require(obsolescenceCosts == products.fold(Money.zero(openingCash.currency)) { total, product ->
             total + product.inventoryWriteDown
         })
+        require(productionCashSpend == products.fold(Money.zero(openingCash.currency)) { total, product ->
+            total + product.productionCashCost
+        })
+        require(costOfGoodsSold == products.fold(Money.zero(openingCash.currency)) { total, product ->
+            total + product.costOfGoodsSold
+        })
+        require(actualManagementSpending.marketing == marketingSpend)
+        require(actualManagementSpending.marketResearch == marketResearchSpend)
+        require(
+            operatingProfit == revenue - costOfGoodsSold - fixedOperatingCosts -
+                marketingSpend - marketResearchSpend - interestExpense - storageCosts - obsolescenceCosts
+        )
+        require(
+            netCashFlow == revenue - productionCashSpend - fixedOperatingCosts -
+                marketingSpend - marketResearchSpend - interestExpense - storageCosts
+        )
+        require(segments.sumOf { it.playerUnitsSold } == unitsSold)
     }
 }
 

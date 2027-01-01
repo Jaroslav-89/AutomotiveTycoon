@@ -470,11 +470,11 @@ Current adapters are in-memory and the multi-repository write is not a Room tran
 
 ### Следующие архитектурные вертикали
 
-1. Добавить динамические кредитные предложения и договоры с графиком процентов/погашения, денежными потоками и проверкой долговой нагрузки.
+1. Расширить базовый credit domain: частичное погашение, refinancing, arrears/default, credit history, covenant rules и AI lending; текущая базовая выдача и quarterly servicing реализуется в Draft PR #18.
 2. Расширить product development до инженерных стадий, прототипов, workforce, shared platforms, технических компетенций и жизненного цикла поколений.
 3. Развивать AI management policy вместе с реальными подсистемами маркетинга, R&D и инвестиционных решений; покрыть многолетние конкурентные сценарии и баланс.
 4. Расширить production domain до компонентов, поставщиков, логистики, загрузки линий, обслуживания, payroll и амортизации.
-5. Выпускать явные Room migrations и migration tests при изменении Room entity/schema; новые development project fields добавлены только в JSON DTO и не меняют Room schema v1.
+5. Выпускать явные Room migrations и migration tests при изменении Room entity/schema; development projects, R&D report spend, loan contracts и principal repayment добавлены только в JSON DTO и не меняют Room schema v1.
 
 Подробные продуктовые критерии MVP: [ROADMAP_TO_PLAYABLE_GAME.md](ROADMAP_TO_PLAYABLE_GAME.md).
 
@@ -543,3 +543,30 @@ R&D фактические расходы — отдельное поле `Quart
 `GameStateSnapshot` serializes development projects with `vehicleDevelopmentProjects = emptyList()` default for old JSON payloads; Room entity/schema v1 не меняется. UI Products показывает модельный портфель, список проектов/прогресс/транши/качество/статус, оценку бюджета и запуск completed model.
 
 Ограничения: нет инженерных этапов, prototypes, engineering staff, shared platforms, IP reuse, AI product development, product-line assignment или детального lifecycle generation/refresh. Segment cost multipliers/duration/risk presets — стартовый балансировочный набор.
+
+## Dynamic lending domain and quarterly servicing (Draft PR #18)
+
+Основные контракты находятся в `core/domain/model/BusinessLoans.kt`:
+
+- `LoanBank` — три банковских профиля с spread, exposure ratio, term, minimum credit score и early-repayment fee.
+- `CreditAssessment` — score 300–850, rating, debt-to-asset ratio и collateral proxy.
+- `LoanOfferGenerator` — pure calculation поверх текущего GameState. В оценку входят cash, inventory book value, фактическая capacity из `productionCapacityFor`, aggregate debt и macro volatility. Offer rate складывается из текущей macro annual rate, cycle premium, bank spread и score risk premium. Доступный principal ограничен bank exposure и уже существующим aggregate debt.
+- `LoanContract` — фиксирует bank, original/outstanding principal, annual rate, term, paid installments, origination period и early payoff fee. `paymentDue` использует equal-principal amortization, округляя платежи в minor units; проценты начисляются на opening outstanding principal. Первый due period — следующий квартал после origination.
+
+Application layer:
+- `AcceptLoanOfferUseCase` повторно генерирует текущие offers и проверяет PLANNING, активность player company, валюту, минимальный principal и максимальный лимит перед сохранением договора, cash и debt.
+- `RepayLoanEarlyUseCase` полностью закрывает только договор игрока в PLANNING; списывает outstanding principal и bank fee, уменьшает aggregate debt и помечает договор PAID_OFF.
+- Partial repayment и refinancing пока не поддерживаются.
+
+Quarter resolution:
+- Для каждого активного договора resolver получает due payment; контрактный процент заменяет macro-rate calculation на соответствующую часть долга, чтобы не было двойного начисления.
+- Legacy debt без LoanContract продолжает обслуживаться по старому macro interest formula, что сохраняет поведение старых saves.
+- Principal repayment списывается из cash flow и уменьшает `Company.debt`, но не входит в operating expense/profit. Interest расход уменьшает operating profit и net cash flow.
+- `QuarterReport.loanPrincipalRepaid` — отдельное поле. Старые reports декодируют его как zero; экран квартального отчёта показывает основную сумму отдельно от процентов.
+- GameStateSnapshot serializes loan contracts with `loanContracts = emptyList()` default; QuarterReportSnapshot добавляет nullable principal repayment. Room schema v1 остаётся без изменений.
+
+Presentation:
+- `LoansViewModel` агрегирует реальный cash/debt, credit score/rating, текущие предложения и активные договоры.
+- FinanceScreen позволяет выбрать 25/50/75/100% от предложенного лимита, оформить кредит и увидеть ближайший платёж/сумму досрочного закрытия; полное досрочное погашение требует подтверждения.
+
+Ограничения первого среза: credit score и залоговая база — упрощённые пресеты, нет credit history, arrears/default, refinancing, covenants, collateral enforcement и AI borrowing. Требуются многолетние прогоны, особенно при падении выручки и одновременных кредитных платежах.

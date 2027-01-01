@@ -1,6 +1,7 @@
 package com.jaroapps.automotivetycoon.feature.persistence.data.snapshot
 
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
+import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
@@ -117,6 +118,47 @@ class GamePersistenceCodecTest {
         assertEquals(withContract, restored)
         assertEquals(contract, restored.contractManufacturingAgreements[contract.id])
         assertEquals(2_400L, restored.productionCapacityFor(company.id).contractedCapacityUnits)
+    }
+
+    @Test
+    fun gameStateRoundTripPreservesBusinessLoanTermsAndOutstandingBalance() {
+        val game = world()
+        val company = game.companies.getValue(game.playerCompanyId)
+        val principal = Money.fromMajorUnits(8_000_000L, game.baseCurrency)
+        val loan = com.jaroapps.automotivetycoon.core.domain.model.LoanContract(
+            id = com.jaroapps.automotivetycoon.core.domain.model.LoanId("codec-business-loan"),
+            companyId = company.id,
+            bank = com.jaroapps.automotivetycoon.core.domain.model.LoanBank.CONTINENTAL,
+            originalPrincipal = principal,
+            outstandingPrincipal = Money.fromMajorUnits(6_000_000L, game.baseCurrency),
+            annualInterestRateBasisPoints = 725,
+            termQuarters = 12,
+            paymentsMade = 3,
+            originatedAt = GameCalendar(game.calendar.year - 1, 2),
+            earlyRepaymentFeeBasisPoints = 100
+        )
+        val withLoan = game.copy(
+            companies = game.companies + (company.id to company.copy(debt = company.debt + loan.outstandingPrincipal)),
+            loanContracts = mapOf(loan.id to loan)
+        )
+
+        val restored = codec.decodeGameState(codec.encodeGameState(withLoan))
+
+        assertEquals(withLoan, restored)
+        assertEquals(loan, restored.loanContracts[loan.id])
+    }
+
+    @Test
+    fun legacyGameStatePayloadWithoutLoanContractsDefaultsToEmpty() {
+        val original = world().copy(loanContracts = emptyMap())
+        val encoded = codec.encodeGameState(original)
+        val legacyPayload = encoded.replace("," + '"' + "loanContracts" + '"' + ":[]", "")
+        assertNotEquals(encoded, legacyPayload)
+
+        val restored = codec.decodeGameState(legacyPayload)
+
+        assertEquals(original, restored)
+        assertTrue(restored.loanContracts.isEmpty())
     }
 
     @Test

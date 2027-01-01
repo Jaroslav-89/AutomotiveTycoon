@@ -2,6 +2,10 @@ package com.jaroapps.automotivetycoon.feature.persistence.data.snapshot
 
 import com.jaroapps.automotivetycoon.core.domain.model.Brand
 import com.jaroapps.automotivetycoon.core.domain.model.BrandId
+import com.jaroapps.automotivetycoon.core.domain.model.LoanContract
+import com.jaroapps.automotivetycoon.core.domain.model.LoanId
+import com.jaroapps.automotivetycoon.core.domain.model.LoanBank
+import com.jaroapps.automotivetycoon.core.domain.model.LoanStatus
 import com.jaroapps.automotivetycoon.core.domain.model.Company
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
@@ -58,7 +62,8 @@ internal data class GameStateSnapshot(
     val factoryFacilities: List<FactoryFacilitySnapshot> = emptyList(),
     val productionLines: List<ProductionLineSnapshot> = emptyList(),
     val manufacturingContracts: List<ManufacturingContractSnapshot> = emptyList(),
-    val vehicleDevelopmentProjects: List<VehicleDevelopmentProjectSnapshot> = emptyList()
+    val vehicleDevelopmentProjects: List<VehicleDevelopmentProjectSnapshot> = emptyList(),
+    val loanContracts: List<LoanContractSnapshot> = emptyList()
 )
 
 @Serializable
@@ -112,6 +117,21 @@ internal data class VehicleDevelopmentProjectSnapshot(
     val status: String,
     val resolvedQualityIndex: Double?,
     val launchedProductId: String?
+)
+
+@Serializable
+internal data class LoanContractSnapshot(
+    val id: String,
+    val companyId: String,
+    val bank: String,
+    val originalPrincipal: MoneySnapshot,
+    val outstandingPrincipal: MoneySnapshot,
+    val annualInterestRateBasisPoints: Int,
+    val termQuarters: Int,
+    val paymentsMade: Int,
+    val originatedAt: CalendarSnapshot,
+    val earlyRepaymentFeeBasisPoints: Int,
+    val status: String
 )
 
 @Serializable
@@ -350,6 +370,21 @@ internal fun GameState.toSnapshot() = GameStateSnapshot(
             resolvedQualityIndex = project.resolvedQualityIndex,
             launchedProductId = project.launchedProductId?.value
         )
+    },
+    loanContracts = loanContracts.values.sortedBy { it.id.value }.map { loan ->
+        LoanContractSnapshot(
+            id = loan.id.value,
+            companyId = loan.companyId.value,
+            bank = loan.bank.name,
+            originalPrincipal = loan.originalPrincipal.toSnapshot(),
+            outstandingPrincipal = loan.outstandingPrincipal.toSnapshot(),
+            annualInterestRateBasisPoints = loan.annualInterestRateBasisPoints,
+            termQuarters = loan.termQuarters,
+            paymentsMade = loan.paymentsMade,
+            originatedAt = loan.originatedAt.toSnapshot(),
+            earlyRepaymentFeeBasisPoints = loan.earlyRepaymentFeeBasisPoints,
+            status = loan.status.name
+        )
     }
 )
 
@@ -502,6 +537,22 @@ internal fun GameStateSnapshot.toDomain(): GameState {
                 launchedProductId = item.launchedProductId?.let(::ProductId)
             )
             project.id to project
+        },
+        loanContracts = loanContracts.associate { item ->
+            val loan = LoanContract(
+                id = LoanId(item.id),
+                companyId = CompanyId(item.companyId),
+                bank = enumValueOf<LoanBank>(item.bank),
+                originalPrincipal = item.originalPrincipal.toDomain(),
+                outstandingPrincipal = item.outstandingPrincipal.toDomain(),
+                annualInterestRateBasisPoints = item.annualInterestRateBasisPoints,
+                termQuarters = item.termQuarters,
+                paymentsMade = item.paymentsMade,
+                originatedAt = item.originatedAt.toDomain(),
+                earlyRepaymentFeeBasisPoints = item.earlyRepaymentFeeBasisPoints,
+                status = enumValueOf<LoanStatus>(item.status)
+            )
+            loan.id to loan
         }
     )
     GameStateValidator.requireValid(result)

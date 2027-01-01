@@ -247,6 +247,48 @@ class QuarterResolutionEngineTest {
         )
     }
 
+    @Test
+    fun scheduledLoanPaymentReducesCashAndAggregateDebtAndKeepsFixedRate() {
+        val state = world()
+        val company = state.companies.getValue(state.playerCompanyId)
+        val principal = Money.fromMajorUnits(12_000_000L, state.baseCurrency)
+        val contract = LoanContract(
+            id = LoanId("quarterly-test-loan"),
+            companyId = company.id,
+            bank = LoanBank.INDUSTRIAL,
+            originalPrincipal = principal,
+            outstandingPrincipal = principal,
+            annualInterestRateBasisPoints = 800,
+            termQuarters = 4,
+            paymentsMade = 0,
+            originatedAt = GameCalendar(state.calendar.year - 1, 4),
+            earlyRepaymentFeeBasisPoints = 200
+        )
+        val withLoan = state.copy(
+            companies = state.companies + (company.id to company.copy(debt = company.debt + principal)),
+            loanContracts = mapOf(contract.id to contract)
+        )
+        val due = requireNotNull(contract.paymentDue(withLoan.calendar))
+
+        val result = QuarterResolutionEngine.resolve(withLoan, approvedPlan(withLoan))
+        val nextCompany = result.nextState.companies.getValue(company.id)
+        val updatedLoan = result.nextState.loanContracts.getValue(contract.id)
+
+        assertEquals(due.principal, result.report.loanPrincipalRepaid)
+        assertEquals(due.interest, result.report.interestExpense)
+        assertEquals(company.debt + principal - due.principal, nextCompany.debt)
+        assertEquals(principal - due.principal, updatedLoan.outstandingPrincipal)
+        assertEquals(1, updatedLoan.paymentsMade)
+        assertEquals(
+            result.report.revenue - result.report.productionCashSpend -
+                result.report.fixedOperatingCosts - result.report.marketingSpend -
+                result.report.marketResearchSpend - result.report.researchAndDevelopmentSpend -
+                result.report.interestExpense - result.report.loanPrincipalRepaid -
+                result.report.storageCosts,
+            result.report.netCashFlow
+        )
+    }
+
     private fun approvedPlan(
         state: GameState,
         productionTarget: Long = state.companies.getValue(state.playerCompanyId).productionCapacityUnitsPerQuarter * 3L / 4L

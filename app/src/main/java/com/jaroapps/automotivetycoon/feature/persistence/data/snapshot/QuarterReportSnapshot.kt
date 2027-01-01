@@ -4,6 +4,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
 import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
+import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductId
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.CompetitorQuarterResult
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementSpending
@@ -46,7 +47,8 @@ internal data class QuarterReportSnapshot(
     val contractedProductionCapacityUnits: Long = 0L,
     val unitsProducedInOwnedFacilities: Long = unitsProduced,
     val unitsProducedByContractors: Long = 0L,
-    val researchAndDevelopmentSpend: MoneySnapshot? = null
+    val researchAndDevelopmentSpend: MoneySnapshot? = null,
+    val loanPrincipalRepaid: MoneySnapshot? = null
 )
 
 @Serializable
@@ -139,7 +141,8 @@ internal fun QuarterReport.toSnapshot() = QuarterReportSnapshot(
     contractedProductionCapacityUnits = contractedProductionCapacityUnits,
     unitsProducedInOwnedFacilities = unitsProducedInOwnedFacilities,
     unitsProducedByContractors = unitsProducedByContractors,
-    researchAndDevelopmentSpend = researchAndDevelopmentSpend.toSnapshot()
+    researchAndDevelopmentSpend = researchAndDevelopmentSpend.toSnapshot(),
+    loanPrincipalRepaid = loanPrincipalRepaid.toSnapshot()
 )
 
 internal fun QuarterReportSnapshot.toDomain() = QuarterReport(
@@ -175,7 +178,8 @@ internal fun QuarterReportSnapshot.toDomain() = QuarterReport(
     unitsProducedInOwnedFacilities = unitsProducedInOwnedFacilities,
     unitsProducedByContractors = unitsProducedByContractors,
     researchAndDevelopmentSpend = researchAndDevelopmentSpend?.toDomain()
-        ?: actualManagementSpending.researchAndDevelopment.toDomain()
+        ?: actualManagementSpending.researchAndDevelopment.toDomain(),
+    loanPrincipalRepaid = loanPrincipalRepaid?.toDomain() ?: Money.zero(openingCash.toDomain().currency)
 )
 
 private fun ProductQuarterResult.toSnapshot() = ProductQuarterResultSnapshot(

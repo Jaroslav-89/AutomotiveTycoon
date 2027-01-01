@@ -5,6 +5,9 @@ import com.jaroapps.automotivetycoon.core.domain.model.BrandId
 import com.jaroapps.automotivetycoon.core.domain.model.Company
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
+import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
+import com.jaroapps.automotivetycoon.core.domain.model.LoanContract
+import com.jaroapps.automotivetycoon.core.domain.model.LoanStatus
 import com.jaroapps.automotivetycoon.core.domain.model.EconomicCyclePhase
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
@@ -146,6 +149,7 @@ object QuarterResolutionEngine {
         val productsAfterSales = agedProducts.toMutableMap()
         val updatedCompanies = state.companies.toMutableMap()
         val updatedDevelopmentProjects = state.vehicleDevelopmentProjects.toMutableMap()
+        val updatedLoanContracts = state.loanContracts.toMutableMap()
         val playerAnnualRAndDBudget = approvedPlan.annualPlan.annualSpendingLimits.researchAndDevelopment
         val playerRAndDBudgetRemaining = Money(
             (playerAnnualRAndDBudget.minorUnits -
@@ -167,6 +171,8 @@ object QuarterResolutionEngine {
                 executable = executable,
                 macroInputCostIndex = nextMarket.macroEconomy.inputCostIndex,
                 annualInterestRateBasisPoints = nextMarket.macroEconomy.annualInterestRateBasisPoints,
+                loanContracts = state.loanContracts.values.filter { it.companyId == company.id },
+                period = state.calendar,
                 currency = currency,
                 capacityProfile = capacityProfiles.getValue(company.id),
                 developmentProjects = state.vehicleDevelopmentProjects.values
@@ -181,6 +187,7 @@ object QuarterResolutionEngine {
             )
             settlements[company.id] = settlement
             updatedDevelopmentProjects.putAll(settlement.updatedDevelopmentProjects)
+            updatedLoanContracts.putAll(settlement.updatedLoanContracts)
             updatedCompanies[company.id] = settlement.updatedCompany
             productsAfterSales.putAll(settlement.updatedProducts)
             settlement.soldByProduct.forEach { (productId, units) -> soldByProduct[productId] = units }
@@ -207,7 +214,8 @@ object QuarterResolutionEngine {
             factoryFacilities = state.factoryFacilities.mapValues { (_, facility) ->
                 facility.afterQuarterResolution()
             },
-            vehicleDevelopmentProjects = updatedDevelopmentProjects
+            vehicleDevelopmentProjects = updatedDevelopmentProjects,
+            loanContracts = updatedLoanContracts
         )
         GameStateValidator.requireValid(nextState)
 
@@ -360,7 +368,8 @@ object QuarterResolutionEngine {
             contractedProductionCapacityUnits = playerSettlement.contractedProductionCapacityUnits,
             unitsProducedInOwnedFacilities = playerSettlement.unitsProducedInOwnedFacilities,
             unitsProducedByContractors = playerSettlement.unitsProducedByContractors,
-            researchAndDevelopmentSpend = playerSettlement.researchAndDevelopmentSpend
+            researchAndDevelopmentSpend = playerSettlement.researchAndDevelopmentSpend,
+            loanPrincipalRepaid = playerSettlement.loanPrincipalRepaid
         )
         return QuarterResolution(nextState, report, playerPrepared.validation)
     }
@@ -393,7 +402,9 @@ object QuarterResolutionEngine {
         val endingInventoryUnits: Long,
         val actualManagementSpending: ManagementSpending,
         val researchAndDevelopmentSpend: Money,
-        val updatedDevelopmentProjects: Map<VehicleDevelopmentProjectId, VehicleDevelopmentProject>
+        val updatedDevelopmentProjects: Map<VehicleDevelopmentProjectId, VehicleDevelopmentProject>,
+        val loanPrincipalRepaid: Money,
+        val updatedLoanContracts: Map<com.jaroapps.automotivetycoon.core.domain.model.LoanId, LoanContract>
     )
 
     private fun settleCompany(
@@ -403,6 +414,8 @@ object QuarterResolutionEngine {
         executable: ExecutableManagementOrders,
         macroInputCostIndex: Double,
         annualInterestRateBasisPoints: Int,
+        loanContracts: List<LoanContract>,
+        period: GameCalendar,
         currency: com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode,
         capacityProfile: ProductionCapacityBreakdown,
         developmentProjects: List<VehicleDevelopmentProject>,
@@ -419,16 +432,39 @@ object QuarterResolutionEngine {
             total + amount
         }
         val researchSpend = orders.marketResearchLevel.quarterlyCost(currency)
-        val interestExpense = company.debt.scaleByBasisPoints(
+        val activeLoanContracts = loanContracts.filter { it.status == LoanStatus.ACTIVE }
+        val loanPayments = activeLoanContracts.mapNotNull { loan ->
+            loan.paymentDue(period)?.let { payment -> loan to payment }
+        }
+        val loanPrincipalRepaid = loanPayments.fold(Money.zero(currency)) { total, (_, payment) ->
+            total + payment.principal
+        }
+        val contractedLoanInterest = loanPayments.fold(Money.zero(currency)) { total, (_, payment) ->
+            total + payment.interest
+        }
+        val recordedLoanPrincipal = activeLoanContracts.fold(Money.zero(currency)) { total, loan ->
+            total + loan.outstandingPrincipal
+        }
+        // Old saves may contain an aggregate debt balance without individual contracts.
+        val legacyDebt = Money(
+            (company.debt.minorUnits - recordedLoanPrincipal.minorUnits).coerceAtLeast(0L),
+            currency
+        )
+        val legacyInterest = legacyDebt.scaleByBasisPoints(
             (annualInterestRateBasisPoints / 4.0).roundToLong()
         )
+        val interestExpense = legacyInterest + contractedLoanInterest
+        val updatedLoanContracts = loanPayments.associate { (loan, _) ->
+            loan.id to loan.recordPayment(period)
+        }
         val fixedCosts = estimateFixedOperatingCosts(
             company = company,
             products = companyProducts,
             productionFixedCosts = capacityProfile.fixedOperatingCosts,
             currency = currency
         )
-        val mandatoryBeforeProduction = marketingSpend + researchSpend + interestExpense + fixedCosts
+        val mandatoryBeforeProduction = marketingSpend + researchSpend + interestExpense +
+            loanPrincipalRepaid + fixedCosts
         var cashAvailableForProduction = (company.cash - mandatoryBeforeProduction)
             .minorUnits.coerceAtLeast(0L)
         var rAndDBudgetAvailable = developmentBudgetRemaining.minorUnits.coerceAtLeast(0L)
@@ -579,12 +615,14 @@ object QuarterResolutionEngine {
             researchSpend - researchAndDevelopmentSpend - interestExpense - storageCosts - obsolescenceCosts
         // Inventory write-downs affect book value/profit but are not a cash payment.
         val netCashFlow = revenue - productionCashSpend - fixedCosts - marketingSpend -
-            researchSpend - researchAndDevelopmentSpend - interestExpense - storageCosts
+            researchSpend - researchAndDevelopmentSpend - interestExpense -
+            loanPrincipalRepaid - storageCosts
         val projectedCash = company.cash + netCashFlow
         val insolvent = projectedCash.isNegative()
         val closingCash = if (insolvent) Money.zero(currency) else projectedCash
         val updatedCompany = company.copy(
             cash = closingCash,
+            debt = company.debt - loanPrincipalRepaid,
             status = if (insolvent) CompanyStatus.BANKRUPT else company.status
         )
         val actualSpending = ManagementSpending(
@@ -595,6 +633,8 @@ object QuarterResolutionEngine {
         )
         return CompanyQuarterSettlement(
             updatedCompany = updatedCompany,
+            updatedLoanContracts = updatedLoanContracts,
+            loanPrincipalRepaid = loanPrincipalRepaid,
             products = productResults,
             updatedProducts = updatedProducts,
             soldByProduct = soldByProduct,

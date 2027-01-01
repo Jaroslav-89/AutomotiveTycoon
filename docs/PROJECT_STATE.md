@@ -10,20 +10,22 @@
 
 Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже, если формулировки расходятся.
 
-- **Текущая feature-ветка:** `feature/product-development`; последний проверенный code commit `f7a4273e9e60d99d4adc6d9c52f5076d21a8de11` (последующие изменения документации отдельно).
-- **Стек:** `feature/product-development` (Draft PR #17) → `feature/production-assets` (Draft PR #16) → `feature/room-persistence` (Draft PR #15) → `feature/ai-competitor-market` (PR #14) → `docs/playable-game-roadmap` (PR #13).
-- **Текущий PR:** Draft PR #17, base `feature/production-assets`, открыт отдельно; merge не выполнялся.
-- **Parent PR #16:** OPEN/Draft/mergeable, base `feature/room-persistence`; PR #15 также OPEN/Draft. Никакой PR в цепочке не слит.
+- **Текущая feature-ветка:** `feature/dynamic-loans`; последний проверенный code commit `9e96d137889af3795ceda23e37aef2074fab8168`.
+- **Стек:** `feature/dynamic-loans` (Draft PR #18) → `feature/product-development` (Draft PR #17) → `feature/production-assets` (Draft PR #16) → `feature/room-persistence` (Draft PR #15) → `feature/ai-competitor-market` (PR #14) → `docs/playable-game-roadmap` (PR #13).
+- **Текущий PR:** [Draft PR #18](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/18), base `feature/product-development`; merge не выполнялся.
+- **Parent PR #17:** OPEN/Draft, base `feature/production-assets`; PR #16 и #15 также остаются OPEN/Draft. Никакой PR в цепочке не слит.
 - **Последний production-assets CI:** run #121 — SUCCESS для commit `4a30fb98af0f1357ebace88265dce6bc9ce03596`.
+- **CI dynamic loans:** [run #149 — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53216966248) для code commit `9e96d137889af3795ceda23e37aef2074fab8168`; прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`. Предыдущий run #148 обнаружил несоответствие типа валюты в decoder; исправление включено в проверенный commit.
 - **CI product development:** [run #136 — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53213648291) для code commit `f7a4273e9e60d99d4adc6d9c52f5076d21a8de11`; прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`.
 - **`main` и `dev`:** остаются на исходном scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка ещё не интегрирована.
-- **Что уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots и атомарное сохранение квартала; собственные заводы/линии, строительство и расширение, временные контракты; базовые проекты разработки моделей с выбором срока/риска/цены/качества, R&D-траншами, поквартальным прогрессом, вероятностным quality shortfall и явным запуском; экран Products показывает модельный ряд и проекты.
+- **Что уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots и атомарное сохранение квартала; собственные заводы/линии, строительство и расширение, временные контракты; базовые проекты разработки моделей с выбором срока/риска/цены/качества, R&D-траншами, поквартальным прогрессом, вероятностным quality shortfall и явным запуском; экран Products показывает модельный ряд и проекты; система кредитования предоставляет динамические предложения трёх банков, фиксированные кредитные договоры, график основного долга/процентов и полное досрочное погашение; Finance screen работает с реальным игровым состоянием.
 - **R&D и финансирование:** запуск проекта требует утверждённого годового R&D envelope и денег на первый транш. Квартальный resolver платит равные точные транши только при наличии cash после обязательных расходов и остатка R&D-бюджета; иначе проект PAUSED и автоматически возобновляется при появлении финансирования. Фактический R&D расход учитывается в P&L, cash flow и YTD spending.
 - **Запуск модели:** готовый проект не становится активным товаром автоматически. Запуск создаёт активный `VehicleModel` в портфеле. Pending quarterly director proposal обновляется с новой моделью, но остаётся PENDING; если квартальные заказы уже утверждены, запуск откладывается до следующего планирования.
-- **Совместимость сохранений:** прежняя общая квота остаётся fallback для старых JSON payload без заводов; при первом строительстве она переносится в synthetic operational factory/line. Новые поля development projects и R&D report расхода добавлены в JSON snapshots с defaults для старых payload; Room schema v1 не менялась.
+- **Совместимость сохранений:** прежняя общая квота остаётся fallback для старых JSON payload без заводов; при первом строительстве она переносится в synthetic operational factory/line. Поля development projects, R&D и loan contracts/report principal repayment сериализуются в JSON snapshots с defaults для старых payload; Room schema v1 не менялась.
 - **Ограничения product-development slice:** presets стоимости/срока/риска заданы кодом; нет отдельных инженерных стадий, тестирования прототипов, инженерных ресурсов/команд, IP/platform reuse и AI-разработки моделей. Качество риска пока моделируется одним вероятностным shortfall на завершении.
-- **Что ещё блокирует playable release:** динамические кредитные договоры, полноценные экраны рынка и финансов, многолетнее балансирование и UI/instrumented tests на эмуляторе. В производстве пока нет компонентов, поставщиков, логистики, payroll, амортизации и обслуживания.
-- **Сверка с первоначальными идеями:** директор/ручной режим, контрактное производство и базовое быстрое расширение через внешние мощности реализованы; разные сроки разработки и риск результата получили базовую исполняемую версию; динамическое кредитование остаётся следующим; гоночная команда остаётся этапом после MVP.
+- **Ограничения dynamic-loans slice:** ставки фиксируются на момент выдачи; график — равные поквартальные части основного долга и проценты на остаток. Доступно только полное досрочное погашение. Нет кредитной истории, просрочки/default/restructuring, ковенантов, взыскания залога, частичного погашения, рефинансирования и самостоятельного кредитования AI-компаниями; параметры требуют многолетнего баланса.
+- **Что ещё блокирует playable release:** полноценная аналитика рынка и конкурентов, многолетнее балансирование, instrumented/UI tests ключевого пути и отладка восстановления на эмуляторе. Экран финансов и базовые кредитные операции реализованы, но не заменяют полноценный P&L, баланс, valuation и сценарный анализ. В производстве пока нет компонентов, поставщиков, логистики, payroll, амортизации и обслуживания.
+- **Сверка с первоначальными идеями:** директор/ручной режим, контрактное производство и базовое быстрое расширение через внешние мощности реализованы; разные сроки разработки и риск результата получили базовую исполняемую версию; динамическое кредитование получило базовую реализацию в PR #18; гоночная команда остаётся этапом после MVP.
 ## 2. Репозиторий и ветки
 
 - Репозиторий: https://github.com/Jaroslav-89/AutomotiveTycoon
@@ -111,9 +113,9 @@
 
 Подробная продуктовая дорожная карта, исходные идеи и критерии первой играбельной версии находятся в [ROADMAP_TO_PLAYABLE_GAME.md](ROADMAP_TO_PLAYABLE_GAME.md). Краткий порядок:
 
-1. **Кредитование.** Динамические кредитные предложения, условия по экономике и финансовому состоянию, договоры и графики процентов/погашения.
-2. **Рыночный/финансовый UI и баланс.** Отдельные экраны конкурентов, цены/доли, причины результатов, многолетние сценарии и сверка с reference model.
-5. **Подготовка релиза.** Onboarding, обработка ошибок, instrumented/UI tests, доступность и проверка восстановления игры.
+1. **Рынок и конкуренты.** Полноценная аналитика сегментов, конкурентов, цен и причин изменения рыночной доли.
+2. **Многолетний баланс.** Прогон роста, кризиса, производственного расширения, R&D и долговой нагрузки с проверкой математической модели.
+3. **Release hardening.** Onboarding, обработка ошибок, instrumented/UI tests, доступность и проверка восстановления игры.
 
 ### Уже завершено в текущем вертикальном срезе
 - [x] Android UI-shell и навигация, новая игра и начальная фабрика мира.
@@ -133,8 +135,9 @@
 - [x] Базовые долговременные локальные сохранения и загрузка после перезапуска (Draft PR #15); миграции будущих версий и emulator/force-stop validation остаются hardening-задачами.
 - [x] Базовые заводы/линии, строительство/расширение и временное контрактное производство (Draft PR #16); полноценные поставщики/компоненты/логистика остаются будущими системами.
 - [x] Базовые проекты разработки моделей: FAST/STANDARD/ECONOMICAL сроки, R&D-бюджеты и транши, риск качества, квартальный прогресс и отдельный запуск.
-- [ ] Кредитные договоры с динамическими условиями и графиками погашения.
-- [ ] Рабочие экраны рынка, продуктов, операций и финансов на реальных данных.
+- [x] Базовые кредитные договоры, динамические предложения банков, проценты/амортизация и досрочное погашение (Draft PR #18).
+- [x] Рабочие экраны продуктов, операций и финансов на реальных данных.
+- [ ] Полноценная аналитика рынка/конкурентов и исторические графики.
 - [ ] Многолетнее тестирование, баланс и сверка с математической моделью.
 - [ ] UI/instrumented tests ключевого игрового пути.
 
@@ -213,13 +216,17 @@
 | [#12](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/12) | `feature/quarter-resolution-engine` | `feature/management-proposal-review` | Первый квартальный resolver и отчёт |
 | [#13](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/13) | `docs/playable-game-roadmap` | `feature/quarter-resolution-engine` | Сводная дорожная карта до playable MVP |
 | [#14](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/14) | `feature/ai-competitor-market` | `docs/playable-game-roadmap` | AI-компании и общий конкурентный рынок |
+| [#15](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/15) | `feature/room-persistence` | `feature/ai-competitor-market` | Room persistence и save slots |
+| [#16](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/16) | `feature/production-assets` | `feature/room-persistence` | Заводы, линии и контрактное производство |
+| [#17](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/17) | `feature/product-development` | `feature/production-assets` | Проекты разработки моделей и R&D |
+| [#18](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/18) | `feature/dynamic-loans` | `feature/product-development` | Динамическое кредитование и финансовый экран |
 
 - PR #12 head SHA: `54538fdd2c3c554b2d84bc4b1a44bdfb0b07b487`.
 - CI run #53193812421 — SUCCESS для предыдущего single-company code slice: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53193812421.
 - PR #13 открыт Draft, stacked поверх PR #12.
 - PR #14 открыт Draft, base `docs/playable-game-roadmap`, code commit `2cb434593460a90027905e0ba638f405d986b624`; mergeable на последней проверке.
 - CI run #53201116555 — **SUCCESS** для конкурентной реализации: `testDebugUnitTest` и `assembleDebug` прошли. https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53201116555
-- Ветка `dev` и `main` на момент проверки указывали на `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка PR ещё не интегрирована.
+- `main` и `dev` повторно проверены: обе ветки остаются на `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка PR ещё не интегрирована.
 
 ## 11. Годовое и квартальное управление, смена директора
 
@@ -326,3 +333,27 @@ Draft PR #17 (`feature/product-development`, stacked поверх Draft PR #16) 
 Сохранение проекта и R&D поля QuarterReport добавлены в JSON snapshots с defaults; Room schema version 1 не менялась. Unit tests покрывают бюджет/срок/риск, транши, паузу из-за недостатка бюджета или cash, завершение, launch, refresh pending director proposal и JSON round trip.
 
 Пока не реализованы инженерные этапы, тестирование прототипов, инженерная команда и payroll, совместные платформы, использование R&D для качества/технологий других систем и AI-разработка моделей. Значения duration/risk/segment multipliers — первый балансировочный набор и требуют многолетних экспериментов.
+
+## Dynamic lending — статус базовой вертикали (2027-01-02)
+
+Ветка: `feature/dynamic-loans`; Draft [PR #18](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/18), base `feature/product-development`. PR #18 не слит.
+
+### Реализовано
+
+- `LoanBank` задаёт три профиля банков: разная надбавка к базовой ставке, лимит относительно залоговой базы, минимальный credit score, срок и комиссия досрочного погашения.
+- `LoanOfferGenerator` рассчитывает credit score 300–850, буквенный рейтинг, долговую нагрузку и доступный лимит по cash, запасам, реальным заводским/контрактным мощностям и текущему долгу.
+- Ставка предложения использует macro annual interest rate, фазу экономического цикла, банковский spread и risk premium по credit score. Ставка и срок фиксируются в `LoanContract` при выдаче.
+- `AcceptLoanOfferUseCase` выдаёт договор только активной компании игрока и только в PLANNING; повторно проверяет актуальность предложения, валюту, минимальную сумму и кредитный лимит.
+- `LoanContract.paymentDue` строит равные principal installments с округлением в minor units и начисляет проценты на текущий остаток. Первый платёж — в квартале после выдачи.
+- `QuarterResolutionEngine` учитывает договорный процент и principal repayment отдельно от legacy aggregate debt. Основной долг снижает cash и `Company.debt`, но не operating profit; проценты уменьшают operating profit и cash flow. `QuarterReport.loanPrincipalRepaid` показывает отдельную сумму погашения.
+- `RepayLoanEarlyUseCase` закрывает договор полностью при достаточном cash и взимает bank-specific fee. Finance screen запрашивает подтверждение перед этой необратимой операцией.
+- Finance screen показывает cash/debt, credit score/rating/debt ratio, банковские условия, выбор объёма кредита 25/50/75/100% от лимита и активные договоры.
+- GameState и QuarterReport snapshots сохраняют договоры и principal repayment; при отсутствии новых полей в прежнем JSON используются defaults. Room schema v1 не изменялась.
+
+### Тестовое покрытие
+
+Добавлены проверки выдачи кредита и баланса cash/debt, влияния фазы экономического цикла и долга на предложение, досрочного закрытия и отказа при нехватке денег, графика равного principal, квартального списания и JSON round trip/legacy defaults.
+
+### Ограничения и следующие улучшения
+
+Нет частичных платежей, refinancing, variable-rate loans, credit history, arrears/default, restructuring, covenants и отдельного залога с обращением взыскания. AI-компании не берут кредиты самостоятельно. Текущие банковские профили и формула рейтинга — первая балансировочная версия. Следующий крупный этап — рыночная аналитика и многолетние прогоны экономики.

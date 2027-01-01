@@ -123,6 +123,11 @@ fun ProductionAssetsScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            Text(
+                                "Постоянные расходы линий: ${facility.quarterlyFixedCostText} / квартал",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             if (facility.constructionQuartersRemaining > 0) {
                                 Text(
                                     "До ввода в эксплуатацию: ${facility.constructionQuartersRemaining} кв.",

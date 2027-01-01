@@ -179,7 +179,7 @@ internal fun QuarterReportSnapshot.toDomain() = QuarterReport(
     unitsProducedByContractors = unitsProducedByContractors,
     researchAndDevelopmentSpend = researchAndDevelopmentSpend?.toDomain()
         ?: actualManagementSpending.researchAndDevelopment.toDomain(),
-    loanPrincipalRepaid = loanPrincipalRepaid?.toDomain() ?: Money.zero(openingCash.currency)
+    loanPrincipalRepaid = loanPrincipalRepaid?.toDomain() ?: Money.zero(openingCash.toDomain().currency)
 )
 
 private fun ProductQuarterResult.toSnapshot() = ProductQuarterResultSnapshot(

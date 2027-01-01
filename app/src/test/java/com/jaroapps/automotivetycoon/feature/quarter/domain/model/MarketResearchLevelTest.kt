@@ -1,4 +1,6 @@
-package com.jaroapps.automotivetycoon.domain.model
+package com.jaroapps.automotivetycoon.feature.quarter.domain.model
+
+import com.jaroapps.automotivetycoon.core.domain.model.*
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

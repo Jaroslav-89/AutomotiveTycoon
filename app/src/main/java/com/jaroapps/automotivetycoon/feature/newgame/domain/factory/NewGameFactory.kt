@@ -27,9 +27,9 @@ import kotlin.math.roundToLong
 /**
  * Builds the initial world as a pure, reproducible domain operation.
  *
- * The first playable company starts with one brand and one product. Factory
- * capacity, production commitments and AI competitors are intentionally left
- * for later game-loop slices rather than represented by placeholder entities.
+ * The first playable company starts with one brand and one product, plus an
+ * abstract company-wide quarterly production quota. Physical plants, lines,
+ * suppliers and AI competitors are introduced in later game-loop slices.
  */
 class NewGameFactory {
 

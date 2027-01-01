@@ -585,9 +585,9 @@ private fun QuarterReportCard(report: QuarterReport) {
     InformationCard(
         title = "Финансовый результат · " + report.period.year + " Q" + report.period.quarter,
         message = buildString {
-            append("Выручка: ").append(report.revenue.displayAmount()).append("\\n")
-            append("Операционная прибыль: ").append(report.operatingProfit.displayAmount()).append("\\n")
-            append("Движение денег: ").append(report.netCashFlow.displayAmount()).append("\\n")
+            append("Выручка: ").append(report.revenue.displayAmount()).append("\n")
+            append("Операционная прибыль: ").append(report.operatingProfit.displayAmount()).append("\n")
+            append("Движение денег: ").append(report.netCashFlow.displayAmount()).append("\n")
             append("Деньги на конец квартала: ").append(report.closingCash.displayAmount())
         }
     )
@@ -595,14 +595,14 @@ private fun QuarterReportCard(report: QuarterReport) {
         title = "Расходы и выпуск",
         message = buildString {
             append("Выпуск / план: ").append(report.unitsProduced).append(" / ")
-                .append(report.requestedProductionUnits).append(" шт.\\n")
-            append("Продано: ").append(report.unitsSold).append(" шт.\\n")
-            append("Запасы: ").append(report.endingInventoryUnits).append(" шт.\\n")
-            append("Оплачено производства: ").append(report.productionCashSpend.displayAmount()).append("\\n")
-            append("Себестоимость проданного: ").append(report.costOfGoodsSold.displayAmount()).append("\\n")
-            append("Постоянные расходы: ").append(report.fixedOperatingCosts.displayAmount()).append("\\n")
-            append("Маркетинг: ").append(report.marketingSpend.displayAmount()).append("\\n")
-            append("Исследования: ").append(report.marketResearchSpend.displayAmount()).append("\\n")
+                .append(report.requestedProductionUnits).append(" шт.\n")
+            append("Продано: ").append(report.unitsSold).append(" шт.\n")
+            append("Запасы: ").append(report.endingInventoryUnits).append(" шт.\n")
+            append("Оплачено производства: ").append(report.productionCashSpend.displayAmount()).append("\n")
+            append("Себестоимость проданного: ").append(report.costOfGoodsSold.displayAmount()).append("\n")
+            append("Постоянные расходы: ").append(report.fixedOperatingCosts.displayAmount()).append("\n")
+            append("Маркетинг: ").append(report.marketingSpend.displayAmount()).append("\n")
+            append("Исследования: ").append(report.marketResearchSpend.displayAmount()).append("\n")
             append("Проценты: ").append(report.interestExpense.displayAmount())
         }
     )
@@ -610,11 +610,11 @@ private fun QuarterReportCard(report: QuarterReport) {
         InformationCard(
             title = product.productName,
             message = buildString {
-                append("Цена: ").append(product.listPrice.displayAmount()).append("\\n")
+                append("Цена: ").append(product.listPrice.displayAmount()).append("\n")
                 append("Выпущено / продано: ").append(product.producedUnits).append(" / ")
-                    .append(product.unitsSold).append(" шт.\\n")
-                append("Спрос: ").append(product.demandUnits).append(" шт.\\n")
-                append("Запасы: ").append(product.closingInventoryUnits).append(" шт.\\n")
+                    .append(product.unitsSold).append(" шт.\n")
+                append("Спрос: ").append(product.demandUnits).append(" шт.\n")
+                append("Запасы: ").append(product.closingInventoryUnits).append(" шт.\n")
                 append("Выручка: ").append(product.revenue.displayAmount())
             }
         )
@@ -622,7 +622,7 @@ private fun QuarterReportCard(report: QuarterReport) {
     if (report.warnings.isNotEmpty()) {
         InformationCard(
             title = "Ограничения текущей модели",
-            message = report.warnings.joinToString(separator = "\\n") { "• " + it }
+            message = report.warnings.joinToString(separator = "\n") { "• " + it }
         )
     }
 }
@@ -673,12 +673,12 @@ private fun quarterlySummary(
         }
     }
     return buildString {
-        append("Маркетинг: ").append(totalMarketing?.displayAmount() ?: "— (переполнение)").append("\\n")
+        append("Маркетинг: ").append(totalMarketing?.displayAmount() ?: "— (переполнение)").append("\n")
         append("Исследование рынка: ").append(orders.marketResearchLevel.researchLabel())
             .append(" · ").append(orders.marketResearchLevel.quarterlyCost(currency).displayAmount())
         if (productLines.isNotEmpty()) {
-            append("\\nМодели:\\n")
-            productLines.forEach { append("• ").append(it).append("\\n") }
+            append("\nМодели:\n")
+            productLines.forEach { append("• ").append(it).append("\n") }
         }
     }
 }

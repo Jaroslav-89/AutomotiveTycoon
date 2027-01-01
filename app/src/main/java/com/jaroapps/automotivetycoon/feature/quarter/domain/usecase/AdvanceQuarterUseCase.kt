@@ -23,6 +23,11 @@ class AdvanceQuarterUseCase(
         require(session.gameSaveId == game.saveId && session.period == game.calendar) {
             "The planning session does not match the active game period."
         }
+        require(reportRepository.reports.value.none {
+            it.saveId == game.saveId && it.period == game.calendar
+        }) {
+            "This game period already has a resolved quarter report."
+        }
         val approvedPlan = requireNotNull(session.approvedPlanOrNull()) {
             "Approve both the annual plan and quarterly orders before resolving the quarter."
         }

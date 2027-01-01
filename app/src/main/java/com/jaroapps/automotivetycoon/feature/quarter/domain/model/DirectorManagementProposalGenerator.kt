@@ -19,9 +19,9 @@ import kotlin.math.roundToInt
  * Deterministic first-pass director recommendations.
  *
  * Annual recommendations set strategic focus and financial envelopes. Quarterly
- * recommendations allocate the remaining annual marketing/research budgets.
- * Product prices and production targets are intentionally left untouched until
- * demand and factory-capacity calculations are part of the quarter engine.
+ * recommendations allocate remaining annual budgets and propose product prices
+ * and initial production targets within the abstract company capacity. The player
+ * can edit them; actual output remains constrained by demand, capacity and cash.
  *
  * These are proposals only. The caller must persist and present them for review;
  * this generator never accepts or executes a recommendation.

@@ -116,9 +116,9 @@ Automotive Tycoon задумывается как пошаговая эконо�
 - [x] Сохранять историю QuarterReport, включая product/segment results и competitor market shares.
 - [x] Реализовать создание, список, загрузку и удаление независимых save slots; экран новой игры позволяет продолжить или удалить слот с подтверждением.
 - [x] Сохранять завершённый квартал транзакционно: новое GameState, обновлённую planning session и report history; блокировать повторную запись одного периода.
-- [x] Добавить unit round-trip tests для GameState, planning session и QuarterReport, а также Room instrumented tests для нескольких слотов и атомарного quarter commit.
+- [x] Добавить unit round-trip tests для GameState, planning session и QuarterReport, Room instrumented tests для нескольких слотов, атомарного quarter commit и file-backed database reopen после закрытия/повторного открытия.
 - [ ] Добавлять Room migrations при каждом изменении schema и покрывать их migration tests; версия 1 — первая persistent schema, миграция со старого хранилища не требуется.
-- [ ] Запустить instrumented tests на Android emulator и проверить восстановление после force-stop/restart.
+- [ ] Запустить instrumented tests на Android emulator и проверить восстановление после force-stop/restart. CI пока только компилирует androidTest source set.
 - Preferences DataStore использовать для пользовательских настроек, а не как основное игровое хранилище.
 
 **3. Производство, достаточное для стратегического выбора**
@@ -182,10 +182,10 @@ Automotive Tycoon задумывается как пошаговая эконо�
 ## 6. Предлагаемый порядок дальнейшей разработки
 
 1. **Production assets.** Заводы/линии и контрактное производство вместо абстрактной квоты; связать доступную мощность с денежными обязательствами и сроками расширения.
-3. **Product development.** Проекты и сроки разработки, вывод новых моделей, расходы R&D и базовый жизненный цикл.
-4. **Dynamic loans.** Кредитные предложения, долговые договоры, проценты и графики погашения.
-5. **Reports, market UI и balancing.** Отдельная аналитика конкурентов, конкурентные доли, причины отклонений, многолетние сценарии и сверка с reference model; расширять AI-политику только вместе с реально исполняемыми подсистемами.
-6. **Release hardening.** UX, onboarding/tutorial, обработка ошибок, доступность, instrumented tests и проверки восстановления сохранения.
+2. **Product development.** Проекты и сроки разработки, вывод новых моделей, расходы R&D и базовый жизненный цикл.
+3. **Dynamic loans.** Кредитные предложения, долговые договоры, проценты и графики погашения.
+4. **Reports, market UI и balancing.** Отдельная аналитика конкурентов, конкурентные доли, причины отклонений, многолетние сценарии и сверка с reference model; расширять AI-политику только вместе с реально исполняемыми подсистемами.
+5. **Release hardening.** UX, onboarding/tutorial, обработка ошибок, доступность, instrumented tests и проверки восстановления сохранения.
 
 Каждый этап — отдельная feature-ветка и Draft PR, с тестами и обновлением документации. Текущие PR не сливать без прямого указания пользователя.
 
@@ -223,3 +223,5 @@ CI run #53201116555 — **SUCCESS** для code commit `2cb434593460a90027905e0b
 Draft PR #15, ветка `feature/room-persistence`, добавляет RoomGameRepository как единый singleton adapter для GameRepository, ManagementPlanningRepository, QuarterReportRepository и QuarterResolutionPersistenceRepository. Один save slot хранит JSON snapshots состояния мира, planning session и истории отчётов; указатель активного слота хранится отдельно. Quarter commit проверяет активный saveId, фазу PLANNING, период, наличие текущей planning session и отсутствие дублирующего отчёта, а затем атомарно заменяет все три агрегатных payload в одной Room transaction.
 
 Persistence snapshots отделены от domain: изменение JSON-формата контролируется Room schema version и отдельными DTO. Текущая версия Room schema — 1. Не использовать destructive migration: для будущих версий добавлять явные Room Migration и migration tests.
+
+Дополнительная защита загрузки: RoomGameRepository декодирует GameState, planning session и report history до публикации активного GameState в StateFlow; подписчики, реагирующие на новый мир, получают уже восстановленную сессию. При обновлении GameState с другим календарным периодом или фазой старый planning session не переносится в новый квартал.

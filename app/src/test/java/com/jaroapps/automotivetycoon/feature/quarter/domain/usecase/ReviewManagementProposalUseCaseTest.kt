@@ -3,7 +3,6 @@ package com.jaroapps.automotivetycoon.feature.quarter.domain.usecase
 import com.jaroapps.automotivetycoon.core.domain.model.BrandId
 import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
-import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
@@ -18,7 +17,6 @@ import com.jaroapps.automotivetycoon.feature.quarter.domain.model.MarketResearch
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterOrders
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -149,7 +147,7 @@ class ReviewManagementProposalUseCaseTest {
         assertEquals(before, harness.planning.currentSession.value)
     }
 
-    private fun harness(director: DirectorArchetype?): Harness {
+    private suspend fun harness(director: DirectorArchetype?): Harness {
         val game = NewGameFactory().create(
             NewGameConfig(
                 companyName = "Test Automotive",
@@ -175,9 +173,7 @@ class ReviewManagementProposalUseCaseTest {
                 planningRepository
             )
         ).also {
-            runTest {
-                gameRepository.save(game)
-            }
+            gameRepository.save(game)
         }
     }
 

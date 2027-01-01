@@ -92,10 +92,11 @@ class VehicleDevelopmentUseCasesTest {
 
         val refreshed = requireNotNull(planning.currentSession.value?.quarterly?.proposal)
         assertEquals(com.jaroapps.automotivetycoon.core.domain.model.ManagementProposalResponse.PENDING, refreshed.response)
-        assertTrue(refreshed.proposedDecisions.productOrders.keys.contains(
+        val launchedProductId = requireNotNull(
             games.currentGame.value!!.vehicleDevelopmentProjects.getValue(project.id).launchedProductId
-        ))
-        assertEquals(1, company.productIds.size)
+        )
+        assertTrue(refreshed.proposedDecisions.productOrders.containsKey(launchedProductId))
+        assertEquals(2, games.currentGame.value!!.companies.getValue(company.id).productIds.size)
     }
 
     @Test

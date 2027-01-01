@@ -1,0 +1,131 @@
+package com.jaroapps.automotivetycoon.feature.products.domain.usecase
+
+import com.jaroapps.automotivetycoon.core.domain.model.*
+import com.jaroapps.automotivetycoon.feature.newgame.data.InMemoryGameRepository
+import com.jaroapps.automotivetycoon.feature.newgame.domain.factory.NewGameFactory
+import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
+import com.jaroapps.automotivetycoon.feature.quarter.data.InMemoryManagementPlanningRepository
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.AnnualManagementPlan
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementDecisionReview
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanSource
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanningSession
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementSpending
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class VehicleDevelopmentUseCasesTest {
+
+    @Test
+    fun startingProjectRequiresApprovedAnnualRnDBudgetAndStoresProject() = runBlocking {
+        val state = world()
+        val games = InMemoryGameRepository()
+        val planning = InMemoryManagementPlanningRepository()
+        games.save(state)
+        planning.save(session(state, rAndDBudgetMajorUnits = 20_000_000L))
+        val project = newProject(state)
+
+        val updated = StartVehicleDevelopmentProjectUseCase(games, planning).invoke(project)
+
+        assertEquals(project, updated.vehicleDevelopmentProjects[project.id])
+        assertEquals(state.companies.getValue(state.playerCompanyId).cash,
+            updated.companies.getValue(state.playerCompanyId).cash)
+        assertEquals(updated, games.currentGame.value)
+    }
+
+    @Test
+    fun startingProjectRejectsMissingAnnualApprovalOrInsufficientRAndDBudget() = runBlocking {
+        val state = world()
+        val games = InMemoryGameRepository()
+        val planning = InMemoryManagementPlanningRepository()
+        games.save(state)
+        planning.save(
+            ManagementPlanningSession(
+                gameSaveId = state.saveId,
+                period = state.calendar,
+                yearToDateSpending = ManagementSpending.zero(state.baseCurrency)
+            )
+        )
+        val useCase = StartVehicleDevelopmentProjectUseCase(games, planning)
+        assertTrue(runCatching { useCase.invoke(newProject(state)) }.isFailure)
+
+        planning.save(session(state, rAndDBudgetMajorUnits = 1L))
+        assertTrue(runCatching { useCase.invoke(newProject(state)) }.isFailure)
+        assertTrue(games.currentGame.value?.vehicleDevelopmentProjects.isNullOrEmpty())
+    }
+
+    @Test
+    fun completedProjectLaunchAddsActiveProductToCompanyPortfolio() = runBlocking {
+        val state = world()
+        val company = state.companies.getValue(state.playerCompanyId)
+        val baseProject = newProject(state)
+        val completed = baseProject
+            .recordPaidQuarter(riskRoll = 0.99)
+            .recordPaidQuarter(riskRoll = 0.99)
+        val withCompletedProject = state.copy(
+            vehicleDevelopmentProjects = mapOf(completed.id to completed)
+        )
+        val games = InMemoryGameRepository()
+        games.save(withCompletedProject)
+
+        val updated = LaunchVehicleDevelopmentProjectUseCase(games).invoke(completed.id)
+        val launched = updated.vehicleDevelopmentProjects.getValue(completed.id)
+        val product = updated.products.getValue(requireNotNull(launched.launchedProductId))
+
+        assertEquals(VehicleDevelopmentStatus.LAUNCHED, launched.status)
+        assertEquals(ProductStatus.ACTIVE, product.status)
+        assertEquals(completed.resolvedQualityIndex, product.qualityIndex)
+        assertTrue(updated.companies.getValue(company.id).productIds.contains(product.id))
+        assertEquals(completed.modelName, product.name)
+        assertEquals(completed.targetSegment, product.targetSegment)
+    }
+
+    private fun session(
+        state: GameState,
+        rAndDBudgetMajorUnits: Long
+    ) = ManagementPlanningSession(
+        gameSaveId = state.saveId,
+        period = state.calendar,
+        annual = ManagementDecisionReview(
+            approvedDecisions = AnnualManagementPlan(
+                year = state.calendar.year,
+                strategicFocus = MarketSegment.FAMILY,
+                marketResearchLevel = com.jaroapps.automotivetycoon.feature.quarter.domain.model.MarketResearchLevel.NONE,
+                annualSpendingLimits = ManagementSpending(
+                    marketing = Money.zero(state.baseCurrency),
+                    marketResearch = Money.zero(state.baseCurrency),
+                    researchAndDevelopment = Money.fromMajorUnits(rAndDBudgetMajorUnits, state.baseCurrency),
+                    capitalInvestment = Money.zero(state.baseCurrency)
+                ),
+                minimumCashReserve = Money.zero(state.baseCurrency)
+            ),
+            source = ManagementPlanSource.PLAYER_MANUAL
+        ),
+        yearToDateSpending = ManagementSpending.zero(state.baseCurrency)
+    )
+
+    private fun newProject(state: GameState) =
+        com.jaroapps.automotivetycoon.feature.products.domain.model.VehicleDevelopmentProjectFactory.create(
+            id = VehicleDevelopmentProjectId("development-${state.saveId}-nova"),
+            companyId = state.playerCompanyId,
+            brandId = state.companies.getValue(state.playerCompanyId).brandIds.single(),
+            modelName = "Nova",
+            targetSegment = MarketSegment.FAMILY,
+            duration = VehicleDevelopmentDuration.FAST,
+            risk = VehicleDevelopmentRisk.BALANCED,
+            currency = state.baseCurrency
+        )
+
+    private fun world() = NewGameFactory().create(
+        NewGameConfig(
+            companyName = "Development Motors",
+            brandName = "Development",
+            strategicProfile = StrategicProfile.FAMILY,
+            targetSegment = MarketSegment.FAMILY,
+            initialCapitalMajorUnits = 250_000_000L,
+            directorArchetype = DirectorArchetype.BALANCED,
+            worldSeed = 6_201_270_5L
+        )
+    )
+}

@@ -13,6 +13,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductId
 import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
+import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 import kotlin.math.roundToInt
 
 /**
@@ -159,8 +160,8 @@ object DirectorManagementProposalGenerator {
             .sortedBy { it.id.value }
         if (products.isEmpty()) return emptyMap()
 
-        val targetUnits = company.productionCapacityUnitsPerQuarter -
-            company.productionCapacityUnitsPerQuarter / 4L
+        val availableCapacity = state.productionCapacityFor(company.id, state.calendar).totalCapacityUnits
+        val targetUnits = availableCapacity - availableCapacity / 4L
         val base = targetUnits / products.size
         val remainder = (targetUnits % products.size).toInt()
         return products.mapIndexed { index, product ->

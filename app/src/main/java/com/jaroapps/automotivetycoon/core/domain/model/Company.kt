@@ -29,3 +29,13 @@ data class Company(
         require(productIds.none { it.value.isBlank() }) { "Company product IDs must not be blank." }
     }
 }
+
+
+enum class ManagementMode {
+    MANUAL,
+    DIRECTOR_ASSISTED
+}
+
+/** A missing director is an explicit manual-management mode, not a hidden AI policy. */
+val Company.managementMode: ManagementMode
+    get() = if (directorId == null) ManagementMode.MANUAL else ManagementMode.DIRECTOR_ASSISTED

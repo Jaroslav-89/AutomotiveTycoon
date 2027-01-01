@@ -22,7 +22,9 @@ class NewGameFactoryTest {
         val company = state.companies.getValue(state.playerCompanyId)
 
         assertNull(company.directorId)
-        assertTrue(state.directors.isEmpty())
+        assertEquals(DirectorArchetype.entries.toSet(), state.directors.values.map { it.archetype }.toSet())
+        assertEquals(DirectorArchetype.entries.size, state.directors.size)
+        assertEquals(ManagementMode.MANUAL, company.managementMode)
         assertEquals(GamePhase.PLANNING, state.phase)
         assertEquals(2027, state.calendar.year)
         assertEquals(1, state.calendar.quarter)
@@ -37,6 +39,8 @@ class NewGameFactoryTest {
 
         assertEquals(DirectorArchetype.MARKET_ADAPTER, director.archetype)
         assertEquals(DirectorArchetype.MARKET_ADAPTER.displayName, director.name)
+        assertEquals(DirectorArchetype.entries.size, state.directors.size)
+        assertEquals(ManagementMode.DIRECTOR_ASSISTED, company.managementMode)
         assertEquals(company.id, state.playerCompanyId)
     }
 

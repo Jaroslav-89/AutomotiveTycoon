@@ -376,3 +376,16 @@ Company.directorId является nullable-ссылкой. null означае
 HeadquartersViewModel подписывается на GameRepository.currentGame и преобразует доменное состояние в UiState. Compose не читает GameRepository и не вызывает NewGameFactory напрямую.
 
 InMemoryGameRepository существует только для проверки сквозного потока создания мира. Полный процесс закрытия/запуска приложения пока не сохраняет прогресс. Перед появлением этой гарантии необходимо подключить Room, сериализовать полный GameState, директоров, управленческие предложения, текущие планы и состояние случайности, а затем покрыть round-trip и миграции тестами.
+
+
+## Management planning and director succession contracts
+
+The game layer uses its own contracts rather than importing the mathematical-model runner. `AnnualManagementPlan` and `ManagementSpending` live in `feature/quarter/domain/model`, next to `QuarterOrders`, because they coordinate annual budgets with product/brand quarter orders. The shared core `ManagementProposal<TDecision>` remains generic and does not depend on feature types.
+
+`ApprovedManagementPlan` binds a target `GameCalendar`, an annual plan, quarter orders and separate approval metadata for annual and quarterly decisions. Manual, player-approved director and AI sources produce the same `ExecutableManagementOrders` shape. `ManagementPlanApprovalFactory` accepts only reviewed proposals whose executable decisions exactly match the approved payload. The plan validator calls `QuarterOrdersValidator`, checks base-currency amounts, year-to-date plus current-quarter budgets, available cash and the desired minimum cash reserve.
+
+The validator receives year-to-date spending from the caller. It does not derive actual spending by subtracting cash balances, because cash also changes through revenue, production, debt and other financial events. The future `QuarterResolution`/report must supply audited expense totals. R&D and capital investment exist as annual budget envelopes only until engineering projects and factory assets have real execution contracts.
+
+`DirectorAppointment` is part of the core GameState aggregate. `DirectorAppointmentPolicy.scheduleForNextQuarter` records a pending change without mutating Company.directorId. The future quarter-start workflow calls `applyAtQuarterStart` after the calendar moves and before decisions are formed. Applied appointments remain in GameState history. GameStateValidator checks director/company references, chronology, duplicate company-quarter appointments and effective/status consistency.
+
+The initial factory creates deterministic IDs for the full seven-director roster. Only the selected archetype is assigned to the player's company; no selection means `Company.managementMode == MANUAL`. Changing to null at a later quarter uses the same appointment path.

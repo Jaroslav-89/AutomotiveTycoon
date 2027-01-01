@@ -13,7 +13,9 @@ data class GameState(
     val brands: Map<BrandId, Brand>,
     val market: MarketState,
     val products: Map<ProductId, VehicleModel> = emptyMap(),
-    val directors: Map<DirectorId, Director> = emptyMap()
+    val directors: Map<DirectorId, Director> = emptyMap(),
+    /** Scheduled and applied director changes; applied entries are retained as history. */
+    val directorAppointments: List<DirectorAppointment> = emptyList()
 ) {
     init {
         require(schemaVersion > 0) { "Save schema version must be positive." }
@@ -237,6 +239,91 @@ object GameStateValidator {
                 )
             }
         }
+
+        state.directorAppointments.forEachIndexed { index, appointment ->
+            val path = "directorAppointments[$index]"
+            if (state.companies[appointment.companyId] == null) {
+                add(
+                    GameStateValidationIssue(
+                        code = "director_appointment_company_missing",
+                        path = "$path.companyId",
+                        message = "Director appointment references a company that does not exist."
+                    )
+                )
+            }
+            appointment.previousDirectorId?.let { directorId ->
+                if (state.directors[directorId] == null) {
+                    add(
+                        GameStateValidationIssue(
+                            code = "director_appointment_previous_director_missing",
+                            path = "$path.previousDirectorId",
+                            message = "Director appointment references a previous director that does not exist."
+                        )
+                    )
+                }
+            }
+            appointment.newDirectorId?.let { directorId ->
+                if (state.directors[directorId] == null) {
+                    add(
+                        GameStateValidationIssue(
+                            code = "director_appointment_new_director_missing",
+                            path = "$path.newDirectorId",
+                            message = "Director appointment references a new director that does not exist."
+                        )
+                    )
+                }
+            }
+            when (appointment.status) {
+                DirectorAppointmentStatus.SCHEDULED -> if (
+                    appointment.effectiveFrom.toQuarterIndex() <= state.calendar.toQuarterIndex()
+                ) {
+                    add(
+                        GameStateValidationIssue(
+                            code = "director_appointment_overdue",
+                            path = "$path.effectiveFrom",
+                            message = "A scheduled director appointment must be applied at its quarter boundary."
+                        )
+                    )
+                }
+                DirectorAppointmentStatus.APPLIED -> if (
+                    appointment.effectiveFrom.toQuarterIndex() > state.calendar.toQuarterIndex()
+                ) {
+                    add(
+                        GameStateValidationIssue(
+                            code = "director_appointment_applied_early",
+                            path = "$path.status",
+                            message = "A director appointment cannot be applied before its effective quarter."
+                        )
+                    )
+                }
+            }
+        }
+
+        if (state.directorAppointments.map { it.effectiveFrom.toQuarterIndex() } !=
+            state.directorAppointments.map { it.effectiveFrom.toQuarterIndex() }.sorted()
+        ) {
+            add(
+                GameStateValidationIssue(
+                    code = "director_appointments_out_of_order",
+                    path = "directorAppointments",
+                    message = "Director appointment history must be stored chronologically."
+                )
+            )
+        }
+
+        state.directorAppointments
+            .groupBy { it.companyId to it.effectiveFrom }
+            .filterValues { it.size > 1 }
+            .keys
+            .forEach { (companyId, effectiveFrom) ->
+                add(
+                    GameStateValidationIssue(
+                        code = "duplicate_director_appointment",
+                        path = "directorAppointments[$companyId,$effectiveFrom]",
+                        message = "Only one director change can be scheduled for a company in a quarter."
+                    )
+                )
+            }
 
         state.companies.values.mapNotNull { it.directorId }
             .groupingBy { it }

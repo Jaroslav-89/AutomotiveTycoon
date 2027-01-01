@@ -75,11 +75,10 @@ data class ManagementPlanningSession(
             require(proposal.period == ManagementProposalPeriod.QUARTERLY)
             require(proposal.targetYear == period.year && proposal.targetQuarter == period.quarter)
         }
-        require(yearToDateSpending.marketing.currency ==
-            annual.approvedDecisions?.annualSpendingLimits?.marketing?.currency
-                ?: yearToDateSpending.marketing.currency
-        ) {
-            "Year-to-date spending and the annual plan must use the same currency."
+        annual.approvedDecisions?.let { plan ->
+            require(yearToDateSpending.marketing.currency == plan.annualSpendingLimits.marketing.currency) {
+                "Year-to-date spending and the annual plan must use the same currency."
+            }
         }
     }
 

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -14,7 +13,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -22,18 +20,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentDuration
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentRisk
 import com.jaroapps.automotivetycoon.feature.products.domain.model.VehicleDevelopmentProjectFactory
+import com.jaroapps.automotivetycoon.core.domain.model.Money
+import java.text.NumberFormat
+import java.util.Currency
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -56,15 +55,14 @@ fun ProductsScreen(modifier: Modifier = Modifier) {
     val segment = MarketSegment.valueOf(selectedSegmentName)
     val duration = VehicleDevelopmentDuration.valueOf(selectedDurationName)
     val risk = VehicleDevelopmentRisk.valueOf(selectedRiskName)
-    val currency = state.products.firstOrNull()
-    val estimatedBudget = if (state.hasActiveGame) {
-        val currencyCode = state.products.firstOrNull()?.let { _ ->
-            // The game currency is reflected by the formatted cash/limits. The
-            // actual value is calculated in the view model before submission.
-            null
-        }
-        null
-    } else null
+    val estimatedBudget = state.currency?.let { currencyCode ->
+        VehicleDevelopmentProjectFactory.estimatedBudget(
+            segment = segment,
+            duration = duration,
+            risk = risk,
+            currency = currencyCode
+        )
+    }
 
     Column(
         modifier = modifier
@@ -157,7 +155,7 @@ fun ProductsScreen(modifier: Modifier = Modifier) {
                             Text("Риск: ${project.riskLabel} · Бюджет: ${project.totalBudgetText}")
                             Text("Оплачено: ${project.paidBudgetText} · ${project.progressLabel}")
                             androidx.compose.material3.LinearProgressIndicator(
-                                progress = { project.progressFraction },
+                                progress = project.progressFraction,
                                 modifier = Modifier.fillMaxWidth()
                             )
                             project.nextInstallmentText?.let {
@@ -257,6 +255,14 @@ fun ProductsScreen(modifier: Modifier = Modifier) {
                         }
                     }
 
+                    estimatedBudget?.let { budget ->
+                        Text(
+                            "Оценочный бюджет: ${budget.formatForProductsScreen()}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
                     SectionTitle("Профиль риска")
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         VehicleDevelopmentRisk.entries.forEach { option ->
@@ -344,6 +350,13 @@ private fun InfoCard(title: String, message: String) {
             )
         }
     }
+}
+
+@Composable
+private fun Money.formatForProductsScreen(): String {
+    val formatter = NumberFormat.getCurrencyInstance()
+    formatter.currency = Currency.getInstance(currency.name)
+    return formatter.format(minorUnits.toDouble() / currency.minorUnitsPerMajorUnit)
 }
 
 @Composable

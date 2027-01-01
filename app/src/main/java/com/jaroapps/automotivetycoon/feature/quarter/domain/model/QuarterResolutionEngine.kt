@@ -12,7 +12,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.GameStateValidator
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductId
-import com.jaroapps.automotivetycoon.core.domain.model.ProductDevelopmentStatus
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentStatus
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProject
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProjectId
 import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
@@ -436,8 +436,8 @@ object QuarterResolutionEngine {
         val updatedDevelopmentProjects = mutableMapOf<VehicleDevelopmentProjectId, VehicleDevelopmentProject>()
 
         developmentProjects.forEach { project ->
-            if (project.status != ProductDevelopmentStatus.IN_PROGRESS &&
-                project.status != ProductDevelopmentStatus.PAUSED
+            if (project.status != VehicleDevelopmentStatus.IN_PROGRESS &&
+                project.status != VehicleDevelopmentStatus.PAUSED
             ) return@forEach
 
             val installment = project.nextInstallment().minorUnits

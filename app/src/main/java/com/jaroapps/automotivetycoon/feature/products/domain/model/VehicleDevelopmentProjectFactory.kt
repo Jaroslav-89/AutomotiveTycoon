@@ -5,7 +5,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
 import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
-import com.jaroapps.automotivetycoon.core.domain.model.ProductDevelopmentStatus
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentStatus
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentDuration
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProject
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProjectId
@@ -58,7 +58,7 @@ object VehicleDevelopmentProjectFactory {
             totalBudget = budget,
             amountPaid = Money.zero(currency),
             quartersCompleted = 0,
-            status = ProductDevelopmentStatus.IN_PROGRESS
+            status = VehicleDevelopmentStatus.IN_PROGRESS
         )
     }
 
@@ -80,7 +80,7 @@ object VehicleDevelopmentProjectFactory {
             .multiply(BigInteger.valueOf(segmentMultiplier))
             .multiply(BigInteger.valueOf(risk.budgetMultiplierBasisPoints))
         val denominator = BigInteger.valueOf(100_000_000L)
-        val rounded = numerator.add(denominator.divide(BigInteger.TWO))
+        val rounded = numerator.add(denominator.divide(BigInteger.valueOf(2L)))
             .divide(denominator)
             .longValueExact()
         return Money(rounded.coerceAtLeast(1L), currency)

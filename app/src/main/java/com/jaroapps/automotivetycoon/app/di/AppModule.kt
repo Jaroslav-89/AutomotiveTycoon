@@ -3,6 +3,9 @@ package com.jaroapps.automotivetycoon.app.di
 import androidx.room.Room
 import com.jaroapps.automotivetycoon.feature.headquarters.presentation.HeadquartersViewModel
 import com.jaroapps.automotivetycoon.feature.operations.presentation.ProductionAssetsViewModel
+import com.jaroapps.automotivetycoon.feature.products.presentation.ProductsViewModel
+import com.jaroapps.automotivetycoon.feature.products.domain.usecase.StartVehicleDevelopmentProjectUseCase
+import com.jaroapps.automotivetycoon.feature.products.domain.usecase.LaunchVehicleDevelopmentProjectUseCase
 import com.jaroapps.automotivetycoon.feature.production.domain.usecase.AddProductionLineUseCase
 import com.jaroapps.automotivetycoon.feature.production.domain.usecase.BuildFactoryUseCase
 import com.jaroapps.automotivetycoon.feature.production.domain.usecase.SignManufacturingContractUseCase
@@ -49,9 +52,12 @@ val appModule = module {
     factory { BuildFactoryUseCase(get()) }
     factory { AddProductionLineUseCase(get()) }
     factory { SignManufacturingContractUseCase(get()) }
+    factory { StartVehicleDevelopmentProjectUseCase(get(), get()) }
+    factory { LaunchVehicleDevelopmentProjectUseCase(get()) }
 
     viewModel { HeadquartersViewModel(get()) }
     viewModel { NewGameViewModel(get(), get()) }
     viewModel { ManagementPlanningViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { ProductionAssetsViewModel(get(), get(), get(), get()) }
+    viewModel { ProductsViewModel(get(), get(), get(), get()) }
 }

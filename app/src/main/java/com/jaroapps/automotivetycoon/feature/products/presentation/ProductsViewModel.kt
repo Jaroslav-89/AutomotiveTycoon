@@ -3,12 +3,13 @@ package com.jaroapps.automotivetycoon.feature.products.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jaroapps.automotivetycoon.core.domain.model.BrandId
+import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
-import com.jaroapps.automotivetycoon.core.domain.model.ProductDevelopmentStatus
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentStatus
 import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentDuration
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProjectId
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 data class ProductBrandUiItem(
     val id: BrandId,
@@ -70,6 +72,7 @@ data class ProductsUiState(
     val companyName: String? = null,
     val periodLabel: String? = null,
     val cashText: String = "—",
+    val currency: CurrencyCode? = null,
     val annualRAndDBudgetText: String = "—",
     val rAndDSpentYtdText: String = "—",
     val rAndDAvailableText: String = "—",
@@ -194,8 +197,8 @@ class ProductsViewModel(
         val committedNextInstallments = game.vehicleDevelopmentProjects.values
             .filter {
                 it.companyId == company.id &&
-                    (it.status == ProductDevelopmentStatus.IN_PROGRESS ||
-                        it.status == ProductDevelopmentStatus.PAUSED)
+                    (it.status == VehicleDevelopmentStatus.IN_PROGRESS ||
+                        it.status == VehicleDevelopmentStatus.PAUSED)
             }
             .fold(Money.zero(game.baseCurrency)) { total, project ->
                 total + project.nextInstallment()
@@ -229,8 +232,8 @@ class ProductsViewModel(
             .sortedBy { it.id.value }
             .map { project ->
                 val remainingInstallment = if (
-                    project.status == ProductDevelopmentStatus.IN_PROGRESS ||
-                    project.status == ProductDevelopmentStatus.PAUSED
+                    project.status == VehicleDevelopmentStatus.IN_PROGRESS ||
+                    project.status == VehicleDevelopmentStatus.PAUSED
                 ) project.nextInstallment().formatForDashboard() else null
                 VehicleDevelopmentUiItem(
                     id = project.id,
@@ -248,12 +251,12 @@ class ProductsViewModel(
                         "${(it * 100.0).roundToInt()}%"
                     },
                     statusLabel = when (project.status) {
-                        ProductDevelopmentStatus.IN_PROGRESS -> "В разработке"
-                        ProductDevelopmentStatus.PAUSED -> "Приостановлен"
-                        ProductDevelopmentStatus.COMPLETED -> "Готов к запуску"
-                        ProductDevelopmentStatus.LAUNCHED -> "Запущен"
+                        VehicleDevelopmentStatus.IN_PROGRESS -> "В разработке"
+                        VehicleDevelopmentStatus.PAUSED -> "Приостановлен"
+                        VehicleDevelopmentStatus.COMPLETED -> "Готов к запуску"
+                        VehicleDevelopmentStatus.LAUNCHED -> "Запущен"
                     },
-                    canLaunch = project.status == ProductDevelopmentStatus.COMPLETED
+                    canLaunch = project.status == VehicleDevelopmentStatus.COMPLETED
                 )
             }
         return ProductsUiState(
@@ -263,6 +266,7 @@ class ProductsViewModel(
             companyName = company.name,
             periodLabel = "${game.calendar.year} · Q${game.calendar.quarter}",
             cashText = company.cash.formatForDashboard(),
+            currency = game.baseCurrency,
             annualRAndDBudgetText = rAndDLimit.formatForDashboard(),
             rAndDSpentYtdText = ytdRAndD.formatForDashboard(),
             rAndDAvailableText = remainingRAndD.formatForDashboard(),
@@ -280,5 +284,4 @@ class ProductsViewModel(
         return formatter.format(minorUnits.toDouble() / currency.minorUnitsPerMajorUnit)
     }
 
-    private fun Double.roundToInt() = kotlin.math.roundToInt()
 }

@@ -4,7 +4,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.GameStateValidator
-import com.jaroapps.automotivetycoon.core.domain.model.ProductDevelopmentStatus
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentStatus
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProject
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProjectId
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
@@ -38,7 +38,7 @@ class StartVehicleDevelopmentProjectUseCase(
         require(project.brandId in company.brandIds) {
             "The selected brand is not owned by the player company."
         }
-        require(project.status == ProductDevelopmentStatus.IN_PROGRESS &&
+        require(project.status == VehicleDevelopmentStatus.IN_PROGRESS &&
             project.quartersCompleted == 0 &&
             project.amountPaid.isZero()
         ) {
@@ -61,7 +61,7 @@ class StartVehicleDevelopmentProjectUseCase(
         require(state.vehicleDevelopmentProjects.values.none {
             it.companyId == company.id &&
                 it.brandId == project.brandId &&
-                it.status != ProductDevelopmentStatus.LAUNCHED &&
+                it.status != VehicleDevelopmentStatus.LAUNCHED &&
                 it.modelName.equals(project.modelName, ignoreCase = true)
         }) {
             "A development project with this model name is already active."
@@ -82,8 +82,8 @@ class StartVehicleDevelopmentProjectUseCase(
         val committedThisQuarter = state.vehicleDevelopmentProjects.values
             .filter {
                 it.companyId == company.id &&
-                    (it.status == ProductDevelopmentStatus.IN_PROGRESS ||
-                        it.status == ProductDevelopmentStatus.PAUSED)
+                    (it.status == VehicleDevelopmentStatus.IN_PROGRESS ||
+                        it.status == VehicleDevelopmentStatus.PAUSED)
             }
             .fold(0L) { total, active ->
                 Math.addExact(total, active.nextInstallment().minorUnits)

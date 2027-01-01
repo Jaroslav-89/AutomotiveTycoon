@@ -5,7 +5,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.GameStateValidator
 import com.jaroapps.automotivetycoon.core.domain.model.ProductId
-import com.jaroapps.automotivetycoon.core.domain.model.ProductDevelopmentStatus
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentStatus
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProjectId
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleModel
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
@@ -33,7 +33,7 @@ class LaunchVehicleDevelopmentProjectUseCase(
         require(project.companyId == company.id) {
             "The player can only launch projects owned by their company."
         }
-        require(project.status == ProductDevelopmentStatus.COMPLETED) {
+        require(project.status == VehicleDevelopmentStatus.COMPLETED) {
             "The development project must be completed before launch."
         }
         require(project.brandId in company.brandIds) {

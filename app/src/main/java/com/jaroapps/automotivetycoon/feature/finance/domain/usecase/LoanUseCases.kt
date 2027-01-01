@@ -1,6 +1,7 @@
 package com.jaroapps.automotivetycoon.feature.finance.domain.usecase
 
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
+import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.LoanContract
 import com.jaroapps.automotivetycoon.core.domain.model.LoanId
@@ -18,7 +19,7 @@ class AcceptLoanOfferUseCase(
         val company = requireNotNull(state.companies[state.playerCompanyId]) {
             "Player company does not exist."
         }
-        require(company.status.name == "ACTIVE") { "Only an active company can borrow." }
+        require(company.status == CompanyStatus.ACTIVE) { "Only an active company can borrow." }
         require(principal.currency == state.baseCurrency && principal.minorUnits > 0L) {
             "Loan principal must be positive and use the game currency."
         }

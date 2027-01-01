@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -19,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -31,6 +34,7 @@ import org.koin.androidx.compose.koinViewModel
 fun FinanceScreen(modifier: Modifier = Modifier) {
     val viewModel: LoansViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var repaymentToConfirm by remember { mutableStateOf<com.jaroapps.automotivetycoon.core.domain.model.LoanId?>(null) }
 
     Column(
         modifier = modifier
@@ -166,7 +170,7 @@ fun FinanceScreen(modifier: Modifier = Modifier) {
                                 style = MaterialTheme.typography.bodySmall
                             )
                             OutlinedButton(
-                                onClick = { viewModel.repay(loan.id) },
+                                onClick = { repaymentToConfirm = loan.id },
                                 enabled = state.canRepay && !state.isBusy,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -193,6 +197,31 @@ fun FinanceScreen(modifier: Modifier = Modifier) {
                 CircularProgressIndicator()
             }
         }
+    }
+    repaymentToConfirm?.let { loanId ->
+        val loan = state.activeLoans.firstOrNull { it.id == loanId }
+        AlertDialog(
+            onDismissRequest = { repaymentToConfirm = null },
+            title = { Text("Досрочное погашение") },
+            text = {
+                Text(
+                    loan?.let { "Будет списано ${it.earlyRepaymentTotalText}, включая комиссию банка. Операция закроет весь кредит." }
+                        ?: "Кредитный договор больше недоступен."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        repaymentToConfirm = null
+                        viewModel.repay(loanId)
+                    },
+                    enabled = state.canRepay && loan != null
+                ) { Text("Погасить") }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { repaymentToConfirm = null }) { Text("Отмена") }
+            }
+        )
     }
 }
 

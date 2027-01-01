@@ -10,12 +10,12 @@
 
 Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже, если формулировки расходятся.
 
-- **Текущая feature-ветка:** `feature/production-assets`; code head `5f97d356f5c48b7509c1ca3c011fe147bd722f73`.
+- **Текущая feature-ветка:** `feature/production-assets`; последний проверенный code commit `4a30fb98af0f1357ebace88265dce6bc9ce03596` (документация после него также обновлена).
 - **Стек:** `feature/production-assets` → `feature/room-persistence` (PR #15) → `feature/ai-competitor-market` (PR #14) → `docs/playable-game-roadmap` (PR #13) → `feature/quarter-resolution-engine` (PR #12).
 - **Текущий PR:** Draft PR #16, base `feature/room-persistence`, OPEN, Draft, unmerged.
 - **Parent PR #15:** OPEN, Draft, unmerged; никакой merge в цепочке не выполнялся.
 - **Последний успешный CI persistence-кода:** run #99 — SUCCESS: `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `assembleDebug`.
-- **CI production-assets:** run #120 проверяет code head `5f97d356f5c48b7509c1ca3c011fe147bd722f73`; результат ещё проверяется.
+- **CI production-assets:** [run #121 — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53210205116) для code commit `4a30fb98af0f1357ebace88265dce6bc9ce03596`; прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`.
 - **PR #1–#16:** открытые Draft PR, не слиты.
 - **`main` и `dev`:** остаются на исходном scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка ещё не интегрирована.
 - **Что уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots и атомарное сохранение квартала; собственные заводы/линии, строительство и расширение, временные контракты внешней сборки; отдельные метрики собственной/контрактной мощности в квартальном отчёте; Operations screen.

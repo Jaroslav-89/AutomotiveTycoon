@@ -10,11 +10,13 @@ data class ProductQuarterResult(
     val productName: String,
     val segment: MarketSegment,
     val openingInventoryUnits: Long,
+    val openingInventoryBookValue: Money,
     val requestedProductionUnits: Long,
     val producedUnits: Long,
     val demandUnits: Long,
     val unitsSold: Long,
     val closingInventoryUnits: Long,
+    val closingInventoryBookValue: Money,
     val listPrice: Money,
     val revenue: Money,
     val productionCashCost: Money,
@@ -22,11 +24,13 @@ data class ProductQuarterResult(
 ) {
     init {
         require(openingInventoryUnits >= 0L)
+        require(openingInventoryBookValue.currency == listPrice.currency && !openingInventoryBookValue.isNegative())
         require(requestedProductionUnits >= 0L)
         require(producedUnits in 0L..requestedProductionUnits)
         require(demandUnits >= 0L)
         require(unitsSold in 0L..minOf(demandUnits, openingInventoryUnits + producedUnits))
         require(closingInventoryUnits == openingInventoryUnits + producedUnits - unitsSold)
+        require(closingInventoryBookValue.currency == listPrice.currency && !closingInventoryBookValue.isNegative())
     }
 }
 

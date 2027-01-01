@@ -4,7 +4,6 @@ import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import java.math.BigInteger
 import kotlin.math.floor
-import kotlin.math.ln
 import kotlin.math.roundToLong
 
 /** Exact integer money helpers used at explicit economic rounding boundaries. */
@@ -14,6 +13,17 @@ internal fun Money.scaleByBasisPoints(basisPoints: Long): Money {
         .multiply(BigInteger.valueOf(basisPoints))
     val rounded = numerator.add(BigInteger.valueOf(5_000L))
         .divide(BigInteger.valueOf(10_000L))
+    return Money(rounded.longValueExact(), currency)
+}
+
+internal fun Money.proportionalShare(numerator: Long, denominator: Long): Money {
+    require(numerator >= 0L && denominator > 0L && numerator <= denominator) {
+        "A money allocation ratio must be between zero and one."
+    }
+    val scaled = BigInteger.valueOf(minorUnits)
+        .multiply(BigInteger.valueOf(numerator))
+    val rounded = scaled.add(BigInteger.valueOf(denominator / 2L))
+        .divide(BigInteger.valueOf(denominator))
     return Money(rounded.longValueExact(), currency)
 }
 

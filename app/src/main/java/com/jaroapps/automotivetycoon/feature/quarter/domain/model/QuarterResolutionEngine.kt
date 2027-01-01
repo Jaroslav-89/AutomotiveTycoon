@@ -184,13 +184,21 @@ object QuarterResolutionEngine {
                 nextMarket.macroEconomy.inputCostIndex
             )
             val productRevenue = product.listPrice * sold
-            val productCogs = unitCost * sold
             val productProductionCost = productionCostByProduct[productId] ?: Money.zero(currency)
-            val inventoryCost = unitCost * closingInventory
-            val productStorage = inventoryCost.scaleByBasisPoints(80L)
-            val productObsolescence = inventoryCost.scaleByBasisPoints(40L)
+            val availableBookValue = product.inventoryBookValue + productProductionCost
+            val productCogs = if (available == 0L || sold == 0L) {
+                Money.zero(currency)
+            } else {
+                availableBookValue.proportionalShare(sold, available)
+            }
+            val closingInventoryBookValue = availableBookValue - productCogs
+            val productStorage = closingInventoryBookValue.scaleByBasisPoints(80L)
+            val productObsolescence = closingInventoryBookValue.scaleByBasisPoints(40L)
 
-            productsAfterSales[productId] = product.copy(inventoryUnits = closingInventory)
+            productsAfterSales[productId] = product.copy(
+                inventoryUnits = closingInventory,
+                inventoryBookValue = closingInventoryBookValue
+            )
             soldByProduct[productId] = sold
             revenueByProduct[productId] = productRevenue
             revenue += productRevenue
@@ -202,11 +210,13 @@ object QuarterResolutionEngine {
                 productName = product.name,
                 segment = product.targetSegment,
                 openingInventoryUnits = product.inventoryUnits,
+                openingInventoryBookValue = product.inventoryBookValue,
                 requestedProductionUnits = requestedByProduct[productId] ?: 0L,
                 producedUnits = produced,
                 demandUnits = demand,
                 unitsSold = sold,
                 closingInventoryUnits = closingInventory,
+                closingInventoryBookValue = closingInventoryBookValue,
                 listPrice = product.listPrice,
                 revenue = productRevenue,
                 productionCashCost = productProductionCost,
@@ -300,9 +310,9 @@ object QuarterResolutionEngine {
             operatingProfit = operatingProfit,
             netCashFlow = netCashFlow,
             productionCapacityUnits = company.productionCapacityUnitsPerQuarter,
-            requestedProductionUnits = requestedByProduct.values.fold(0L, Math::addExact),
-            unitsProduced = producedByProduct.values.fold(0L, Math::addExact),
-            unitsSold = soldByProduct.values.fold(0L, Math::addExact),
+            requestedProductionUnits = requestedByProduct.values.fold(0L) { total, value -> Math.addExact(total, value) },
+            unitsProduced = producedByProduct.values.fold(0L) { total, value -> Math.addExact(total, value) },
+            unitsSold = soldByProduct.values.fold(0L) { total, value -> Math.addExact(total, value) },
             endingInventoryUnits = productResults.sumOf { it.closingInventoryUnits },
             actualManagementSpending = actualManagementSpending,
             products = productResults,

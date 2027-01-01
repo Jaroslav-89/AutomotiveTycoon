@@ -5,6 +5,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.ManagementMode
+import com.jaroapps.automotivetycoon.core.domain.model.managementMode
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
 import com.jaroapps.automotivetycoon.core.domain.model.GameStateValidator

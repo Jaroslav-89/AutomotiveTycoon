@@ -89,7 +89,7 @@
 ### Этап 1 — игровой фундамент
 - [x] Согласован переход на feature-first Clean Architecture по образцу DailyBrain.
 - [x] Общие игровые модели перенесены в core/domain/model, квартальные заказы — в feature/quarter/domain/model.
-- [x] Подключены Navigation Compose, Koin, Lifecycle ViewModel и Coroutines/Flow; навигация и HQ экран переведены на новый подход. CI run #17 — success на commit `f9bc1929057ed297f3c8754caf914cf9d3c91d41`; CI run #18 — success на актуальном commit `43f834e644dc4010a99da25967ba7fe7a1473397`: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53172266887.
+- [x] Подключены Navigation Compose, Koin, Lifecycle ViewModel и Coroutines/Flow; навигация и HQ экран переведены на новый подход. CI run #17 — success на commit `f9bc1929057ed297f3c8754caf914cf9d3c91d41`; CI run #18 — success на последнем проверенном code commit `43f834e644dc4010a99da25967ba7fe7a1473397`: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53172266887.
 - [x] Удалить демонстрационный Greeting и создать базовую Compose-навигацию (CI run #3 — success).
 - [x] Создать первую версию доменных типов GameState, GameCalendar, Company, Market и Brand; unit tests и debug build прошли CI run #6.
 - [x] Определить VehicleModel, QuarterOrders и командную валидацию; unit tests и debug build прошли CI run #8.
@@ -166,5 +166,5 @@
 - PR #3: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/3 — адаптивная UI-оболочка, Draft, base `feature/android-ci`. CI run #3 — success на кодовом commit `c2cd7a517de4a32e50ecdd1917e4063eb217a432`.
 - PR #4: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/4 — доменная основа, Draft, base `feature/adaptive-game-shell`. CI run #6 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53167035371, commit `303a3a1af4b448c572036e98271aa8f5da9a7d7f`.
 - PR #5: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/5 — продукты и квартальные заказы, Draft, base `feature/game-state-domain-foundation`. CI run #8 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53168193036; code commit `e5f2eb1841a9a5a94e46a53b1da651e5d6fec092`.
-- PR #6: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/6 — архитектурная основа, Draft, base `feature/product-quarter-order-contract`. CI run #17 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53171676302; CI run #18 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53172266887; актуальный commit `43f834e644dc4010a99da25967ba7fe7a1473397`.
+- PR #6: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/6 — архитектурная основа, Draft, base `feature/product-quarter-order-contract`. CI run #17 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53171676302; CI run #18 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53172266887; последний проверенный code commit `43f834e644dc4010a99da25967ba7fe7a1473397`. Последующий commit `01c4dc33eec4432eea31d6bd8216951efdc702c8` содержит только обновление README и PROJECT_STATE.
 - Все PR #1–#6 остаются открытыми Draft; слияние не выполнялось.

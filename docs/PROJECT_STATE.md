@@ -10,12 +10,12 @@
 
 Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже, если формулировки расходятся.
 
-- **Текущая feature-ветка:** `feature/product-development`; проверяемый code commit `007a4707da0e7a96fd8b25ad4fb4ba8e98315681`.
+- **Текущая feature-ветка:** `feature/product-development`; последний проверенный code commit `f7a4273e9e60d99d4adc6d9c52f5076d21a8de11` (последующие изменения документации отдельно).
 - **Стек:** `feature/product-development` (Draft PR #17) → `feature/production-assets` (Draft PR #16) → `feature/room-persistence` (Draft PR #15) → `feature/ai-competitor-market` (PR #14) → `docs/playable-game-roadmap` (PR #13).
 - **Текущий PR:** Draft PR #17, base `feature/production-assets`, открыт отдельно; merge не выполнялся.
 - **Parent PR #16:** OPEN/Draft/mergeable, base `feature/room-persistence`; PR #15 также OPEN/Draft. Никакой PR в цепочке не слит.
 - **Последний production-assets CI:** run #121 — SUCCESS для commit `4a30fb98af0f1357ebace88265dce6bc9ce03596`.
-- **CI product development:** run #135 проверяет code commit `007a4707da0e7a96fd8b25ad4fb4ba8e98315681`; результат будет указан после завершения.
+- **CI product development:** [run #136 — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53213648291) для code commit `f7a4273e9e60d99d4adc6d9c52f5076d21a8de11`; прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`.
 - **`main` и `dev`:** остаются на исходном scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка ещё не интегрирована.
 - **Что уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots и атомарное сохранение квартала; собственные заводы/линии, строительство и расширение, временные контракты; базовые проекты разработки моделей с выбором срока/риска/цены/качества, R&D-траншами, поквартальным прогрессом, вероятностным quality shortfall и явным запуском; экран Products показывает модельный ряд и проекты.
 - **R&D и финансирование:** запуск проекта требует утверждённого годового R&D envelope и денег на первый транш. Квартальный resolver платит равные точные транши только при наличии cash после обязательных расходов и остатка R&D-бюджета; иначе проект PAUSED и автоматически возобновляется при появлении финансирования. Фактический R&D расход учитывается в P&L, cash flow и YTD spending.

@@ -2,6 +2,7 @@ package com.jaroapps.automotivetycoon.feature.products.domain.usecase
 
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
+import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.GameStateValidator
 import com.jaroapps.automotivetycoon.core.domain.model.ProductId
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentStatus

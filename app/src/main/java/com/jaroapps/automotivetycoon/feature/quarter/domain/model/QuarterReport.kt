@@ -84,8 +84,7 @@ data class CompetitorQuarterResult(
     val ownedProductionCapacityUnits: Long = productionCapacityUnits,
     val contractedProductionCapacityUnits: Long = 0L,
     val unitsProducedInOwnedFacilities: Long = unitsProduced,
-    val unitsProducedByContractors: Long = 0L,
-    val researchAndDevelopmentSpend: Money = actualManagementSpending.researchAndDevelopment
+    val unitsProducedByContractors: Long = 0L
 ) {
     init {
         require(companyName.isNotBlank())
@@ -138,7 +137,8 @@ data class QuarterReport(
     val ownedProductionCapacityUnits: Long = productionCapacityUnits,
     val contractedProductionCapacityUnits: Long = 0L,
     val unitsProducedInOwnedFacilities: Long = unitsProduced,
-    val unitsProducedByContractors: Long = 0L
+    val unitsProducedByContractors: Long = 0L,
+    val researchAndDevelopmentSpend: Money = actualManagementSpending.researchAndDevelopment
 ) {
     init {
         require(saveId.isNotBlank())

@@ -15,6 +15,7 @@ data class Company(
     val cash: Money,
     val debt: Money,
     val brandIds: Set<BrandId>,
+    val productIds: Set<ProductId> = emptySet(),
     val status: CompanyStatus = CompanyStatus.ACTIVE
 ) {
     init {
@@ -23,5 +24,6 @@ data class Company(
         require(!cash.isNegative()) { "Company cash cannot be negative." }
         require(!debt.isNegative()) { "Company debt cannot be negative." }
         require(brandIds.none { it.value.isBlank() }) { "Company brand IDs must not be blank." }
+        require(productIds.none { it.value.isBlank() }) { "Company product IDs must not be blank." }
     }
 }

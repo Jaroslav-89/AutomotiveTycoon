@@ -11,7 +11,8 @@ data class GameState(
     val playerCompanyId: CompanyId,
     val companies: Map<CompanyId, Company>,
     val brands: Map<BrandId, Brand>,
-    val market: MarketState
+    val market: MarketState,
+    val products: Map<ProductId, VehicleModel> = emptyMap()
 ) {
     init {
         require(schemaVersion > 0) { "Save schema version must be positive." }
@@ -29,13 +30,13 @@ data class GameStateValidationIssue(
  * Validates relationships across the game-state aggregate.
  *
  * Individual model constructors validate their own fields. This validator
- * checks references between companies, brands, the player company and market.
+ * checks references between companies, brands, products, the player company
+ * and market currencies.
  */
 object GameStateValidator {
 
     fun validate(state: GameState): List<GameStateValidationIssue> = buildList {
-        val playerCompany = state.companies[state.playerCompanyId]
-        if (playerCompany == null) {
+        if (state.companies[state.playerCompanyId] == null) {
             add(
                 GameStateValidationIssue(
                     code = "player_company_missing",
@@ -96,6 +97,27 @@ object GameStateValidator {
                     )
                 }
             }
+
+            company.productIds.forEach { productId ->
+                val product = state.products[productId]
+                if (product == null) {
+                    add(
+                        GameStateValidationIssue(
+                            code = "company_product_missing",
+                            path = "companies[$key].productIds",
+                            message = "Company references a product that does not exist: ${productId.value}."
+                        )
+                    )
+                } else if (product.brandId !in company.brandIds) {
+                    add(
+                        GameStateValidationIssue(
+                            code = "company_product_brand_mismatch",
+                            path = "companies[$key].productIds",
+                            message = "Company product must use one of the company's brands."
+                        )
+                    )
+                }
+            }
         }
 
         state.brands.forEach { (key, brand) ->
@@ -126,6 +148,68 @@ object GameStateValidator {
                         message = "Brand owner must list this brand in its brand IDs."
                     )
                 )
+            }
+        }
+
+        state.products.forEach { (key, product) ->
+            if (key != product.id) {
+                add(
+                    GameStateValidationIssue(
+                        code = "product_key_mismatch",
+                        path = "products[$key]",
+                        message = "Product map key does not match the product's own ID."
+                    )
+                )
+            }
+
+            if (product.listPrice.currency != state.baseCurrency) {
+                add(
+                    GameStateValidationIssue(
+                        code = "product_price_currency_mismatch",
+                        path = "products[$key].listPrice",
+                        message = "Product list price must use the game world's base currency."
+                    )
+                )
+            }
+
+            if (product.unitProductionCost.currency != state.baseCurrency) {
+                add(
+                    GameStateValidationIssue(
+                        code = "product_cost_currency_mismatch",
+                        path = "products[$key].unitProductionCost",
+                        message = "Product unit cost must use the game world's base currency."
+                    )
+                )
+            }
+
+            val brand = state.brands[product.brandId]
+            if (brand == null) {
+                add(
+                    GameStateValidationIssue(
+                        code = "product_brand_missing",
+                        path = "products[$key].brandId",
+                        message = "Product references a brand that does not exist."
+                    )
+                )
+            } else {
+                val owner = state.companies[brand.companyId]
+                if (owner == null) {
+                    add(
+                        GameStateValidationIssue(
+                            code = "product_owner_missing",
+                            path = "products[$key].brandId",
+                            message = "Product brand owner does not exist."
+                        )
+                    )
+                } else if (product.id !in owner.productIds) {
+                    add(
+                        GameStateValidationIssue(
+                            code = "product_not_linked_to_owner",
+                            path = "products[$key].brandId",
+                            message = "The company that owns the product brand must list this product."
+                        )
+                    )
+                }
             }
         }
 

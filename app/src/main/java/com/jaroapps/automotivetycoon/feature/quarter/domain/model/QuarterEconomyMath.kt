@@ -1,0 +1,117 @@
+package com.jaroapps.automotivetycoon.feature.quarter.domain.model
+
+import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
+import com.jaroapps.automotivetycoon.core.domain.model.Money
+import java.math.BigInteger
+import kotlin.math.floor
+import kotlin.math.ln
+import kotlin.math.roundToLong
+
+/** Exact integer money helpers used at explicit economic rounding boundaries. */
+internal fun Money.scaleByBasisPoints(basisPoints: Long): Money {
+    require(basisPoints >= 0L) { "A money multiplier cannot be negative." }
+    val numerator = BigInteger.valueOf(minorUnits)
+        .multiply(BigInteger.valueOf(basisPoints))
+    val rounded = numerator.add(BigInteger.valueOf(5_000L))
+        .divide(BigInteger.valueOf(10_000L))
+    return Money(rounded.longValueExact(), currency)
+}
+
+internal fun Money.scaleByFactor(factor: Double): Money {
+    require(factor.isFinite() && factor >= 0.0) {
+        "A money multiplier must be finite and non-negative."
+    }
+    val basisPoints = (factor * 10_000.0).roundToLong()
+    return scaleByBasisPoints(basisPoints)
+}
+
+internal fun moneyFromMajorUnits(
+    majorUnits: Long,
+    currency: CurrencyCode
+): Money = Money.fromMajorUnits(majorUnits, currency)
+
+/** Reference market tuning kept separate from stable MarketSegment identity. */
+internal data class MarketSegmentEconomyParameters(
+    val referencePriceMajorUnits: Long,
+    val priceElasticity: Double,
+    val fixedOverheadMultiplier: Double,
+    val designObsolescenceRate: Double
+)
+
+internal fun MarketSegment.economyParameters(): MarketSegmentEconomyParameters = when (this) {
+    MarketSegment.ECONOMY -> MarketSegmentEconomyParameters(20_000L, 1.75, 0.90, 0.006)
+    MarketSegment.FAMILY -> MarketSegmentEconomyParameters(31_000L, 1.45, 1.00, 0.007)
+    MarketSegment.SUV -> MarketSegmentEconomyParameters(38_000L, 1.20, 1.10, 0.009)
+    MarketSegment.SPORT -> MarketSegmentEconomyParameters(56_000L, 1.00, 1.30, 0.014)
+    MarketSegment.PREMIUM -> MarketSegmentEconomyParameters(72_000L, 0.70, 1.55, 0.015)
+}
+
+internal fun affordabilityMultiplier(
+    segment: MarketSegment,
+    averageOfferPriceMajorUnits: Double,
+    averageBuyerBudgetMajorUnits: Double
+): Double {
+    if (!averageOfferPriceMajorUnits.isFinite() || averageOfferPriceMajorUnits <= 0.0 ||
+        !averageBuyerBudgetMajorUnits.isFinite() || averageBuyerBudgetMajorUnits <= 0.0
+    ) return 1.0
+
+    val elasticity = segment.economyParameters().priceElasticity
+    val exponent = (
+        4.0 * elasticity * (averageOfferPriceMajorUnits / averageBuyerBudgetMajorUnits - 1.0)
+    ).coerceIn(-30.0, 30.0)
+    return (1.0 / (1.0 + kotlin.math.exp(exponent))).coerceIn(0.08, 1.0)
+}
+
+internal fun modelAgeAppealMultiplier(segment: MarketSegment, ageQuarters: Int): Double =
+    (1.0 - ageQuarters.coerceAtLeast(0) *
+        segment.economyParameters().designObsolescenceRate).coerceAtLeast(0.48)
+
+internal fun brandAppealMultiplier(brand: Brand, segment: MarketSegment): Double = (
+    0.82 + brand.awareness * 0.08 + brand.reputation * 0.08 +
+        brand.satisfaction * 0.08 + brand.loyaltyBySegment.getValue(segment) * 0.13
+    ).coerceIn(0.75, 1.20)
+
+internal fun weightedLongAllocation(
+    total: Long,
+    weights: List<Pair<String, Double>>
+): Map<String, Long> {
+    require(total >= 0L)
+    if (weights.isEmpty() || total == 0L) return weights.associate { it.first to 0L }
+    require(weights.all { it.second.isFinite() && it.second >= 0.0 })
+    val weightTotal = weights.sumOf { it.second }
+    if (weightTotal <= 0.0) return weights.associate { it.first to 0L }
+
+    data class Share(val key: String, val base: Long, val remainder: Double)
+    val shares = weights.map { (key, weight) ->
+        val exact = total.toDouble() * weight / weightTotal
+        val base = floor(exact).toLong().coerceIn(0L, total)
+        Share(key, base, exact - base.toDouble())
+    }
+    val allocation = shares.associate { it.key to it.base }.toMutableMap()
+    var remainder = total - shares.sumOf { it.base }
+    shares.sortedWith(compareByDescending<Share> { it.remainder }.thenBy { it.key })
+        .forEach { share ->
+            if (remainder > 0L) {
+                allocation[share.key] = Math.addExact(allocation.getValue(share.key), 1L)
+                remainder--
+            }
+        }
+    return allocation
+}
+
+/** Deterministic SplitMix64 stream. The advanced state is written back to GameState. */
+internal class QuarterRandom(initialState: Long) {
+    var state: Long = initialState
+        private set
+
+    fun nextDouble(minimum: Double = 0.0, maximum: Double = 1.0): Double {
+        require(minimum.isFinite() && maximum.isFinite() && maximum >= minimum)
+        state += -7046029254386353131L
+        var value = state
+        value = (value xor (value ushr 30)) * -4658895280553007687L
+        value = (value xor (value ushr 27)) * -7723592293110705685L
+        value = value xor (value ushr 31)
+        val unit = (value ushr 11).toDouble() / 9_007_199_254_740_992.0
+        return minimum + (maximum - minimum) * unit
+    }
+}

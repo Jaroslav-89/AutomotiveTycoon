@@ -8,6 +8,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductId
 import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
+import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 
 /**
  * Deterministic competitor policy. It only observes the pre-resolution state:

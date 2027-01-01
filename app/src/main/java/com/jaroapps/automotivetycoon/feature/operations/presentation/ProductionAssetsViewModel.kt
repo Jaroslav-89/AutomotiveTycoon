@@ -35,6 +35,7 @@ data class FactoryFacilityUiItem(
     val constructionQuartersRemaining: Int,
     val ratedCapacityUnits: Long,
     val activeCapacityUnits: Long,
+    val quarterlyFixedCostText: String,
     val lineCount: Int
 )
 
@@ -227,6 +228,9 @@ class ProductionAssetsViewModel(
                 constructionQuartersRemaining = facility.constructionQuartersRemaining,
                 ratedCapacityUnits = ratedCapacity,
                 activeCapacityUnits = activeCapacity,
+                quarterlyFixedCostText = lines.fold(Money.zero(baseCurrency)) { total, line ->
+                    total + line.fixedOperatingCostPerQuarter
+                }.formatForDashboard(),
                 lineCount = lines.size
             )
         }

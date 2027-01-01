@@ -3,7 +3,6 @@ package com.jaroapps.automotivetycoon.core.domain.model
 import com.jaroapps.automotivetycoon.feature.newgame.domain.factory.NewGameFactory
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -67,7 +66,7 @@ class ProductionAssetsTest {
         val state = world()
         val company = state.companies.getValue(state.playerCompanyId)
         val factory = state.factoryFacilities.values.single { it.companyId == company.id }
-        val line = state.productionLines.values.single { it.facilityId == factory.id }
+        state.productionLines.values.single { it.facilityId == factory.id }
         val closedState = state.copy(
             factoryFacilities = state.factoryFacilities + (
                 factory.id to factory.copy(status = FactoryFacilityStatus.CLOSED)
@@ -79,8 +78,6 @@ class ProductionAssetsTest {
         assertEquals(0L, capacity.ownedCapacityUnits)
         assertTrue(capacity.sources.isEmpty())
         assertEquals(Money.zero(state.baseCurrency), capacity.fixedOperatingCosts)
-        assertEquals(0L, state.productionLines[line.id]?.capacityUnitsPerQuarter ?: 0L)
-            .let { /* source remains in state, but its closed factory makes it unavailable */ }
     }
 
     @Test

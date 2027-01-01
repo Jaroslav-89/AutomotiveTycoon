@@ -11,7 +11,6 @@ import com.jaroapps.automotivetycoon.core.domain.model.ManagementProposalId
 import com.jaroapps.automotivetycoon.core.domain.model.ManagementProposalPeriod
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
-import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
 import kotlin.math.roundToInt
 
 /**
@@ -193,10 +192,11 @@ object DirectorManagementProposalGenerator {
             } else {
                 matchingProducts.map { it.qualityIndex }.average()
             }
-            val brandLoyalty = brands
-                .map { it.loyaltyBySegment.getValue(segment) }
-                .average()
-                .takeIf(Double::isFinite) ?: 0.25
+            val brandLoyalty = if (brands.isEmpty()) {
+                0.25
+            } else {
+                brands.map { it.loyaltyBySegment.getValue(segment) }.average()
+            }
             val priceEase = 1.0 - market.priceSensitivity
 
             marketReach * (0.25 + director.traits.marketInsight * 0.15) +

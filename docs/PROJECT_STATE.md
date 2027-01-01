@@ -56,7 +56,7 @@
 - [x] Добавлен Android CI workflow для unit tests и debug APK.
 - [x] Подтверждён успешный запуск CI после исправления Android SDK package ID.
 - [ ] Реализован первый игровой вертикальный срез.
-- [x] Зафиксирован доменный контракт директора и жизненного цикла управленческих предложений; CI нового PR ожидается.
+- [x] Зафиксирован доменный контракт директора и жизненного цикла управленческих предложений; CI run #19 — SUCCESS: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53174503395 (commit `3ae76ad7c9a5b0b14d098c7d434ac9d3dce6d565`).
 - [x] Проверить продуктовую модель и QuarterOrders в CI run #8 и открыть Draft PR #5.
 - [x] Подтвердить CI для актуального доменного commit и обновить PR #4 (run #6 — success).
 - [x] Адаптивная UI-оболочка проверена в CI run #3: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53165757299
@@ -175,5 +175,5 @@
 - PR #4: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/4 — доменная основа, Draft, base `feature/adaptive-game-shell`. CI run #6 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53167035371, commit `303a3a1af4b448c572036e98271aa8f5da9a7d7f`.
 - PR #5: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/5 — продукты и квартальные заказы, Draft, base `feature/game-state-domain-foundation`. CI run #8 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53168193036; code commit `e5f2eb1841a9a5a94e46a53b1da651e5d6fec092`.
 - PR #6: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/6 — архитектурная основа, Draft, base `feature/product-quarter-order-contract`. CI run #17 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53171676302; CI run #18 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53172266887; последний проверенный code commit `43f834e644dc4010a99da25967ba7fe7a1473397`. Последующий commit `ce45564f431a8babb36a0ddc3fe3b991223335df` обновляет документацию.
-- PR #7: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/7 — доменные модели директоров и управленческих предложений, Draft, stacked base `feature/clean-architecture-foundation`; CI pending.
-- Все PR #1–#6 остаются открытыми Draft; слияние не выполнялось.
+- PR #7: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/7 — доменные модели директоров и управленческих предложений, Draft, stacked base `feature/clean-architecture-foundation`. CI run #19 — SUCCESS: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53174503395, commit `3ae76ad7c9a5b0b14d098c7d434ac9d3dce6d565`.
+- Все PR #1–#7 остаются открытыми Draft; слияние не выполнялось.

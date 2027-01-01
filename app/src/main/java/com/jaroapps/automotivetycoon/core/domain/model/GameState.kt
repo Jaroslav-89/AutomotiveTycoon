@@ -15,7 +15,10 @@ data class GameState(
     val products: Map<ProductId, VehicleModel> = emptyMap(),
     val directors: Map<DirectorId, Director> = emptyMap(),
     /** Scheduled and applied director changes; applied entries are retained as history. */
-    val directorAppointments: List<DirectorAppointment> = emptyList()
+    val directorAppointments: List<DirectorAppointment> = emptyList(),
+    val factoryFacilities: Map<FactoryFacilityId, FactoryFacility> = emptyMap(),
+    val productionLines: Map<ProductionLineId, ProductionLine> = emptyMap(),
+    val contractManufacturingAgreements: Map<ManufacturingContractId, ContractManufacturingAgreement> = emptyMap()
 ) {
     init {
         require(schemaVersion > 0) { "Save schema version must be positive." }
@@ -349,6 +352,88 @@ object GameStateValidator {
                     )
                 )
             }
+
+        state.factoryFacilities.forEach { (key, facility) ->
+            if (key != facility.id) {
+                add(
+                    GameStateValidationIssue(
+                        code = "factory_facility_key_mismatch",
+                        path = "factoryFacilities[$key]",
+                        message = "Factory facility map key does not match the facility ID."
+                    )
+                )
+            }
+            if (state.companies[facility.companyId] == null) {
+                add(
+                    GameStateValidationIssue(
+                        code = "factory_owner_missing",
+                        path = "factoryFacilities[$key].companyId",
+                        message = "Factory facility references a company that does not exist."
+                    )
+                )
+            }
+        }
+
+        state.productionLines.forEach { (key, line) ->
+            if (key != line.id) {
+                add(
+                    GameStateValidationIssue(
+                        code = "production_line_key_mismatch",
+                        path = "productionLines[$key]",
+                        message = "Production line map key does not match the line ID."
+                    )
+                )
+            }
+            val facility = state.factoryFacilities[line.facilityId]
+            if (facility == null) {
+                add(
+                    GameStateValidationIssue(
+                        code = "production_line_facility_missing",
+                        path = "productionLines[$key].facilityId",
+                        message = "Production line references a factory that does not exist."
+                    )
+                )
+            }
+            if (line.fixedOperatingCostPerQuarter.currency != state.baseCurrency) {
+                add(
+                    GameStateValidationIssue(
+                        code = "production_line_currency_mismatch",
+                        path = "productionLines[$key].fixedOperatingCostPerQuarter",
+                        message = "Production line operating cost must use the game world's base currency."
+                    )
+                )
+            }
+        }
+
+        state.contractManufacturingAgreements.forEach { (key, contract) ->
+            if (key != contract.id) {
+                add(
+                    GameStateValidationIssue(
+                        code = "manufacturing_contract_key_mismatch",
+                        path = "contractManufacturingAgreements[$key]",
+                        message = "Manufacturing contract map key does not match the contract ID."
+                    )
+                )
+            }
+            if (state.companies[contract.companyId] == null) {
+                add(
+                    GameStateValidationIssue(
+                        code = "manufacturing_contract_company_missing",
+                        path = "contractManufacturingAgreements[$key].companyId",
+                        message = "Manufacturing contract references a company that does not exist."
+                    )
+                )
+            }
+            if (contract.quarterlyFee.currency != state.baseCurrency) {
+                add(
+                    GameStateValidationIssue(
+                        code = "manufacturing_contract_currency_mismatch",
+                        path = "contractManufacturingAgreements[$key].quarterlyFee",
+                        message = "Manufacturing contract fee must use the game world's base currency."
+                    )
+                )
+            }
+        }
 
         state.market.segments.forEach { (segment, marketSegment) ->
             if (marketSegment.averageBuyerBudget.currency != state.baseCurrency) {

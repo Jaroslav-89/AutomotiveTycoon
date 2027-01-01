@@ -7,6 +7,11 @@ import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
 import com.jaroapps.automotivetycoon.core.domain.model.Director
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorId
+import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacility
+import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacilityId
+import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacilityStatus
+import com.jaroapps.automotivetycoon.core.domain.model.ProductionLine
+import com.jaroapps.automotivetycoon.core.domain.model.ProductionLineId
 import com.jaroapps.automotivetycoon.core.domain.model.EconomicCyclePhase
 import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
@@ -28,8 +33,9 @@ import kotlin.math.roundToLong
  * Builds the initial world as a pure, reproducible domain operation.
  *
  * The player company starts with one brand and one product. Four deterministic
- * AI competitors populate the initial market; physical plants and lines remain
- * represented by an abstract company-wide quarterly quota for now.
+ * AI competitors populate the initial market. Every company starts with one
+ * operational factory and one production line; later capacity can be added
+ * through construction projects or temporary contract manufacturing.
  */
 class NewGameFactory {
 
@@ -103,9 +109,12 @@ class NewGameFactory {
                 .roundToLong().coerceAtLeast(MINIMUM_STARTING_CAPACITY_UNITS)
         )
 
+        val playerProductionAssets = starterProductionAssets(company, currency)
         val aiCompanies = mutableMapOf<CompanyId, Company>()
         val aiBrands = mutableMapOf<BrandId, Brand>()
         val aiProducts = mutableMapOf<ProductId, VehicleModel>()
+        val aiFacilities = mutableMapOf<FactoryFacilityId, FactoryFacility>()
+        val aiLines = mutableMapOf<ProductionLineId, ProductionLine>()
         AI_COMPETITOR_TEMPLATES.forEachIndexed { index, template ->
             val suffix = (index + 1).toString()
             val companyId = CompanyId("ai-company-${config.worldSeed}-" + suffix)
@@ -155,6 +164,9 @@ class NewGameFactory {
             aiCompanies[companyId] = competitorCompany
             aiBrands[brandId] = competitorBrand
             aiProducts[productId] = competitorProduct
+            val productionAssets = starterProductionAssets(competitorCompany, currency)
+            aiFacilities[productionAssets.first.id] = productionAssets.first
+            aiLines[productionAssets.second.id] = productionAssets.second
         }
 
         val state = GameState(
@@ -170,7 +182,9 @@ class NewGameFactory {
             brands = mapOf(playerBrandId to brand) + aiBrands,
             market = initialMarket(currency),
             products = mapOf(playerProductId to product) + aiProducts,
-            directors = directors
+            directors = directors,
+            factoryFacilities = mapOf(playerProductionAssets.first.id to playerProductionAssets.first) + aiFacilities,
+            productionLines = mapOf(playerProductionAssets.second.id to playerProductionAssets.second) + aiLines
         )
 
         GameStateValidator.requireValid(state)
@@ -199,6 +213,33 @@ class NewGameFactory {
                 )
             }
         )
+
+    private fun starterProductionAssets(
+        company: Company,
+        currency: com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
+    ): Pair<FactoryFacility, ProductionLine> {
+        val facilityId = FactoryFacilityId("factory-${company.id.value}-starter")
+        val lineId = ProductionLineId("line-${company.id.value}-main")
+        val facility = FactoryFacility(
+            id = facilityId,
+            companyId = company.id,
+            name = "${company.name} Assembly Plant",
+            location = "Home market",
+            status = FactoryFacilityStatus.OPERATIONAL
+        )
+        val line = ProductionLine(
+            id = lineId,
+            facilityId = facilityId,
+            name = "Main assembly line",
+            capacityUnitsPerQuarter = company.productionCapacityUnitsPerQuarter,
+            unitCostMultiplierBasisPoints = 10_000L,
+            fixedOperatingCostPerQuarter = Money.fromMajorUnits(
+                Math.multiplyExact(company.productionCapacityUnitsPerQuarter, 165L),
+                currency
+            )
+        )
+        return facility to line
+    }
 
     private fun directorId(seed: Long, archetype: DirectorArchetype) =
         DirectorId("director-$seed-${archetype.name.lowercase()}")

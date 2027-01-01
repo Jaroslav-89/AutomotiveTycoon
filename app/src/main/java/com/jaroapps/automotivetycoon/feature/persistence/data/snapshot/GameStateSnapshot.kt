@@ -24,6 +24,14 @@ import com.jaroapps.automotivetycoon.core.domain.model.ProductId
 import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
 import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleModel
+import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacility
+import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacilityId
+import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacilityStatus
+import com.jaroapps.automotivetycoon.core.domain.model.ProductionLine
+import com.jaroapps.automotivetycoon.core.domain.model.ProductionLineId
+import com.jaroapps.automotivetycoon.core.domain.model.ProductionLineStatus
+import com.jaroapps.automotivetycoon.core.domain.model.ContractManufacturingAgreement
+import com.jaroapps.automotivetycoon.core.domain.model.ManufacturingContractId
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -41,7 +49,43 @@ internal data class GameStateSnapshot(
     val market: MarketSnapshot,
     val products: List<ProductSnapshot>,
     val directors: List<DirectorSnapshot>,
-    val directorAppointments: List<DirectorAppointmentSnapshot>
+    val directorAppointments: List<DirectorAppointmentSnapshot>,
+    val factoryFacilities: List<FactoryFacilitySnapshot> = emptyList(),
+    val productionLines: List<ProductionLineSnapshot> = emptyList(),
+    val manufacturingContracts: List<ManufacturingContractSnapshot> = emptyList()
+)
+
+@Serializable
+internal data class FactoryFacilitySnapshot(
+    val id: String,
+    val companyId: String,
+    val name: String,
+    val location: String,
+    val status: String,
+    val constructionQuartersRemaining: Int
+)
+
+@Serializable
+internal data class ProductionLineSnapshot(
+    val id: String,
+    val facilityId: String,
+    val name: String,
+    val capacityUnitsPerQuarter: Long,
+    val unitCostMultiplierBasisPoints: Long,
+    val fixedOperatingCostPerQuarter: MoneySnapshot,
+    val status: String
+)
+
+@Serializable
+internal data class ManufacturingContractSnapshot(
+    val id: String,
+    val companyId: String,
+    val manufacturerName: String,
+    val capacityUnitsPerQuarter: Long,
+    val unitCostMultiplierBasisPoints: Long,
+    val quarterlyFee: MoneySnapshot,
+    val effectiveFrom: CalendarSnapshot,
+    val effectiveUntil: CalendarSnapshot
 )
 
 @Serializable
@@ -227,6 +271,39 @@ internal fun GameState.toSnapshot() = GameStateSnapshot(
             effectiveFrom = appointment.effectiveFrom.toSnapshot(),
             status = appointment.status.name
         )
+    },
+    factoryFacilities = factoryFacilities.values.sortedBy { it.id.value }.map { facility ->
+        FactoryFacilitySnapshot(
+            id = facility.id.value,
+            companyId = facility.companyId.value,
+            name = facility.name,
+            location = facility.location,
+            status = facility.status.name,
+            constructionQuartersRemaining = facility.constructionQuartersRemaining
+        )
+    },
+    productionLines = productionLines.values.sortedBy { it.id.value }.map { line ->
+        ProductionLineSnapshot(
+            id = line.id.value,
+            facilityId = line.facilityId.value,
+            name = line.name,
+            capacityUnitsPerQuarter = line.capacityUnitsPerQuarter,
+            unitCostMultiplierBasisPoints = line.unitCostMultiplierBasisPoints,
+            fixedOperatingCostPerQuarter = line.fixedOperatingCostPerQuarter.toSnapshot(),
+            status = line.status.name
+        )
+    },
+    manufacturingContracts = contractManufacturingAgreements.values.sortedBy { it.id.value }.map { contract ->
+        ManufacturingContractSnapshot(
+            id = contract.id.value,
+            companyId = contract.companyId.value,
+            manufacturerName = contract.manufacturerName,
+            capacityUnitsPerQuarter = contract.capacityUnitsPerQuarter,
+            unitCostMultiplierBasisPoints = contract.unitCostMultiplierBasisPoints,
+            quarterlyFee = contract.quarterlyFee.toSnapshot(),
+            effectiveFrom = contract.effectiveFrom.toSnapshot(),
+            effectiveUntil = contract.effectiveUntil.toSnapshot()
+        )
     }
 )
 
@@ -322,6 +399,42 @@ internal fun GameStateSnapshot.toDomain(): GameState {
                 effectiveFrom = item.effectiveFrom.toDomain(),
                 status = enumValueOf<DirectorAppointmentStatus>(item.status)
             )
+        },
+        factoryFacilities = factoryFacilities.associate { item ->
+            val facility = FactoryFacility(
+                id = FactoryFacilityId(item.id),
+                companyId = CompanyId(item.companyId),
+                name = item.name,
+                location = item.location,
+                status = enumValueOf<FactoryFacilityStatus>(item.status),
+                constructionQuartersRemaining = item.constructionQuartersRemaining
+            )
+            facility.id to facility
+        },
+        productionLines = productionLines.associate { item ->
+            val line = ProductionLine(
+                id = ProductionLineId(item.id),
+                facilityId = FactoryFacilityId(item.facilityId),
+                name = item.name,
+                capacityUnitsPerQuarter = item.capacityUnitsPerQuarter,
+                unitCostMultiplierBasisPoints = item.unitCostMultiplierBasisPoints,
+                fixedOperatingCostPerQuarter = item.fixedOperatingCostPerQuarter.toDomain(),
+                status = enumValueOf<ProductionLineStatus>(item.status)
+            )
+            line.id to line
+        },
+        contractManufacturingAgreements = manufacturingContracts.associate { item ->
+            val contract = ContractManufacturingAgreement(
+                id = ManufacturingContractId(item.id),
+                companyId = CompanyId(item.companyId),
+                manufacturerName = item.manufacturerName,
+                capacityUnitsPerQuarter = item.capacityUnitsPerQuarter,
+                unitCostMultiplierBasisPoints = item.unitCostMultiplierBasisPoints,
+                quarterlyFee = item.quarterlyFee.toDomain(),
+                effectiveFrom = item.effectiveFrom.toDomain(),
+                effectiveUntil = item.effectiveUntil.toDomain()
+            )
+            contract.id to contract
         }
     )
     GameStateValidator.requireValid(result)

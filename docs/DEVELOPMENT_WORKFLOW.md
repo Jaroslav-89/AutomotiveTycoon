@@ -118,8 +118,8 @@ RoomGameRepository является production adapter; InMemoryGameRepository �
 1. Прочитать `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP_TO_PLAYABLE_GAME.md` и этот workflow.
 2. Повторно проверить GitHub branches, PR #1–#14, head/base SHA и завершённые CI runs.
 3. Проверить исходный код родительской ветки; не полагаться только на текст предыдущего чата.
-4. Следующий рекомендуемый feature slice — production assets и contract manufacturing: реальные заводы/линии, собственные и внешние мощности, сроки и денежные обязательства.
-5. Затем реализовать проекты новых моделей с выбором срока/риска, динамические кредитные договоры и расширенные экраны рынка/финансов.
+4. Следующий рекомендуемый feature slice — product development: реальные проекты новых моделей, варианты длительности/стоимости/риска, прогресс по кварталам и вывод в портфель.
+5. Затем реализовать dynamic loans и расширенные экраны рынка/финансов; после этого расширять поставщиков, компоненты и экономику эксплуатации заводов.
 6. Сохранять единый command contract и validator/executor для player/director/AI; pending предложения не должны исполняться.
 7. После задачи обновить состояние, дорожную карту и затронутые технические/UI документы; PR оставить Draft, merge не выполнять без прямого запроса пользователя.
 
@@ -158,3 +158,12 @@ RoomGameRepository является production adapter; InMemoryGameRepository �
 - QuarterReport round-trip preserves player product/segment details, competitor aggregates and market-share reconciliation.
 - Slot tests cover create/list/load/delete/active-slot fallback and no cross-slot leakage.
 - Instrumented Room tests cover durable reopen, atomic quarter commit and duplicate-commit rejection; emulator execution is required before claiming process-death recovery.
+## Production assets test requirements
+
+- Every company in a new world has an operational factory and at least one active line; initial capacity/costs remain equivalent to the previous quota-based baseline.
+- Closed facilities and inactive lines contribute no capacity or fixed operating cost; a facility under construction contributes zero until its final construction quarter closes.
+- An active contract contributes capacity and recurring quarterly fee only inside its effective period; its variable production cost uses the configured multiplier.
+- Resolver processes cheaper capacity sources first, caps output by requested units, available source capacity and remaining cash, and reports own/contracted capacity/output separately.
+- Building a factory or adding a line deducts the correct investment and rejects insufficient cash or assets owned by another company.
+- When the first factory is built in a legacy save, convert the old company quota into an operational legacy facility/line so no existing capacity disappears.
+- GameState and QuarterReport snapshot round trips preserve production assets and source breakdown; legacy JSON without production fields must still decode using the quota fallback.

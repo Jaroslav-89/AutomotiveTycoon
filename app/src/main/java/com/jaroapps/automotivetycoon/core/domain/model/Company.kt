@@ -19,7 +19,7 @@ data class Company(
     val status: CompanyStatus = CompanyStatus.ACTIVE,
     /** Null means the owner manages the company manually without director proposals. */
     val directorId: DirectorId? = null,
-    /** Abstract initial quarterly production allocation; factory assets are modelled separately later. */
+    /** Legacy capacity retained only for save games created before factory assets existed. */
     val productionCapacityUnitsPerQuarter: Long = 0L
 ) {
     init {

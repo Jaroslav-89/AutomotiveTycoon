@@ -1,0 +1,52 @@
+package com.jaroapps.automotivetycoon.navigation
+
+enum class GameSection(
+    val route: String,
+    val title: String,
+    val navigationLabel: String,
+    val navigationCode: String,
+    val description: String
+) {
+    HEADQUARTERS(
+        route = "headquarters",
+        title = "Штаб-квартира",
+        navigationLabel = "Обзор",
+        navigationCode = "HQ",
+        description = "Главная панель управления автомобильной компанией."
+    ),
+    MARKET(
+        route = "market",
+        title = "Рынок",
+        navigationLabel = "Рынок",
+        navigationCode = "MR",
+        description = "Спрос, покупатели, конкуренты и экономические циклы."
+    ),
+    PRODUCTS(
+        route = "products",
+        title = "Продукты",
+        navigationLabel = "Продукты",
+        navigationCode = "PR",
+        description = "Бренды, модельный ряд, разработка и жизненный цикл автомобилей."
+    ),
+    OPERATIONS(
+        route = "operations",
+        title = "Операции",
+        navigationLabel = "Операции",
+        navigationCode = "OP",
+        description = "Производственные мощности, поставщики, запасы и выпуск."
+    ),
+    FINANCE(
+        route = "finance",
+        title = "Финансы",
+        navigationLabel = "Финансы",
+        navigationCode = "FN",
+        description = "Денежные потоки, прибыльность, обязательства и капитал."
+    );
+
+    companion object {
+        val startDestination: String = HEADQUARTERS.route
+
+        fun fromRoute(route: String?): GameSection =
+            entries.firstOrNull { it.route == route } ?: HEADQUARTERS
+    }
+}

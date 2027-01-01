@@ -120,8 +120,17 @@ class DirectorManagementProposalGeneratorTest {
         assertNull(proposal.decisionsForExecutionOrNull())
         assertEquals(2027, proposal.targetYear)
         assertEquals(1, proposal.targetQuarter)
-        assertTrue(orders.productOrders.isEmpty())
-        assertEquals(state.companies.getValue(state.playerCompanyId).brandIds, orders.marketingBudgetsByBrand.keys)
+        val company = state.companies.getValue(state.playerCompanyId)
+        assertEquals(company.productIds, orders.productOrders.keys)
+        assertEquals(
+            company.productionCapacityUnitsPerQuarter -
+                company.productionCapacityUnitsPerQuarter / 4L,
+            orders.productOrders.values.sumOf { it.targetProductionUnits }
+        )
+        orders.productOrders.forEach { (productId, order) ->
+            assertEquals(state.products.getValue(productId).listPrice, order.plannedListPrice)
+        }
+        assertEquals(company.brandIds, orders.marketingBudgetsByBrand.keys)
         assertTrue(validation.isValid)
         assertTrue(validation.issues.none { it.severity == ManagementPlanIssueSeverity.ERROR })
     }
@@ -161,7 +170,13 @@ class DirectorManagementProposalGeneratorTest {
 
         assertEquals(MarketResearchLevel.NONE, orders.marketResearchLevel)
         assertTrue(orders.marketingBudgetsByBrand.values.all { it.isZero() })
-        assertTrue(orders.productOrders.isEmpty())
+        val company = state.companies.getValue(state.playerCompanyId)
+        assertEquals(company.productIds, orders.productOrders.keys)
+        assertEquals(
+            company.productionCapacityUnitsPerQuarter -
+                company.productionCapacityUnitsPerQuarter / 4L,
+            orders.productOrders.values.sumOf { it.targetProductionUnits }
+        )
     }
 
     @Test

@@ -8,7 +8,6 @@ import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.AnnualManagementPlan
-import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanExecutionResult
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanExecutor
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanningSession
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterOrders
@@ -125,12 +124,15 @@ class ManagementPlanningViewModel(
         val company = game.companies[game.playerCompanyId]
             ?: return ManagementPlanningUiState()
         val director = company.directorId?.let(game.directors::get)
-        val approvedPlan = session?.approvedPlanOrNull()
+        val activeSession = session?.takeIf {
+            it.gameSaveId == game.saveId && it.period == game.calendar
+        }
+        val approvedPlan = activeSession?.approvedPlanOrNull()
         val validation = approvedPlan?.let {
             ManagementPlanExecutor.prepareExecution(
                 state = game,
                 approvedPlan = it,
-                yearToDateSpending = session.yearToDateSpending
+                yearToDateSpending = activeSession.yearToDateSpending
             ).validation
         }
 
@@ -149,7 +151,7 @@ class ManagementPlanningViewModel(
                 .mapNotNull(game.products::get)
                 .firstOrNull()
                 ?.targetSegment ?: MarketSegment.ECONOMY,
-            session = session,
+            session = activeSession,
             validation = validation
         )
     }

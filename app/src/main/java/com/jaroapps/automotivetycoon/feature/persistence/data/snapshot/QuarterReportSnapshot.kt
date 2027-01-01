@@ -46,7 +46,8 @@ internal data class QuarterReportSnapshot(
     val contractedProductionCapacityUnits: Long = 0L,
     val unitsProducedInOwnedFacilities: Long = unitsProduced,
     val unitsProducedByContractors: Long = 0L,
-    val researchAndDevelopmentSpend: MoneySnapshot? = null
+    val researchAndDevelopmentSpend: MoneySnapshot? = null,
+    val loanPrincipalRepaid: MoneySnapshot? = null
 )
 
 @Serializable
@@ -139,7 +140,8 @@ internal fun QuarterReport.toSnapshot() = QuarterReportSnapshot(
     contractedProductionCapacityUnits = contractedProductionCapacityUnits,
     unitsProducedInOwnedFacilities = unitsProducedInOwnedFacilities,
     unitsProducedByContractors = unitsProducedByContractors,
-    researchAndDevelopmentSpend = researchAndDevelopmentSpend.toSnapshot()
+    researchAndDevelopmentSpend = researchAndDevelopmentSpend.toSnapshot(),
+    loanPrincipalRepaid = loanPrincipalRepaid.toSnapshot()
 )
 
 internal fun QuarterReportSnapshot.toDomain() = QuarterReport(
@@ -175,7 +177,8 @@ internal fun QuarterReportSnapshot.toDomain() = QuarterReport(
     unitsProducedInOwnedFacilities = unitsProducedInOwnedFacilities,
     unitsProducedByContractors = unitsProducedByContractors,
     researchAndDevelopmentSpend = researchAndDevelopmentSpend?.toDomain()
-        ?: actualManagementSpending.researchAndDevelopment.toDomain()
+        ?: actualManagementSpending.researchAndDevelopment.toDomain(),
+    loanPrincipalRepaid = loanPrincipalRepaid?.toDomain() ?: Money.zero(openingCash.currency)
 )
 
 private fun ProductQuarterResult.toSnapshot() = ProductQuarterResultSnapshot(

@@ -1,4 +1,12 @@
-package com.jaroapps.automotivetycoon.domain.model
+package com.jaroapps.automotivetycoon.feature.quarter.domain.model
+
+import com.jaroapps.automotivetycoon.core.domain.model.BrandId
+import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
+import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
+import com.jaroapps.automotivetycoon.core.domain.model.GameState
+import com.jaroapps.automotivetycoon.core.domain.model.Money
+import com.jaroapps.automotivetycoon.core.domain.model.ProductId
+import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
 
 /**
  * Market research affects forecast accuracy, not the actual market outcome.

@@ -13,6 +13,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.ProductionLineId
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.ProductionLineStatus
+import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
 import com.jaroapps.automotivetycoon.feature.production.domain.usecase.AddProductionLineUseCase
@@ -211,11 +212,12 @@ class ProductionAssetsViewModel(
         val facilityItems = companyFacilities.map { facility ->
             val lines = productionLines.values.filter { it.facilityId == facility.id }
             val ratedCapacity = lines.sumOf { it.capacityUnitsPerQuarter }
-            val activeCapacity = if (facility.status == FactoryFacilityStatus.OPERATIONAL) {
-                lines.filter { it.status == ProductionLineStatus.ACTIVE }.sumOf { it.capacityUnitsPerQuarter }
+            val activeLines = if (facility.status == FactoryFacilityStatus.OPERATIONAL) {
+                lines.filter { it.status == ProductionLineStatus.ACTIVE }
             } else {
-                0L
+                emptyList()
             }
+            val activeCapacity = activeLines.sumOf { it.capacityUnitsPerQuarter }
             FactoryFacilityUiItem(
                 name = facility.name,
                 location = facility.location,
@@ -227,7 +229,7 @@ class ProductionAssetsViewModel(
                 constructionQuartersRemaining = facility.constructionQuartersRemaining,
                 ratedCapacityUnits = ratedCapacity,
                 activeCapacityUnits = activeCapacity,
-                quarterlyFixedCostText = lines.fold(Money.zero(baseCurrency)) { total, line ->
+                quarterlyFixedCostText = activeLines.fold(Money.zero(baseCurrency)) { total, line ->
                     total + line.fixedOperatingCostPerQuarter
                 }.formatForDashboard(),
                 lineCount = lines.size

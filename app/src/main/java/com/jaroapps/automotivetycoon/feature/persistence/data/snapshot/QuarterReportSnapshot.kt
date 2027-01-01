@@ -4,6 +4,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
 import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
+import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductId
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.CompetitorQuarterResult
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementSpending

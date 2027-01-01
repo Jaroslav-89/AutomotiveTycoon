@@ -34,13 +34,13 @@
 - Используются Gradle 9.6.0 и Gradle daemon JDK 25 (зафиксировано в `gradle/gradle-daemon-jvm.properties`).
 - Android compile SDK и target SDK заданы как API 37; min SDK — 26.
 - Демонстрационный Greeting удалён; реализована адаптивная игровая оболочка на Compose.
-- Реализованы разделы «Штаб-квартира», «Рынок», «Продукты», «Операции» и «Финансы».
+- Реализованы разделы «Штаб-квартира», «Рынок», «Продукты», «План», «Операции» и «Финансы».
 - Навигация реализована через Navigation Compose. Нижняя панель используется при ширине окна меньше 600 dp, боковая Navigation Rail — при ширине от 600 dp.
 - Штаб-квартира отделена в feature/headquarters/presentation и использует HeadquartersViewModel + StateFlow.
 - Реализован экран новой игры с настройкой названия компании/бренда, стратегического профиля, сегмента, стартового капитала и директора/ручного режима.
 - NewGameFactory создаёт валидный начальный GameState: компанию, бренд, одну модель, рынок из пяти сегментов и каталог всех семи архетипов директоров; выбранный директор назначается компании, пустой выбор включает ручное управление.
 - InMemoryGameRepository публикует текущее состояние в StateFlow; сохранение после завершения процесса приложения пока отсутствует.
-- Главная панель содержит честное пустое состояние без выдуманных финансовых показателей; игровые данные и сохранения ещё не подключены.
+- Штаб-квартира отображает фактические стартовые данные активного GameState; выручка и прибыль пока показываются прочерками. GameState и planning session хранятся только в памяти и теряются после завершения процесса.
 - Есть шаблонные unit и instrumented tests.
 - Добавлен GitHub Actions workflow `.github/workflows/android-ci.yml`: unit tests и debug build.
 - Первая попытка CI остановилась до Gradle из-за package ID `platforms;android-37`. После исправления на `platforms;android-37.0` и установки Build-Tools 37.0.0 повторный запуск #2 завершился успешно: unit tests и debug APK build прошли.
@@ -194,7 +194,7 @@
 - PR #8: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/8 — сценарий новой игры, Draft, stacked base `feature/director-management-contract`; код включает экран формы, NewGameFactory, use case, in-memory repository и отображение GameState в штаб-квартире. CI run #20 — SUCCESS на commit `338f267b54c48fa4f82e0cc4bb77a63eb16595d1`; CI run #21 — SUCCESS на commit `184e8de5fcf4570f1965a817457c928c54e1cb78`: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53180098229.
 - PR #9: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/9 — годовые/квартальные планы управления и отложенная смена директора, Draft, stacked base `feature/new-game-flow`; последний code commit `e007d6f93e5f09b1dc36e62abb2a3e4159211f1a`; CI run #53187510848 — SUCCESS (unit tests + debug APK): https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53187510848. Предыдущий run #53186173533 выявил отсутствующий import extension-свойства в тесте; исправление включено в `e007d6f`.
 - PR #10: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/10 — детерминированная генерация годовых и квартальных предложений директора, Draft, stacked base `feature/annual-quarter-management`; проверенный code commit `1bc2dd5bbacc4bec0bfe1f88eda52428bf2dccff`; CI run #53187970095 — **SUCCESS** (unit tests + debug APK): https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53187970095. Последующие коммиты `838d06e`, `d844ebe`, `ebd409b` и `8096f39` меняли только документацию.
-- PR #11: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/11 — UI рассмотрения и редактирования годовых/квартальных решений, временная сессия планирования и ручной сценарий, Draft, stacked base `feature/director-proposal-generation`; code CI будет указан после проверки текущего head.
+- PR #11: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/11 — UI рассмотрения и редактирования годовых/квартальных решений, временная сессия планирования и ручной сценарий, Draft, stacked base `feature/director-proposal-generation`; последний проверенный code commit `31043c235a90e1c9e112d4d4ec5c786f3695c26e` прошёл CI run #53189230339 — SUCCESS. Актуальный code head `aa066ca587066f7d7589b3de548b4fd6641b26fb` — CI run #53189595237 ещё выполняется.
 - Все PR #1–#8 остаются открытыми Draft; слияние не выполнялось.
 
 

@@ -5,6 +5,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.BrandId
 import com.jaroapps.automotivetycoon.core.domain.model.Company
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
 import com.jaroapps.automotivetycoon.core.domain.model.Director
+import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorId
 import com.jaroapps.automotivetycoon.core.domain.model.EconomicCyclePhase
 import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
@@ -37,12 +38,18 @@ class NewGameFactory {
         val playerCompanyId = CompanyId("player-company-${config.worldSeed}")
         val playerBrandId = BrandId("player-brand-${config.worldSeed}")
         val playerProductId = ProductId("player-product-${config.worldSeed}")
-        val director = config.directorArchetype?.let { archetype ->
-            Director(
-                id = DirectorId("player-director-${config.worldSeed}"),
+        // Keep the full director roster in the world so the player can change
+        // management style later without inventing a director that does not exist.
+        val directors = DirectorArchetype.entries.associate { archetype ->
+            val id = directorId(config.worldSeed, archetype)
+            id to Director(
+                id = id,
                 name = archetype.displayName,
                 archetype = archetype
             )
+        }
+        val assignedDirectorId = config.directorArchetype?.let { archetype ->
+            directorId(config.worldSeed, archetype)
         }
 
         val strategy = strategyProfile(config.strategicProfile)
@@ -91,7 +98,7 @@ class NewGameFactory {
             debt = Money.zero(currency),
             brandIds = setOf(playerBrandId),
             productIds = setOf(playerProductId),
-            directorId = director?.id
+            directorId = assignedDirectorId
         )
 
         val state = GameState(
@@ -107,7 +114,7 @@ class NewGameFactory {
             brands = mapOf(playerBrandId to brand),
             market = initialMarket(currency),
             products = mapOf(playerProductId to product),
-            directors = director?.let { mapOf(it.id to it) }.orEmpty()
+            directors = directors
         )
 
         GameStateValidator.requireValid(state)
@@ -136,6 +143,9 @@ class NewGameFactory {
                 )
             }
         )
+
+    private fun directorId(seed: Long, archetype: DirectorArchetype) =
+        DirectorId("director-$seed-${archetype.name.lowercase()}")
 
     private data class StrategyProfileParameters(
         val priceMultiplier: Double,

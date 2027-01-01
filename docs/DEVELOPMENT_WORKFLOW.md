@@ -106,3 +106,15 @@ Workflow: `.github/workflows/android-ci.yml`.
 ## 10.1. Текущий вертикальный срез
 
 `feature/new-game-flow` является stacked feature branch поверх `feature/director-management-contract`. PR направляется в родительскую ветку до интеграции предыдущих Draft PR. Не выполнять merge автоматически. Временный `InMemoryGameRepository` допускается только как промежуточный adapter и должен быть заменён Room до того, как сохранение будет представлено как готовая игровая функция.
+
+
+## Management plan and director succession checks
+
+- Keep `QuarterOrders` as the sole quarterly command contract; annual plans add guardrails and do not duplicate product/brand orders.
+- Every annual/quarterly plan validation must include year-to-date actual expenses supplied by the quarter report, not infer expenses from cash differences.
+- Use `Money` for all budget amounts and reject cross-currency arithmetic.
+- Manual, director-approved and AI-origin plans must share the same validator and order-preparation mapping.
+- Pending or declined director proposals must never produce executable orders.
+- Director replacement/removal is scheduled for the next quarter; do not mutate the active director or rewrite historical reports retroactively.
+- The quarter-transition workflow must call the pending director appointment policy before generating the new period's plans.
+- Do not claim R&D/capital investments execute until their engineering/factory subsystems exist.

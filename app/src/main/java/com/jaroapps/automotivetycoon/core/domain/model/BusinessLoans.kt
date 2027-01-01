@@ -214,9 +214,8 @@ object LoanOfferGenerator {
         val cyclePremium = when (state.market.macroEconomy.cyclePhase) {
             EconomicCyclePhase.EXPANSION -> 0
             EconomicCyclePhase.PEAK -> 100
-            EconomicCyclePhase.SLOWDOWN -> 250
-            EconomicCyclePhase.RECESSION -> 500
-            EconomicCyclePhase.RECOVERY -> 150
+            EconomicCyclePhase.CONTRACTION -> 350
+            EconomicCyclePhase.TROUGH -> 500
         }
         val riskPremium = ((760 - assessment.creditScore).coerceAtLeast(0)) * 10
         return LoanBank.entries.mapNotNull { bank ->
@@ -249,4 +248,14 @@ object LoanOfferGenerator {
             )
         }
     }
+}
+
+private fun Money.scaleByBasisPoints(basisPoints: Long): Money {
+    require(basisPoints >= 0L)
+    val result = BigInteger.valueOf(minorUnits)
+        .multiply(BigInteger.valueOf(basisPoints))
+        .add(BigInteger.valueOf(5_000L))
+        .divide(BigInteger.valueOf(10_000L))
+        .longValueExact()
+    return Money(result, currency)
 }

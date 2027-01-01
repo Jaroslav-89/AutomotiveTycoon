@@ -17,6 +17,7 @@
 - Ветка адаптивной UI-оболочки: `feature/adaptive-game-shell` (stacked поверх CI-ветки).
 - Ветка доменной основы: `feature/game-state-domain-foundation` (stacked поверх UI-оболочки).
 - Ветка продукта и квартальных заказов: `feature/product-quarter-order-contract` (stacked поверх доменной основы).
+- Ветка продукта и квартальных заказов: `feature/product-quarter-order-contract` (stacked поверх доменной основы).
 - Разработка ведётся через feature branches и Draft PR.
 
 ## 3. Текущее состояние приложения
@@ -36,6 +37,7 @@
 - Реализована доменная основа: деньги с точной целочисленной арифметикой, календарь, сегменты, компании, бренды, макроэкономика и GameState с проверкой связей.
 - Добавлена модель VehicleModel и связь продукта с брендом и компанией.
 - Добавлены QuarterOrders, уровни исследования рынка, цены/планы выпуска по продуктам и бюджеты маркетинга по брендам; валидация проверяет владение, статус продукта, фазу хода, валюту и допустимость значений.
+- Unit tests модели продукта и квартальных заказов, а также debug build прошли CI run #8.
 - Квартальный расчёт, QuarterResolution, производственные мощности и сохранения пока не реализованы.
 - Приложение должно поддерживать портретную и альбомную ориентации. Не включать принудительную ориентацию.
 
@@ -50,7 +52,7 @@
 - [x] Добавлен Android CI workflow для unit tests и debug APK.
 - [x] Подтверждён успешный запуск CI после исправления Android SDK package ID.
 - [ ] Реализован первый игровой вертикальный срез.
-- [ ] Проверить продуктовую модель и QuarterOrders в CI, открыть Draft PR #5.
+- [x] Проверить продуктовую модель и QuarterOrders в CI run #8 и открыть Draft PR #5.
 - [x] Подтвердить CI для актуального доменного commit и обновить PR #4 (run #6 — success).
 - [x] Адаптивная UI-оболочка проверена в CI run #3: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53165757299
 
@@ -80,7 +82,7 @@
 ### Этап 1 — игровой фундамент
 - [x] Удалить демонстрационный Greeting и создать базовую Compose-навигацию (CI run #3 — success).
 - [x] Создать первую версию доменных типов GameState, GameCalendar, Company, Market и Brand; unit tests и debug build прошли CI run #6.
-- [x] Определить VehicleModel, QuarterOrders и командную валидацию (ожидается CI текущей ветки).
+- [x] Определить VehicleModel, QuarterOrders и командную валидацию; unit tests и debug build прошли CI run #8.
 - [ ] Определить QuarterResolution и структуру квартального отчёта.
 - [ ] Реализовать каркас перехода на один квартал с детерминированным random state.
 - [ ] Добавить первичное сохранение/загрузку с версией схемы.
@@ -152,5 +154,5 @@
 - PR #2: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/2 — Android CI, Draft, base `feature/project-foundation-and-game-spec` (stacked PR, зависит от PR #1). CI run #2 — success, commit `9c4819cf1c09a20309b75f25ab1d86381d49acdd`.
 - PR #3: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/3 — адаптивная UI-оболочка, Draft, base `feature/android-ci`. CI run #3 — success на кодовом commit `c2cd7a517de4a32e50ecdd1917e4063eb217a432`.
 - PR #4: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/4 — доменная основа, Draft, base `feature/adaptive-game-shell`. CI run #6 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53167035371, commit `303a3a1af4b448c572036e98271aa8f5da9a7d7f`.
-- PR #5: готовится для `feature/product-quarter-order-contract` → `feature/game-state-domain-foundation` (stacked PR).
+- PR #5: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/5 — продукты и квартальные заказы, Draft, base `feature/game-state-domain-foundation`. CI run #8 — success: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53168193036; code commit `e5f2eb1841a9a5a94e46a53b1da651e5d6fec092`.
 - Все PR #1–#5 остаются открытыми Draft; слияние не выполнялось.

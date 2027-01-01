@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,7 @@ import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun HeadquartersScreen(
+    onCreateNewGame: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val viewModel: HeadquartersViewModel = koinViewModel()
@@ -53,23 +55,54 @@ fun HeadquartersScreen(
 
         WelcomeCard(
             hasActiveGame = uiState.hasActiveGame,
-            companyName = uiState.companyName
+            companyName = uiState.companyName,
+            directorLabel = uiState.directorLabel,
+            calendarLabel = uiState.calendarLabel
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            MetricCard("ДЕНЕЖНЫЕ СРЕДСТВА", "—", "Нет активной игры", Modifier.weight(1f))
-            MetricCard("ВЫРУЧКА", "—", "Нет активной игры", Modifier.weight(1f))
+        if (!uiState.hasActiveGame) {
+            Button(
+                onClick = onCreateNewGame,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Создать новую игру")
+            }
         }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            MetricCard("ОПЕРАЦИОННАЯ ПРИБЫЛЬ", "—", "Нет активной игры", Modifier.weight(1f))
-            MetricCard("ДОЛГ", "—", "Нет активной игры", Modifier.weight(1f))
+            MetricCard(
+                "ДЕНЕЖНЫЕ СРЕДСТВА",
+                uiState.cashText,
+                if (uiState.hasActiveGame) "Доступно компании" else "Нет активной игры",
+                Modifier.weight(1f)
+            )
+            MetricCard(
+                "ВЫРУЧКА",
+                "—",
+                if (uiState.hasActiveGame) "Отчёты ещё не формируются" else "Нет активной игры",
+                Modifier.weight(1f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            MetricCard(
+                "ОПЕРАЦИОННАЯ ПРИБЫЛЬ",
+                "—",
+                if (uiState.hasActiveGame) "Отчёты ещё не формируются" else "Нет активной игры",
+                Modifier.weight(1f)
+            )
+            MetricCard(
+                "ДОЛГ",
+                uiState.debtText,
+                if (uiState.hasActiveGame) "Обязательства компании" else "Нет активной игры",
+                Modifier.weight(1f)
+            )
         }
 
         DashboardInfoCard(
@@ -87,7 +120,9 @@ fun HeadquartersScreen(
 @Composable
 private fun WelcomeCard(
     hasActiveGame: Boolean,
-    companyName: String?
+    companyName: String?,
+    directorLabel: String?,
+    calendarLabel: String?
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -116,6 +151,21 @@ private fun WelcomeCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
+            if (hasActiveGame && calendarLabel != null) {
+                Text(
+                    text = calendarLabel,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+            if (hasActiveGame && directorLabel != null) {
+                Text(
+                    text = directorLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
                 shape = RoundedCornerShape(50)

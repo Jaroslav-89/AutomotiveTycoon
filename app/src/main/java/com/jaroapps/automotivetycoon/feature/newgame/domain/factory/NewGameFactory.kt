@@ -1,0 +1,160 @@
+package com.jaroapps.automotivetycoon.feature.newgame.domain.factory
+
+import com.jaroapps.automotivetycoon.core.domain.model.Brand
+import com.jaroapps.automotivetycoon.core.domain.model.BrandId
+import com.jaroapps.automotivetycoon.core.domain.model.Company
+import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
+import com.jaroapps.automotivetycoon.core.domain.model.Director
+import com.jaroapps.automotivetycoon.core.domain.model.DirectorId
+import com.jaroapps.automotivetycoon.core.domain.model.EconomicCyclePhase
+import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
+import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
+import com.jaroapps.automotivetycoon.core.domain.model.GameState
+import com.jaroapps.automotivetycoon.core.domain.model.GameStateValidator
+import com.jaroapps.automotivetycoon.core.domain.model.MacroEconomicState
+import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
+import com.jaroapps.automotivetycoon.core.domain.model.MarketSegmentState
+import com.jaroapps.automotivetycoon.core.domain.model.MarketState
+import com.jaroapps.automotivetycoon.core.domain.model.Money
+import com.jaroapps.automotivetycoon.core.domain.model.ProductId
+import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleModel
+import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
+import com.jaroapps.automotivetycoon.feature.newgame.domain.model.initialSegmentProfile
+import kotlin.math.roundToLong
+
+/**
+ * Builds the initial world as a pure, reproducible domain operation.
+ *
+ * The first playable company starts with one brand and one product. Factory
+ * capacity, production commitments and AI competitors are intentionally left
+ * for later game-loop slices rather than represented by placeholder entities.
+ */
+class NewGameFactory {
+
+    fun create(config: NewGameConfig): GameState {
+        val currency = config.currency
+        val playerCompanyId = CompanyId("player-company-${config.worldSeed}")
+        val playerBrandId = BrandId("player-brand-${config.worldSeed}")
+        val playerProductId = ProductId("player-product-${config.worldSeed}")
+        val director = config.directorArchetype?.let { archetype ->
+            Director(
+                id = DirectorId("player-director-${config.worldSeed}"),
+                name = archetype.displayName,
+                archetype = archetype
+            )
+        }
+
+        val strategy = strategyProfile(config.strategicProfile)
+        val segmentProfile = initialSegmentProfile(config.targetSegment)
+        val listPrice = Money.fromMajorUnits(
+            (segmentProfile.referencePriceMajorUnits * strategy.priceMultiplier).roundToLong(),
+            currency
+        )
+        val unitCost = Money.fromMajorUnits(
+            (segmentProfile.referencePriceMajorUnits * strategy.productionCostRatio).roundToLong(),
+            currency
+        )
+
+        val brand = Brand(
+            id = playerBrandId,
+            companyId = playerCompanyId,
+            name = config.brandName.trim(),
+            awareness = INITIAL_BRAND_AWARENESS,
+            reputation = (0.48 + strategy.quality * 0.22).coerceIn(0.05, 0.95),
+            satisfaction = (0.50 + strategy.quality * 0.20).coerceIn(0.05, 0.95),
+            loyaltyBySegment = MarketSegment.entries.associateWith { segment ->
+                if (segment == config.targetSegment) {
+                    (0.15 + INITIAL_BRAND_AWARENESS * 0.10).coerceIn(0.02, 0.95)
+                } else {
+                    (0.03 + INITIAL_BRAND_AWARENESS * 0.04).coerceIn(0.02, 0.95)
+                }
+            }
+        )
+
+        val product = VehicleModel(
+            id = playerProductId,
+            brandId = playerBrandId,
+            name = "${config.brandName.trim()} One",
+            targetSegment = config.targetSegment,
+            listPrice = listPrice,
+            unitProductionCost = unitCost,
+            qualityIndex = strategy.quality
+        )
+
+        val company = Company(
+            id = playerCompanyId,
+            name = config.companyName.trim(),
+            foundingYear = config.startingYear,
+            strategicProfile = config.strategicProfile,
+            cash = Money.fromMajorUnits(config.initialCapitalMajorUnits, currency),
+            debt = Money.zero(currency),
+            brandIds = setOf(playerBrandId),
+            productIds = setOf(playerProductId),
+            directorId = director?.id
+        )
+
+        val state = GameState(
+            schemaVersion = 1,
+            saveId = "save-${config.worldSeed}",
+            worldSeed = config.worldSeed,
+            randomState = config.worldSeed,
+            calendar = GameCalendar(config.startingYear, 1),
+            phase = GamePhase.PLANNING,
+            baseCurrency = currency,
+            playerCompanyId = playerCompanyId,
+            companies = mapOf(playerCompanyId to company),
+            brands = mapOf(playerBrandId to brand),
+            market = initialMarket(currency),
+            products = mapOf(playerProductId to product),
+            directors = director?.let { mapOf(it.id to it) }.orEmpty()
+        )
+
+        GameStateValidator.requireValid(state)
+        return state
+    }
+
+    private fun initialMarket(currency: com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode) =
+        MarketState(
+            macroEconomy = MacroEconomicState(
+                cyclePhase = EconomicCyclePhase.EXPANSION,
+                purchasingPowerIndex = 1.0,
+                inputCostIndex = 1.0,
+                annualInterestRateBasisPoints = 500,
+                volatilityIndex = 0.25
+            ),
+            segments = MarketSegment.entries.associateWith { segment ->
+                val profile = initialSegmentProfile(segment)
+                MarketSegmentState(
+                    potentialBuyers = (INITIAL_QUARTERLY_BUYERS * profile.initialPreference).roundToLong(),
+                    averageBuyerBudget = Money.fromMajorUnits(
+                        profile.buyerBudgetMajorUnits,
+                        currency
+                    ),
+                    preferenceIndex = profile.initialPreference,
+                    priceSensitivity = profile.priceSensitivity
+                )
+            }
+        )
+
+    private data class StrategyProfileParameters(
+        val priceMultiplier: Double,
+        val quality: Double,
+        val productionCostRatio: Double
+    )
+
+    private fun strategyProfile(profile: StrategicProfile): StrategyProfileParameters =
+        when (profile) {
+            StrategicProfile.MASS_MARKET -> StrategyProfileParameters(0.88, 0.62, 0.89)
+            StrategicProfile.FAMILY -> StrategyProfileParameters(0.98, 0.76, 0.92)
+            StrategicProfile.SUV -> StrategyProfileParameters(1.02, 0.72, 0.94)
+            StrategicProfile.SPORT -> StrategyProfileParameters(1.22, 0.88, 0.98)
+            StrategicProfile.PREMIUM -> StrategyProfileParameters(1.28, 0.92, 1.00)
+            StrategicProfile.NICHE -> StrategyProfileParameters(1.38, 0.95, 0.91)
+        }
+
+    private companion object {
+        const val INITIAL_BRAND_AWARENESS = 0.52
+        const val INITIAL_QUARTERLY_BUYERS = 100_000L
+    }
+}

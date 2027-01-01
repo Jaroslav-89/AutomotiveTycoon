@@ -44,6 +44,7 @@ enum class GameSection(
     );
 
     companion object {
+        const val NEW_GAME_ROUTE = "new-game"
         val startDestination: String = HEADQUARTERS.route
 
         fun fromRoute(route: String?): GameSection =

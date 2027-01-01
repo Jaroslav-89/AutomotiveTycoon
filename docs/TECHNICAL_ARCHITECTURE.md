@@ -403,3 +403,17 @@ The initial factory creates deterministic IDs for the full seven-director roster
 - Proposal IDs are stable for company/director/year/quarter. Results always start as PENDING; there is no hidden approval or execution path.
 
 The first pass intentionally leaves `QuarterOrders.productOrders` empty. Price and production proposals must be connected to the future demand and factory-capacity calculations rather than guessing quantities without those systems. The generator is not yet wired to a ViewModel/repository, no review UI or proposal persistence exists, and the game still has no QuarterResolution.
+
+
+## Management planning review flow
+
+The player-facing planning workflow is feature-owned by `feature/quarter`:
+
+- `ManagementPlanningSession` aggregates the current `GameCalendar`, game save ID, annual review, quarterly review and year-to-date actual spending. The game save ID prevents a newly-created world with the same calendar date from inheriting the previous world's planning state.
+- `ManagementDecisionReview<T>` keeps the proposal payload and approved player decision separate. A director-sourced decision must equal `proposal.decisionsForExecutionOrNull()`; a manual replacement may retain only a declined proposal for audit.
+- `ManagementPlanningRepository` is the persistence port. `InMemoryManagementPlanningRepository` is the current adapter and is deliberately temporary; it is not a durable save system.
+- `InitializeManagementPlanningSessionUseCase` creates the annual proposal in Q1, carries the approved annual plan across quarters of the same save/year, resets quarterly decisions at a new period and generates the next quarterly proposal only after the annual plan is approved.
+- `ReviewManagementProposalUseCase` owns accept/edit/decline/manual-save operations. Before storing quarterly decisions it uses `QuarterOrdersValidator` and `ManagementPlanExecutor`; invalid orders are not saved as approved decisions.
+- `ManagementPlanningViewModel` observes both game and planning repositories. The Compose screen is connected to the navigation section `management` and to a shortcut from Headquarters.
+
+The UI currently edits annual budget envelopes/strategic focus and quarterly marketing budgets by brand/research level. `productOrders` remain unchanged/empty until the demand forecast and factory-capacity model can provide grounded price and production recommendations. The executor still prepares commands only: quarter resolution, money posting, reports and calendar advancement are separate future work.

@@ -1,4 +1,4 @@
-package com.jaroapps.automotivetycoon.domain.model
+package com.jaroapps.automotivetycoon.core.domain.model
 
 /**
  * The simulation calendar. A game turn represents one calendar quarter.

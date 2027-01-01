@@ -1,4 +1,4 @@
-package com.jaroapps.automotivetycoon.domain.model
+package com.jaroapps.automotivetycoon.core.domain.model
 
 data class GameState(
     val schemaVersion: Int,

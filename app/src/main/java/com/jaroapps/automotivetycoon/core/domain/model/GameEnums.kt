@@ -1,4 +1,4 @@
-package com.jaroapps.automotivetycoon.domain.model
+package com.jaroapps.automotivetycoon.core.domain.model
 
 enum class GamePhase {
     PLANNING,

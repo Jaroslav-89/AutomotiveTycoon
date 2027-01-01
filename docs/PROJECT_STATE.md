@@ -31,7 +31,7 @@
 - Есть шаблонные unit и instrumented tests.
 - Добавлен GitHub Actions workflow `.github/workflows/android-ci.yml`: unit tests и debug build.
 - Первая попытка CI остановилась до Gradle из-за package ID `platforms;android-37`. После исправления на `platforms;android-37.0` и установки Build-Tools 37.0.0 повторный запуск #2 завершился успешно: unit tests и debug APK build прошли.
-- Игрового домена, экономического движка и игровых сохранений пока нет; навигационная оболочка реализована.
+- Игрового домена, экономического движка и игровых сохранений пока нет; базовая навигационная оболочка реализована.
 - Приложение должно поддерживать портретную и альбомную ориентации. Не включать принудительную ориентацию.
 
 ## 4. Выполнено
@@ -45,7 +45,7 @@
 - [x] Добавлен Android CI workflow для unit tests и debug APK.
 - [x] Подтверждён успешный запуск CI после исправления Android SDK package ID.
 - [ ] Реализован первый игровой вертикальный срез.
-- [ ] Проверена адаптивная UI-оболочка в CI (текущий commit ожидает результата сборки).
+- [x] Адаптивная UI-оболочка проверена в CI run #3: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53165757299
 
 ## 5. Принятые решения
 
@@ -124,5 +124,5 @@
 
 - PR #1: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/1 — проектная документация, Draft, base `dev`.
 - PR #2: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/2 — Android CI, Draft, base `feature/project-foundation-and-game-spec` (stacked PR, зависит от PR #1). CI run #2 — success, commit `9c4819cf1c09a20309b75f25ab1d86381d49acdd`.
-- PR #3: будет открыт для `feature/adaptive-game-shell` → `feature/android-ci` после проверки UI-сборки.
+- PR #3: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/3 — адаптивная UI-оболочка, Draft, base `feature/android-ci`. CI run #3 — success на кодовом commit `c2cd7a517de4a32e50ecdd1917e4063eb217a432`.
 - Оба PR остаются открытыми; слияние не выполнялось.

@@ -5,8 +5,11 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.jaroapps.automotivetycoon.core.ui.components.FeaturePlaceholderScreen
+import com.jaroapps.automotivetycoon.feature.finance.presentation.FinanceScreen
 import com.jaroapps.automotivetycoon.feature.headquarters.presentation.HeadquartersScreen
+import com.jaroapps.automotivetycoon.feature.market.presentation.MarketScreen
+import com.jaroapps.automotivetycoon.feature.operations.presentation.OperationsScreen
+import com.jaroapps.automotivetycoon.feature.products.presentation.ProductsScreen
 
 @Composable
 fun AppNavHost(
@@ -22,16 +25,16 @@ fun AppNavHost(
             HeadquartersScreen()
         }
         composable(GameSection.MARKET.route) {
-            FeaturePlaceholderScreen(GameSection.MARKET.title, GameSection.MARKET.description)
+            MarketScreen()
         }
         composable(GameSection.PRODUCTS.route) {
-            FeaturePlaceholderScreen(GameSection.PRODUCTS.title, GameSection.PRODUCTS.description)
+            ProductsScreen()
         }
         composable(GameSection.OPERATIONS.route) {
-            FeaturePlaceholderScreen(GameSection.OPERATIONS.title, GameSection.OPERATIONS.description)
+            OperationsScreen()
         }
         composable(GameSection.FINANCE.route) {
-            FeaturePlaceholderScreen(GameSection.FINANCE.title, GameSection.FINANCE.description)
+            FinanceScreen()
         }
     }
 }

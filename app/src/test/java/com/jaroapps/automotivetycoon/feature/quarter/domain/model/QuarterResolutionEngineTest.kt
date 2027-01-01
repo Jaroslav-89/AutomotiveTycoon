@@ -178,13 +178,19 @@ class QuarterResolutionEngineTest {
             report.totalIndustryUnitsSold
         )
         assertEquals(report.totalIndustryUnitsSold, report.segments.sumOf { it.totalUnitsSold })
-        assertEquals(
-            report.playerMarketShare,
-            report.unitsSold.toDouble() / report.totalIndustryUnitsSold
-        )
+        val expectedPlayerShare = if (report.totalIndustryUnitsSold == 0L) {
+            0.0
+        } else {
+            report.unitsSold.toDouble() / report.totalIndustryUnitsSold.toDouble()
+        }
+        assertEquals(expectedPlayerShare, report.playerMarketShare, 1e-12)
         assertTrue(report.playerMarketShare in 0.0..1.0)
         assertTrue(report.competitors.all { it.marketShare in 0.0..1.0 })
-        assertTrue(report.competitors.any { it.unitsSold > 0L })
+        assertTrue(
+            "Expected at least one AI competitor sale; results: " +
+                report.competitors.joinToString { "${it.companyName}=${it.unitsSold}" },
+            report.competitors.any { it.unitsSold > 0L }
+        )
         assertEquals(GamePhase.REPORT, resolution.nextState.phase)
 
         val reportPhase = state.copy(phase = GamePhase.REPORT)

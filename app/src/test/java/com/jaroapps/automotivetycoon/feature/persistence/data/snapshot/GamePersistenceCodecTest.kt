@@ -8,6 +8,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 import com.jaroapps.automotivetycoon.core.domain.model.ManagementProposalResponse
 import com.jaroapps.automotivetycoon.feature.newgame.domain.factory.NewGameFactory
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
+import com.jaroapps.automotivetycoon.feature.products.domain.model.VehicleDevelopmentProjectFactory
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.AnnualManagementPlan
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ApprovedManagementPlan
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.DirectorManagementProposalGenerator
@@ -44,6 +45,31 @@ class GamePersistenceCodecTest {
     }
 
     @Test
+    fun gameStateRoundTripPreservesVehicleDevelopmentProjectsAndProgress() {
+        val game = world()
+        val company = game.companies.getValue(game.playerCompanyId)
+        val project = VehicleDevelopmentProjectFactory.create(
+            id = com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProjectId("codec-development-project"),
+            companyId = company.id,
+            brandId = company.brandIds.single(),
+            modelName = "Nova",
+            targetSegment = MarketSegment.FAMILY,
+            duration = com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentDuration.FAST,
+            risk = com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentRisk.BALANCED,
+            currency = game.baseCurrency
+        ).recordPaidQuarter(riskRoll = 0.99)
+        val withProject = game.copy(
+            vehicleDevelopmentProjects = mapOf(project.id to project)
+        )
+
+        val restored = codec.decodeGameState(codec.encodeGameState(withProject))
+
+        assertEquals(withProject, restored)
+        assertEquals(project, restored.vehicleDevelopmentProjects[project.id])
+        assertEquals(1, restored.vehicleDevelopmentProjects.getValue(project.id).quartersCompleted)
+    }
+
+    @Test
     fun legacyGameStatePayloadWithoutProductionFieldsKeepsOriginalCapacity() {
         val legacyState = world().copy(
             factoryFacilities = emptyMap(),
@@ -52,7 +78,7 @@ class GamePersistenceCodecTest {
         )
         val encoded = codec.encodeGameState(legacyState)
         val legacyPayload = encoded.replace(
-            ",\"factoryFacilities\":[],\"productionLines\":[],\"manufacturingContracts\":[]",
+            ",\"factoryFacilities\":[],\"productionLines\":[],\"manufacturingContracts\":[],\"vehicleDevelopmentProjects\":[]",
             ""
         )
         assertNotEquals(encoded, legacyPayload)
@@ -140,8 +166,19 @@ class GamePersistenceCodecTest {
 
     @Test
     fun quarterReportRoundTripPreservesPlayerAndCompetitorResults() {
-        val game = world()
-        val playerCompany = game.companies.getValue(game.playerCompanyId)
+        val original = world()
+        val playerCompany = original.companies.getValue(original.playerCompanyId)
+        val project = VehicleDevelopmentProjectFactory.create(
+            id = com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProjectId("report-development-project"),
+            companyId = playerCompany.id,
+            brandId = playerCompany.brandIds.single(),
+            modelName = "Nova",
+            targetSegment = MarketSegment.FAMILY,
+            duration = com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentDuration.FAST,
+            risk = com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentRisk.BALANCED,
+            currency = original.baseCurrency
+        )
+        val game = original.copy(vehicleDevelopmentProjects = mapOf(project.id to project))
         val product = game.products.getValue(playerCompany.productIds.single())
         val plan = ApprovedManagementPlan(
             period = game.calendar,
@@ -149,7 +186,12 @@ class GamePersistenceCodecTest {
                 year = game.calendar.year,
                 strategicFocus = product.targetSegment,
                 marketResearchLevel = MarketResearchLevel.NONE,
-                annualSpendingLimits = ManagementSpending.zero(game.baseCurrency),
+                annualSpendingLimits = ManagementSpending(
+                    marketing = Money.zero(game.baseCurrency),
+                    marketResearch = Money.zero(game.baseCurrency),
+                    researchAndDevelopment = project.totalBudget,
+                    capitalInvestment = Money.zero(game.baseCurrency)
+                ),
                 minimumCashReserve = Money.zero(game.baseCurrency)
             ),
             quarterOrders = QuarterOrders(
@@ -176,6 +218,8 @@ class GamePersistenceCodecTest {
         assertEquals(report.unitsProducedInOwnedFacilities, restored.single().unitsProducedInOwnedFacilities)
         assertEquals(report.unitsProducedByContractors, restored.single().unitsProducedByContractors)
         assertEquals(report.totalIndustryUnitsSold, restored.single().totalIndustryUnitsSold)
+        assertEquals(report.researchAndDevelopmentSpend, restored.single().researchAndDevelopmentSpend)
+        assertTrue(report.researchAndDevelopmentSpend > Money.zero(game.baseCurrency))
         assertEquals(report.competitors.map { it.marketShare }, restored.single().competitors.map { it.marketShare })
     }
 

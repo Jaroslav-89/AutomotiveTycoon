@@ -32,6 +32,11 @@ import com.jaroapps.automotivetycoon.core.domain.model.ProductionLineId
 import com.jaroapps.automotivetycoon.core.domain.model.ProductionLineStatus
 import com.jaroapps.automotivetycoon.core.domain.model.ContractManufacturingAgreement
 import com.jaroapps.automotivetycoon.core.domain.model.ManufacturingContractId
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProject
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProjectId
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentDuration
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentRisk
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentStatus
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -52,7 +57,8 @@ internal data class GameStateSnapshot(
     val directorAppointments: List<DirectorAppointmentSnapshot>,
     val factoryFacilities: List<FactoryFacilitySnapshot> = emptyList(),
     val productionLines: List<ProductionLineSnapshot> = emptyList(),
-    val manufacturingContracts: List<ManufacturingContractSnapshot> = emptyList()
+    val manufacturingContracts: List<ManufacturingContractSnapshot> = emptyList(),
+    val vehicleDevelopmentProjects: List<VehicleDevelopmentProjectSnapshot> = emptyList()
 )
 
 @Serializable
@@ -86,6 +92,26 @@ internal data class ManufacturingContractSnapshot(
     val quarterlyFee: MoneySnapshot,
     val effectiveFrom: CalendarSnapshot,
     val effectiveUntil: CalendarSnapshot
+)
+
+@Serializable
+internal data class VehicleDevelopmentProjectSnapshot(
+    val id: String,
+    val companyId: String,
+    val brandId: String,
+    val modelName: String,
+    val targetSegment: String,
+    val listPrice: MoneySnapshot,
+    val unitProductionCost: MoneySnapshot,
+    val targetQualityIndex: Double,
+    val duration: String,
+    val risk: String,
+    val totalBudget: MoneySnapshot,
+    val amountPaid: MoneySnapshot,
+    val quartersCompleted: Int,
+    val status: String,
+    val resolvedQualityIndex: Double?,
+    val launchedProductId: String?
 )
 
 @Serializable
@@ -304,6 +330,26 @@ internal fun GameState.toSnapshot() = GameStateSnapshot(
             effectiveFrom = contract.effectiveFrom.toSnapshot(),
             effectiveUntil = contract.effectiveUntil.toSnapshot()
         )
+    },
+    vehicleDevelopmentProjects = vehicleDevelopmentProjects.values.sortedBy { it.id.value }.map { project ->
+        VehicleDevelopmentProjectSnapshot(
+            id = project.id.value,
+            companyId = project.companyId.value,
+            brandId = project.brandId.value,
+            modelName = project.modelName,
+            targetSegment = project.targetSegment.name,
+            listPrice = project.listPrice.toSnapshot(),
+            unitProductionCost = project.unitProductionCost.toSnapshot(),
+            targetQualityIndex = project.targetQualityIndex,
+            duration = project.duration.name,
+            risk = project.risk.name,
+            totalBudget = project.totalBudget.toSnapshot(),
+            amountPaid = project.amountPaid.toSnapshot(),
+            quartersCompleted = project.quartersCompleted,
+            status = project.status.name,
+            resolvedQualityIndex = project.resolvedQualityIndex,
+            launchedProductId = project.launchedProductId?.value
+        )
     }
 )
 
@@ -435,6 +481,27 @@ internal fun GameStateSnapshot.toDomain(): GameState {
                 effectiveUntil = item.effectiveUntil.toDomain()
             )
             contract.id to contract
+        },
+        vehicleDevelopmentProjects = vehicleDevelopmentProjects.associate { item ->
+            val project = VehicleDevelopmentProject(
+                id = VehicleDevelopmentProjectId(item.id),
+                companyId = CompanyId(item.companyId),
+                brandId = BrandId(item.brandId),
+                modelName = item.modelName,
+                targetSegment = enumValueOf<MarketSegment>(item.targetSegment),
+                listPrice = item.listPrice.toDomain(),
+                unitProductionCost = item.unitProductionCost.toDomain(),
+                targetQualityIndex = item.targetQualityIndex,
+                duration = enumValueOf<VehicleDevelopmentDuration>(item.duration),
+                risk = enumValueOf<VehicleDevelopmentRisk>(item.risk),
+                totalBudget = item.totalBudget.toDomain(),
+                amountPaid = item.amountPaid.toDomain(),
+                quartersCompleted = item.quartersCompleted,
+                status = enumValueOf<VehicleDevelopmentStatus>(item.status),
+                resolvedQualityIndex = item.resolvedQualityIndex,
+                launchedProductId = item.launchedProductId?.let(::ProductId)
+            )
+            project.id to project
         }
     )
     GameStateValidator.requireValid(result)

@@ -10,6 +10,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.ProductId
 import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
 import com.jaroapps.automotivetycoon.core.domain.model.Money
+import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.AnnualManagementPlan
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanExecutor
@@ -176,8 +177,8 @@ class ManagementPlanningViewModel(
             .mapNotNull(game.products::get)
             .filter { it.status == ProductStatus.ACTIVE }
             .sortedBy { it.id.value }
-        val defaultTotal = company.productionCapacityUnitsPerQuarter -
-            company.productionCapacityUnitsPerQuarter / 4L
+        val availableCapacity = game.productionCapacityFor(company.id, game.calendar).totalCapacityUnits
+        val defaultTotal = availableCapacity - availableCapacity / 4L
         val baseTarget = if (activeProducts.isEmpty()) 0L else defaultTotal / activeProducts.size
         var assignedRemainder = if (activeProducts.isEmpty()) 0L else defaultTotal % activeProducts.size
         val productOptions = activeProducts.map { product ->
@@ -205,7 +206,7 @@ class ManagementPlanningViewModel(
             currency = game.baseCurrency,
             gamePhase = game.phase,
             playerCompanyActive = company.status == com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus.ACTIVE,
-            productionCapacityUnits = company.productionCapacityUnitsPerQuarter,
+            productionCapacityUnits = availableCapacity,
             brandOptions = company.brandIds
                 .mapNotNull(game.brands::get)
                 .sortedBy { it.name }

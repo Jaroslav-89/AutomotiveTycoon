@@ -105,7 +105,7 @@ Workflow: `.github/workflows/android-ci.yml`.
 
 ## 10.1. Текущий вертикальный срез
 
-На 2027-01-02 текущая feature-цепочка заканчивается на `feature/room-persistence` (Draft PR #15), stacked поверх `feature/ai-competitor-market` (Draft PR #14), затем PR #13 и `feature/quarter-resolution-engine`. PR #1–#15 остаются открытыми Draft и не слиты. PR #15 направлен в parent branch PR #14.
+На 2027-01-02 текущая feature-цепочка заканчивается на `feature/product-development` (Draft PR #17), stacked поверх `feature/production-assets` (Draft PR #16), `feature/room-persistence` (Draft PR #15) и `feature/ai-competitor-market` (Draft PR #14). PR #15–#17 остаются открытыми Draft и не слиты; PR #17 направлен в PR #16.
 
 `main` и `dev` пока содержат исходный scaffold commit; не считать реализацию интегрированной в `dev` только потому, что существует stacked-цепочка. Следующую зависимую работу вести от актуальной родительской feature-ветки. Не выполнять merge автоматически.
 
@@ -118,8 +118,8 @@ RoomGameRepository является production adapter; InMemoryGameRepository �
 1. Прочитать `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP_TO_PLAYABLE_GAME.md` и этот workflow.
 2. Повторно проверить GitHub branches, PR #1–#14, head/base SHA и завершённые CI runs.
 3. Проверить исходный код родительской ветки; не полагаться только на текст предыдущего чата.
-4. Следующий рекомендуемый feature slice — product development: реальные проекты новых моделей, варианты длительности/стоимости/риска, прогресс по кварталам и вывод в портфель.
-5. Затем реализовать dynamic loans и расширенные экраны рынка/финансов; после этого расширять поставщиков, компоненты и экономику эксплуатации заводов.
+4. Следующий рекомендуемый feature slice — dynamic loans: кредитные предложения, договоры с датами/ставками/сроками, график процентов и погашения основного долга, а также проверка платёжеспособности.
+5. Затем завершить market/finance UI, долгосрочный баланс и release hardening; после этого расширять поставщиков, компоненты и экономику эксплуатации заводов.
 6. Сохранять единый command contract и validator/executor для player/director/AI; pending предложения не должны исполняться.
 7. После задачи обновить состояние, дорожную карту и затронутые технические/UI документы; PR оставить Draft, merge не выполнять без прямого запроса пользователя.
 
@@ -150,7 +150,7 @@ RoomGameRepository является production adapter; InMemoryGameRepository �
 - Report totals reconcile with product-level totals, operating profit and cash-flow formulas; repeated report insertion for one saveId/period is rejected.
 - The same quarter cannot resolve twice. Calendar advancement requires REPORT plus a saved report and applies due director appointments before new planning starts.
 - Every active non-player company must receive a deterministic policy plan from the same pre-surprise GameState as the player plan; execute it through the shared validator/executor with explicit companyId scope. Bankrupt companies must not create new offers or receive a new settlement.
-- Current limitations (one player-controlled company plus AI competitors, abstract capacity per company, approximate overhead, Room schema v1 without future migration set, basic price/output-only AI) must remain visible in docs and report warnings.
+- Current limitations (one player-controlled company plus AI competitors, approximate overhead, preset production/project parameters, no detailed suppliers/components/workforce, no loans, Room schema v1 without future migration set, basic price/output-only AI) must remain visible in docs and report warnings.
 ## Room persistence test requirements
 
 - GameState snapshot round-trip preserves all AI companies, brands, products/inventory, market segments, directors/appointments, saveId and exact randomState.
@@ -167,3 +167,14 @@ RoomGameRepository является production adapter; InMemoryGameRepository �
 - Building a factory or adding a line deducts the correct investment and rejects insufficient cash or assets owned by another company.
 - When the first factory is built in a legacy save, convert the old company quota into an operational legacy facility/line so no existing capacity disappears.
 - GameState and QuarterReport snapshot round trips preserve production assets and source breakdown; legacy JSON without production fields must still decode using the quota fallback.
+## Product development test requirements
+
+- Project factory must compute deterministic total budgets from duration, segment and risk presets with the selected currency minor-unit scale.
+- Development project must pay exact installments and reach COMPLETED only after all selected quarters and the full budget are paid.
+- Risk shortfall is resolved once, only on the final paid quarter, and is reproducible from the same randomState.
+- A project must PAUSE without losing progress if the current annual R&D envelope or available company cash cannot cover its next installment; it must resume automatically when both become sufficient.
+- Starting a project requires PLANNING, an active player company, a player-owned brand, an approved annual plan and room in the R&D envelope/cash for all committed next installments.
+- Launch is permitted only for a COMPLETED project owned by the player, adds an ACTIVE VehicleModel and updates Company.productIds.
+- A pending quarterly director proposal is refreshed to include a launched product but remains PENDING; an already-approved quarterly order set must never be silently changed.
+- GameState snapshots round-trip project specs, progress, status, resolved quality and launched product ID; old JSON without the project collection must decode with an empty collection.
+- QuarterReport snapshots round-trip actual R&D spending; legacy reports without the new field must decode through the actual management spending fallback.

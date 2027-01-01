@@ -137,14 +137,15 @@ data class QuarterReport(
     val ownedProductionCapacityUnits: Long = productionCapacityUnits,
     val contractedProductionCapacityUnits: Long = 0L,
     val unitsProducedInOwnedFacilities: Long = unitsProduced,
-    val unitsProducedByContractors: Long = 0L
+    val unitsProducedByContractors: Long = 0L,
+    val researchAndDevelopmentSpend: Money = actualManagementSpending.researchAndDevelopment
 ) {
     init {
         require(saveId.isNotBlank())
         val amounts = listOf(
             openingCash, closingCash, revenue, productionCashSpend, costOfGoodsSold,
-            fixedOperatingCosts, marketingSpend, marketResearchSpend, interestExpense,
-            storageCosts, obsolescenceCosts, operatingProfit, netCashFlow
+            fixedOperatingCosts, marketingSpend, marketResearchSpend, researchAndDevelopmentSpend,
+            interestExpense, storageCosts, obsolescenceCosts, operatingProfit, netCashFlow
         )
         require(amounts.all { it.currency == openingCash.currency })
         require(listOf(
@@ -173,10 +174,13 @@ data class QuarterReport(
         require(costOfGoodsSold == products.fold(Money.zero(openingCash.currency)) { total, product -> total + product.costOfGoodsSold })
         require(actualManagementSpending.marketing == marketingSpend)
         require(actualManagementSpending.marketResearch == marketResearchSpend)
+        require(actualManagementSpending.researchAndDevelopment == researchAndDevelopmentSpend)
         require(operatingProfit == revenue - costOfGoodsSold - fixedOperatingCosts -
-            marketingSpend - marketResearchSpend - interestExpense - storageCosts - obsolescenceCosts)
+            marketingSpend - marketResearchSpend - researchAndDevelopmentSpend -
+            interestExpense - storageCosts - obsolescenceCosts)
         require(netCashFlow == revenue - productionCashSpend - fixedOperatingCosts -
-            marketingSpend - marketResearchSpend - interestExpense - storageCosts)
+            marketingSpend - marketResearchSpend - researchAndDevelopmentSpend -
+            interestExpense - storageCosts)
         require(segments.sumOf { it.playerUnitsSold } == unitsSold)
         require(segments.sumOf { it.totalUnitsSold } == totalIndustryUnitsSold)
         require(competitors.all { item ->

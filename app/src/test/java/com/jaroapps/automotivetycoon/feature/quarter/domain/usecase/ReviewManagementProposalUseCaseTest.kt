@@ -161,7 +161,7 @@ class ReviewManagementProposalUseCaseTest {
         )
         val gameRepository = InMemoryGameRepository()
         val planningRepository = InMemoryManagementPlanningRepository()
-        return Harness(
+        val harness = Harness(
             gameRepository = gameRepository,
             planning = planningRepository,
             initialize = InitializeManagementPlanningSessionUseCase(
@@ -172,9 +172,9 @@ class ReviewManagementProposalUseCaseTest {
                 gameRepository,
                 planningRepository
             )
-        ).also {
-            gameRepository.save(game)
-        }
+        )
+        gameRepository.save(game)
+        return harness
     }
 
     private data class Harness(

@@ -9,43 +9,56 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = TycoonAmber,
+    onPrimary = TycoonInk,
+    primaryContainer = TycoonSlate,
+    onPrimaryContainer = TycoonWhite,
+    secondary = TycoonTeal,
+    onSecondary = TycoonInk,
+    tertiary = TycoonAmberLight,
+    onTertiary = TycoonInk,
+    background = TycoonInk,
+    onBackground = TycoonWhite,
+    surface = TycoonNavy,
+    onSurface = TycoonWhite,
+    surfaceVariant = TycoonSlate,
+    onSurfaceVariant = Color(0xFFB6C2CE),
+    outline = Color(0xFF53677B)
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+    primary = Color(0xFF89520A),
     onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFE2B8),
+    onPrimaryContainer = Color(0xFF2D1A00),
+    secondary = Color(0xFF286E61),
     onSecondary = Color.White,
+    tertiary = Color(0xFF8A4D00),
     onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    background = TycoonPaper,
+    onBackground = TycoonInk,
+    surface = Color.White,
+    onSurface = TycoonInk,
+    surfaceVariant = Color(0xFFE2E8EE),
+    onSurfaceVariant = Color(0xFF4F5F6F),
+    outline = Color(0xFF7D8B98)
 )
 
 @Composable
 fun AutomotiveTycoonTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
+    val context = LocalContext.current
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }

@@ -159,3 +159,11 @@ Before claiming a full engine comparison:
 The same integer seeds are used as the earlier game regression matrix, but they are not paired against the prototype because the two engines use different PRNG streams and consume random values in different orders. These figures are the corrected game baseline, not prototype outcomes.
 
 All six profiles have negative cumulative operating profit at 40% utilization. The stress case using the default $250m capital remains active through 40 quarters. This is a reason to run capacity utilization (40/60/80/100%) and break-even sweeps, not to change strategy cost ratios again. Do not treat 40% output as an optimum or as evidence that the profiles are universally unprofitable.
+
+## 9. Capacity utilization follow-up (Draft PR #22)
+
+The corrected 40%-capacity ten-year matrix showed negative cumulative operating profit across all six profiles, but one utilization point is not enough to judge strategic viability. Draft PR #22 adds a 24-scenario sweep across six strategy profiles and requested utilization targets of 40%, 60%, 80% and 100% over 40 quarters.
+
+This is a game-engine diagnostic, not a direct prototype comparison. It retains four deterministic AI competitors, the game's market-cycle and PRNG behavior, physical capacity and inventory/COGS accounting. Each row emits actual production utilization, sales, inventory, production cash spend, COGS, fixed costs, storage, obsolescence, operating profit, closing cash and a static-volume break-even average realized price. The price threshold holds realized sales volume constant and therefore must not be interpreted as a prediction for a changed list price.
+
+Code commit `c8d9416e050726975e31c310d4056489d7238445` awaits Android CI. Numerical results and balance interpretation will be added only after the test logs are available.

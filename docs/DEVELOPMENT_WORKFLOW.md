@@ -273,3 +273,8 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 - Game player breakdown (USD): revenue 18,427,200; production cash spend 28,195,200; COGS 16,400,208; fixed costs 6,523,087.50; storage 94,359.94; obsolescence 47,179.97; game operating profit -4,637,635.41; net cash flow -16,385,447.44; prototype-style full-production-expense result -16,432,627.41.
 - Reference player/competitor rows (USD each): revenue 18,427,200; production cash 28,195,200; fixed costs 6,523,087.50; storage 94,359.936; obsolescence 47,179.968; simplified prototype result and cash change -16,432,627.404.
 - Test adapter sets marketing/research to zero as explicit overrides; full prototype defaults include recurring values and are not matched here. Never label this as full SimulationEngine parity.
+
+
+## Market Research forecast — Draft PR #26
+
+Новая исследовательская механика должна оставаться read-only относительно фактического квартального движка. Прогноз использует общие domain helpers там, где поведение должно совпадать, и отдельный `MarketResearchForecastFactory`; не добавляй скрытые random draws или модификацию `GameState`. Любые ограничения/эвристики (фиксированные текущие макроусловия, исключение production cash constraint, модельные диапазоны без статистической калибровки) должны быть видны в UI и тестах. Текущий кодовый SHA `9f9dfcc3c34f572eedf89f8532abd13736471324` проверяется Android CI #189; статус фиксировать только после проверки полного run.

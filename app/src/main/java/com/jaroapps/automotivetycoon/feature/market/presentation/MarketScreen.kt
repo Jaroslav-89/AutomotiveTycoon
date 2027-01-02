@@ -200,6 +200,11 @@ fun MarketScreen(modifier: Modifier = Modifier) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Text(
+                            "Расходы на R&D в последнем квартале: ${company.researchAndDevelopmentSpend}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             company.segmentShares.chunked(3).forEach { row ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -211,6 +216,61 @@ fun MarketScreen(modifier: Modifier = Modifier) {
                                         )
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            SectionTitle("Разработка моделей конкурентами")
+            if (state.competitorDevelopmentProjects.isEmpty()) {
+                MarketInfoCard(
+                    title = "Активных программ пока нет",
+                    message = "Конкуренты будут запускать собственные проекты разработки моделей по мере роста портфеля и доступности денежных средств."
+                )
+            } else {
+                state.competitorDevelopmentProjects.forEach { project ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Column(
+                            Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(project.modelName, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        "${project.companyName} · ${project.brandName}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Text(
+                                    project.status,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            Text(
+                                "Сегмент: ${project.segmentName}",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            ShareBar(project.progressFraction, MaterialTheme.colorScheme.primary)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(project.progressLabel, style = MaterialTheme.typography.labelSmall)
+                                Text(
+                                    "Оплачено: ${project.budgetLabel}",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
                             }
                         }
                     }

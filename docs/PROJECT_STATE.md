@@ -8,6 +8,15 @@
 
 ## Актуальный статус на 2027-01-02
 
+### Новое продуктовое направление — Player-first и параллельная разработка
+
+С 2027-01-02 основной приоритет меняется: в первую очередь развиваем возможности игрока управлять собственной автомобильной компанией. AI-конкуренты остаются конкурентной средой. Новая интеграционная база — feature/player-first-integration, umbrella Draft PR #31 поверх текущей вершины feature/ai-competitor-financing (PR #30).
+
+Первая волна независимых workstreams: управление производственными активами игрока; рост компании/стартовые сценарии/лицензии/партнёрства; инженерия и жизненный цикл автомобилей; собственная гоночная команда. Вторая волна: расширенные финансы/корпоративное развитие; директор/управленческая и финансовая аналитика.
+
+Подробные границы владения файлами, интеграционный контракт и готовые промты: docs/PARALLEL_DEVELOPMENT_PLAN.md. Shared GameState, QuarterResolutionEngine, QuarterReport/Orders, Room persistence, app navigation/DI и global MarketAnalytics принадлежат только координирующему чату. Параллельные чаты реализуют feature-owned пакеты и передают integration notes. Все sibling Draft PR направляются в feature/player-first-integration; в dev/main ничего не интегрировать без согласования.
+
+
 ### AI Financial Management — кредитование и управление долгом AI-конкурентов (Draft PR #30)
 
 - Current branch: feature/ai-competitor-financing; Draft PR #30 stacked on Draft PR #29 / feature/ai-competitor-factory-investment. Core financing code/test SHA 14ce2fa065fa8cf1f004eaeb0d6a870d63e85b26 passed [Android CI #230 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53248011665), including testDebugUnitTest, compileDebugAndroidTestKotlin, assembleDebug and the complete job. Final test SHA 7a8c9d70ec957694fc91451d4f2454c68c3fe200 adds a MarketAnalytics integration assertion for credit proceeds, repayments, interest, debt and credit profile; [Android CI #231 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53249024030) passed the full job on that final test SHA, including the MarketAnalytics debt/credit/quarterly-flow integration assertions.
@@ -186,45 +195,29 @@ The active PR #27 scope is now extended by AI Product Development in the current
 13. Room используется для игровых сохранений и истории кварталов; Preferences DataStore остаётся отдельной будущей подсистемой пользовательских настроек.
 14. Экономическое ядро не зависит от Android, Compose, Navigation, Koin, Room и Firebase.
 
-## 6. Следующие задачи
+## 6. Следующие задачи — player-first
 
-Подробная продуктовая дорожная карта, исходные идеи и критерии первой играбельной версии находятся в [ROADMAP_TO_PLAYABLE_GAME.md](ROADMAP_TO_PLAYABLE_GAME.md). Краткий порядок:
+Основной продуктовый ориентир: дать игроку самостоятельные и взаимно альтернативные пути построения автомобильного бизнеса. Подробная матрица идей и очередность находятся в docs/ROADMAP_TO_PLAYABLE_GAME.md и docs/PARALLEL_DEVELOPMENT_PLAN.md.
 
-1. **Многолетний баланс и reference model.** В PR #20 добавлена первая десятилетняя регрессионная матрица. Остаются matched comparisons с prototype, сценарии expansion/crisis, ценовой войны, расширения мощностей, R&D и кредитов, а также анализ достаточности стартового капитала.
-2. **Market research и AI.** Влияние уровней исследований на точность/видимость данных, прогнозы спроса, более глубокая политика конкурентов и объяснение изменений долей.
-3. **Release hardening.** Onboarding, обработка ошибок, instrumented/UI tests, доступность и проверка восстановления игры.
+### Волна 1 — четыре параллельных направления
+- [ ] W1. Управление производственными активами игрока: назначение моделей на линии, распределение выпуска, загрузка/простои, модернизация, остановка/консервация, закрытие/продажа активов и реальные расходы.
+- [ ] W2. Рост небольшой компании: старт без собственного завода, разные стартовые сценарии, нишевое позиционирование, лицензии, совместная разработка и партнёрские варианты производства.
+- [ ] W3. Инженерия и жизненный цикл автомобилей: проектные стадии, прототипы/испытания, платформы, силовые установки, общие компоненты, модернизация, рестайлинг и поколения.
+- [ ] W4. Автоспорт игрока: создание или покупка команды, инфраструктура/персонал, гоночная техника, сезоны, спонсоры, призовые и отложенные эффекты на бренд/инженерные компетенции.
 
-### Уже завершено в текущем вертикальном срезе
-- [x] Android UI-shell и навигация, новая игра и начальная фабрика мира.
-- [x] Общие модели компании/бренда/рынка/продукта и типизированный контракт квартальных заказов.
-- [x] Годовые и квартальные планы, общая валидация и executor.
-- [x] Директорские предложения и выбор: принять, отредактировать или отклонить.
-- [x] Полностью ручной режим при отсутствии директора.
-- [x] Отложенное назначение/снятие директора с нового квартала.
-- [x] Конкурентный квартальный расчёт для компании игрока и четырёх AI-компаний; учёт запасов, финансов игрока, агрегатов конкурентов, долей рынка и переход времени.
-- [x] Room save slots: сериализация полного мира, AI-компаний, randomState, director appointments, proposal review, YTD spending и истории квартальных отчётов.
-- [x] Загрузка/удаление сохранённых миров и восстановление активного слота из Room; UI списка сохранений.
-- [x] Атомарное сохранение завершённого квартала (GameState + planning session + QuarterReport) в одной Room transaction.
-- [x] Android CI: unit tests и debug APK build (run #53201116555).
+### Волна 2 — капитал и управление
+- [ ] W5. Финансы и корпоративное развитие: частичные платежи, refinancing, кредитная история, arrears/default/restructuring; частные инвестиции, акции/голоса/дивиденды/IPO, холдинги и M&A.
+- [ ] W6. Директор и аналитика: предложения по новым подсистемам, plan-vs-actual, прибыльность моделей/заводов/проектов, cash runway и объяснение факторов результата.
 
-### Необходимо до первой играбельной версии
-- [x] Базовый конкурентный мир: четыре AI-компании, детерминированная политика цены/выпуска, общий спрос и доли рынка в квартальном отчёте. Улучшенная стратегия AI, маркетинг/R&D конкурентов и полноценная рыночная аналитика остаются будущими задачами.
-- [x] Базовые долговременные локальные сохранения и загрузка после перезапуска (Draft PR #15); миграции будущих версий и emulator/force-stop validation остаются hardening-задачами.
-- [x] Базовые заводы/линии, строительство/расширение и временное контрактное производство (Draft PR #16); полноценные поставщики/компоненты/логистика остаются будущими системами.
-- [x] Базовые проекты разработки моделей: FAST/STANDARD/ECONOMICAL сроки, R&D-бюджеты и транши, риск качества, квартальный прогресс и отдельный запуск.
-- [x] Базовые кредитные договоры, динамические предложения банков, проценты/амортизация и досрочное погашение (Draft PR #18).
-- [x] Рабочие экраны продуктов, операций, финансов и базовой аналитики рынка на реальных данных; история market shares за последние восемь кварталов.
-- [ ] Прогнозы спроса, аналитика цен/выручки во времени и влияние Market Research на точность раскрываемых показателей.
-- [ ] Многолетнее тестирование, баланс и сверка с математической моделью.
-- [ ] UI/instrumented tests ключевого игрового пути.
+### Долгосрочные системы
+- [ ] Компоненты, поставщики, альтернативные источники и сбои поставок.
+- [ ] Персонал, ремонт, обслуживание, амортизация и полная экономика заводов.
+- [ ] Развитая общая инженерная платформа, reuse IP и лицензирование между компаниями.
+- [ ] Полноценные гоночные дисциплины/серии, сезоны, спонсорство и соревнования.
+- [ ] Корпоративные группы, distressed assets, банкротства и конкурентный вход/выход AI-конкурентов.
+- [ ] Многолетний playable scenario, эмуляторные UI/instrumented tests и release hardening.
 
-### После первой играбельной версии
-- [ ] Глубокая цепочка поставок, комплектующие и сбои поставок.
-- [ ] Полная структура расходов: payroll, dealers, warranty, taxes.
-- [ ] Несколько брендов, платформы, рестайлинг и смена поколений.
-- [ ] Собственная/приобретённая гоночная команда, персонал, инфраструктура и спонсоры.
-- [ ] Акционерная структура, холдинги, M&A, IPO, дивиденды и права на IP.
-- [ ] Расширенные макрособытия, сезонность, совет директоров и сложные AI-стратегии.
+AI asset lifecycle и дальнейшая автономность конкурентов больше не являются ближайшим приоритетом вместо player systems.
 
 ## 7. Реализованные доменные типы
 
@@ -261,55 +254,32 @@ The active PR #27 scope is now extended by AI Product Development in the current
 
 ## 9. Как продолжать работу после переноса контекста
 
-Для нового чата использовать следующий handoff:
+1. Репозиторий игры: https://github.com/Jaroslav-89/AutomotiveTycoon. Математический прототип: https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel. Pinned reference: AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22.
+2. Обязательное чтение: README.md, docs/PROJECT_STATE.md, docs/ROADMAP_TO_PLAYABLE_GAME.md, docs/DEVELOPMENT_WORKFLOW.md, docs/ECONOMIC_MODEL_MIGRATION.md, docs/REFERENCE_MODEL_PARITY.md, docs/NEXT_CHAT_PROMPT.md, docs/GAME_DESIGN.md, docs/TECHNICAL_ARCHITECTURE.md и docs/PARALLEL_DEVELOPMENT_PLAN.md.
+3. Текущая проверенная цепочка: PR #30 feature/ai-competitor-financing остаётся Draft; branch head cd619b685ed4b16c28410e2cba8d774f64e73d56, проверенный код SHA 7a8c9d70ec957694fc91451d4f2454c68c3fe200, CI #231 SUCCESS. PR #29, #28 и #27 также имеют подтверждённые успешные Android jobs. Не считать их слитыми.
+4. Player-first umbrella: feature/player-first-integration, Draft PR #31 поверх feature/ai-competitor-financing. Дочерние workstreams создаются sibling branches от актуального SHA этой ветки, а их PR направляются обратно в feature/player-first-integration.
+5. Волна 1: W1 player production management; W2 player growth paths/licensing/partnerships; W3 vehicle engineering/product lifecycle; W4 motorsport. Волна 2: W5 player finance/corporate development; W6 director/management analytics. Точные scope, ownership и prompts находятся в docs/PARALLEL_DEVELOPMENT_PLAN.md.
+6. Дочерние чаты не меняют shared kernel: core GameState/Company/Brand/VehicleModel; quarter resolver/reports/orders/management contracts; persistence/Room/snapshots; app navigation/Koin; global MarketAnalytics. Они создают изолированные feature-owned пакеты и собственные integration notes. Координирующий чат последовательно включает контракты в общий runtime.
+7. Все PR остаются Draft. Дочерние PR интегрируются только в feature/player-first-integration. Не сливать umbrella PR #31 в feature/ai-competitor-financing, dev или main без прямого указания пользователя.
+8. После каждой интеграции проверять полный Gradle pipeline и фактические CI/job logs. Текущий workflow выполняет unit tests, компилирует androidTest и собирает debug APK; emulator instrumentation пока не исполняется.
+9. При продолжении сначала проверить фактический HEAD всех веток, открытые PR, точные base/head SHA и незавершённые CI; не опираться только на исторические записи ниже.
 
-1. Репозиторий: https://github.com/Jaroslav-89/AutomotiveTycoon. Pinned reference: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22`.
-2. Прочитать `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP_TO_PLAYABLE_GAME.md`, `docs/DEVELOPMENT_WORKFLOW.md`, `docs/ECONOMIC_MODEL_MIGRATION.md` и `docs/REFERENCE_MODEL_PARITY.md`.
-3. Проверить GitHub branches, PR #15–#21, их head/base SHA и завершённые CI runs.
-4. Текущая ветка — `feature/price-sensitivity-analysis`, Draft PR #23 поверх `feature/capacity-break-even-analysis` (PR #22). Final code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd`; Android CI #168 pending. CI #167 связан с предыдущей версией теста, где диапазон входной валидации не соответствовал тестовым 140–200%. CI #166 SUCCESS на первом варианте выявил, что при 80% выпуска весь объём продавался при всех ценах; текущая версия тестирует 100% мощности и 100/120/140/160/200% цены. PR #22 проверен CI #165 SUCCESS, code commit `c8d9416e050726975e31c310d4056489d7238445`.
-5. Два исправления формул внесены и проверены: unit production cost = actual list price × production-cost ratio; affordability exponent использует `8 × normalized priceSensitivity`, потому что game sensitivity = raw prototype elasticity / 2.
-6. PR #20 decade table — pre-correction data. Updated post-correction matrix и default-capital stress results сохранены в `docs/ECONOMIC_MODEL_MIGRATION.md` и `docs/REFERENCE_MODEL_PARITY.md`.
-7. После CI #22 прочитать `CAPACITY_BREAK_EVEN` logs и сравнить actual output/sales, ending inventory, production cash spend, COGS, fixed costs, storage, obsolescence, operating profit and closing cash across 40/60/80/100% utilization. Статическая break-even price — total recognized operating costs / actual units sold; это не price-demand forecast.
-8. Затем выполнить price sensitivity sweep, а после него проектировать matched scenarios с учетом разницы accounting (production cash cost vs capitalized inventory/COGS), числа и roster конкурентов, AI, macro cycles, events, PRNG и capacity system. Не сравнивать totals напрямую, если входы не совпадают.
-9. После calibration — growth/expansion, contraction/crisis, price war, factory/contract capacity, R&D и loans; далее Market Research/AI, plan-vs-actual explainability и release hardening.
-9. Каждый slice вести отдельной stacked feature branch и Draft PR, обновлять README, state, roadmap, workflow и связанные спецификации. PR не сливать без прямого указания пользователя.
+## 10. Текущие Pull Requests и интеграционные ветки
 
-## 10. Текущие Pull Requests
-
-Последняя проверка GitHub: 2027-01-02. Текущая stacked-цепочка PR #15–#20 остаётся OPEN и Draft, `merged=false`; PR #1–#14 в таблице ниже сохранены как исторические ссылки. Merge не выполнялся.
+Последняя проверка GitHub: 2027-01-02. Все перечисленные PR остаются OPEN/Draft, merged=false. В этой задаче новых слияний не выполнялось.
 
 | PR | Ветка | Base | Содержание |
 |---|---|---|---|
-| [#1](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/1) | `feature/project-foundation-and-game-spec` | `dev` | Проектная документация и спецификации |
-| [#2](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/2) | `feature/android-ci` | `feature/project-foundation-and-game-spec` | Android CI |
-| [#3](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/3) | `feature/adaptive-game-shell` | `feature/android-ci` | Адаптивная UI-оболочка |
-| [#4](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/4) | `feature/game-state-domain-foundation` | `feature/adaptive-game-shell` | Доменные модели игры |
-| [#5](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/5) | `feature/product-quarter-order-contract` | `feature/game-state-domain-foundation` | VehicleModel и QuarterOrders |
-| [#6](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/6) | `feature/clean-architecture-foundation` | `feature/product-quarter-order-contract` | Clean Architecture и MVVM |
-| [#7](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/7) | `feature/director-management-contract` | `feature/clean-architecture-foundation` | Директора и management proposal contracts |
-| [#8](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/8) | `feature/new-game-flow` | `feature/director-management-contract` | Создание новой игры |
-| [#9](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/9) | `feature/annual-quarter-management` | `feature/new-game-flow` | Годовое/квартальное управление и смена директора |
-| [#10](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/10) | `feature/director-proposal-generation` | `feature/annual-quarter-management` | Генератор предложений директора |
-| [#11](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/11) | `feature/management-proposal-review` | `feature/director-proposal-generation` | Review flow планов |
-| [#12](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/12) | `feature/quarter-resolution-engine` | `feature/management-proposal-review` | Первый квартальный resolver и отчёт |
-| [#13](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/13) | `docs/playable-game-roadmap` | `feature/quarter-resolution-engine` | Сводная дорожная карта до playable MVP |
-| [#14](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/14) | `feature/ai-competitor-market` | `docs/playable-game-roadmap` | AI-компании и общий конкурентный рынок |
-| [#15](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/15) | `feature/room-persistence` | `feature/ai-competitor-market` | Room persistence и save slots |
-| [#16](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/16) | `feature/production-assets` | `feature/room-persistence` | Заводы, линии и контрактное производство |
-| [#17](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/17) | `feature/product-development` | `feature/production-assets` | Проекты разработки моделей и R&D |
-| [#18](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/18) | `feature/dynamic-loans` | `feature/product-development` | Динамическое кредитование и финансовый экран |
-| [#19](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/19) | `feature/market-analytics` | `feature/dynamic-loans` | Аналитика рынка, конкурентов, моделей и история долей |
-| [#20](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/20) | `feature/multi-year-balance` | `feature/market-analytics` | Десятилетняя сценарная матрица и экономические regression checks |
-| [#21](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/21) | `feature/reference-model-parity` | `feature/multi-year-balance` | Калибровка себестоимости и affordability по pinned reference model |
-| [#22](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/22) | `feature/capacity-break-even-analysis` | `feature/reference-model-parity` | Capacity utilization / break-even sweep; CI #165 SUCCESS |
-| [#23](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/23) | `feature/price-sensitivity-analysis` | `feature/capacity-break-even-analysis` | Expanded price-demand / inventory sweep; CI #168 pending |
+| #24 | feature/reference-offer-attractiveness-parity | feature/price-sensitivity-analysis | Сверка offer-attractiveness с pinned reference |
+| #25 | feature/matched-reference-scenarios | feature/reference-offer-attractiveness-parity | Контролируемый matched Q1 fixture |
+| #26 | feature/market-research-forecast | feature/matched-reference-scenarios | Прогноз Market Research |
+| #27 | feature/ai-competitor-strategies | feature/market-research-forecast | Профильная стратегия AI |
+| #28 | feature/ai-competitor-product-development | feature/ai-competitor-strategies | R&D и запуск моделей AI |
+| #29 | feature/ai-competitor-factory-investment | feature/ai-competitor-product-development | Инвестиции AI в мощности |
+| #30 | feature/ai-competitor-financing | feature/ai-competitor-factory-investment | Кредитование и управление долгом AI |
+| #31 | feature/player-first-integration | feature/ai-competitor-financing | Player-first parallel development foundation; umbrella для sibling workstreams |
 
-- PR #12 head SHA: `54538fdd2c3c554b2d84bc4b1a44bdfb0b07b487`.
-- CI run #53193812421 — SUCCESS для предыдущего single-company code slice: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53193812421.
-- PR #13 открыт Draft, stacked поверх PR #12.
-- PR #14 открыт Draft, base `docs/playable-game-roadmap`, code commit `2cb434593460a90027905e0ba638f405d986b624`; mergeable на последней проверке.
-- CI run #53201116555 — **SUCCESS** для конкурентной реализации: `testDebugUnitTest` и `assembleDebug` прошли. https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53201116555
-- `main` и `dev` повторно проверены: обе ветки остаются на `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка PR ещё не интегрирована.
+PR #1–#23 остаются частью исторической feature-цепочки и не считаются слитыми в dev/main. Подробный полный PR status перепроверять через GitHub перед каждой задачей.
 
 ## 11. Годовое и квартальное управление, смена директора
 
@@ -599,3 +569,12 @@ At 140%, five profiles (MASS_MARKET, FAMILY, SUV, SPORT and NICHE) already sell 
 - Price is recomputed each quarter from the original starting price (no compounding).
 - `PRICE_SENSITIVITY` now reports allocated demand, unserved allocated demand, sales fill rate, produced/sold units, actual utilization, peak inventory, inventory unit-quarters, closing stock/book value, revenue, production cash spend, COGS, storage, obsolescence, operating profit, static break-even price, final share and closing cash.
 - Sweep code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd` passed [Android CI #168 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53226069299). Commit `73d82af7eaedff0791717ed1c1b0b4c7b25536b2` added demand/sales/inventory assertions but CI #169 failed because the shared-inventory threshold was set too early at 140% for PREMIUM. Corrected threshold: 160% for all six profiles, in current code commit `cff0ce8a7aa3242532a1facac1743bcc29e81eb9`; [Android CI #170 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53227470739) passed the price sensitivity test, `testDebugUnitTest`, `compileDebugAndroidTestKotlin` and `assembleDebug`. No tuning or price recommendation is justified by this diagnostic matrix.
+
+
+## Player-first integration foundation — 2027-01-02
+
+- Integration branch: feature/player-first-integration; umbrella Draft PR #31, base feature/ai-competitor-financing.
+- Purpose: integrate player-owned feature verticals from sibling branches while keeping the existing PR #15–#30 stack untouched and unmerged.
+- Parallel workstreams: W1 production management, W2 growth/licensing/partnerships, W3 engineering/product lifecycle, W4 motorsport; Wave 2 W5 finance/corporate, W6 management/analytics.
+- Every workstream owns a unique feature package and docs/workstreams/<slug>.md. The coordinator owns shared GameState/quarter/persistence/navigation/analytics contracts and consolidates README/state/roadmap/handoff updates.
+- Full branch topology, file ownership, test contract and prompts: docs/PARALLEL_DEVELOPMENT_PLAN.md.

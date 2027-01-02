@@ -353,3 +353,18 @@ Each company row/card shows current outstanding debt, current credit rating and 
 For AI competitors the same card also shows the latest completed quarter's actual loan proceeds, principal repaid and interest/early-repayment fees from the saved QuarterReport. For the player, show the latest report's debt servicing (principal and interest/fees) separately; player loan origination is performed by the existing pre-quarter finance use case and is not represented as an AI resolver loan-proceeds transaction. Do not display a misleading zero origination amount for the player.
 
 The screen does not expose bank-offer strategy internals, forecast debt schedules, covenants or the full AI P&L. Existing Finance screen and player loan acceptance/early repayment actions remain unchanged.
+
+
+## 27. Player-first UI expansion plan (2027-01-02)
+
+Следующие пользовательские экраны развиваются вокруг действий игрока, а не просмотра автономности AI-конкурентов.
+
+- Создание компании: выбор стартового сценария и объяснение стартового капитала, активов, долгов, репутации и ограничений; отдельный asset-light старт без собственного завода.
+- Операции: управление площадками/линиями, назначение моделей, распределение выпуска, загрузка, простои, модернизация, остановка/консервация/продажа активов и детализация расходов.
+- Продукты: инженерный pipeline, платформы и силовые установки, прототипы/испытания, поколения, рестайлинг и завершение жизненного цикла.
+- Партнёрства и лицензии: права, сроки, royalties, доступные технологии/платформы, ограничения контракта и обязательства.
+- Автоспорт: собственная/приобретённая команда, дисциплина, персонал, инфраструктура, машина, сезон, спонсорства, бюджет и история результатов.
+- Финансы и корпоративная структура: debt/equity отдельно, график платежей, доли и голоса, структура группы, сделки и долговые риски.
+- Управление и отчётность: список решений, директорские предложения, сравнение плана/факта, эффективность направлений и причины отклонений.
+
+Для каждого значимого решения показывать upfront/recurring cost, срок до эффекта, требования, риски/неопределённость, альтернативы и источник данных. Forecast маркируется отдельно от actual. В ручном режиме пользователь сам инициирует и подтверждает все решения. При назначенном директоре предложения доступны для принятия, редактирования или отклонения; без подтверждения они не меняют GameState. Новые разделы подключаются через согласованный global navigation contract координирующим чатом.

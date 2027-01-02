@@ -1,6 +1,8 @@
 package com.jaroapps.automotivetycoon.feature.newgame.domain.factory
 
 import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
+import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
+import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
 import com.jaroapps.automotivetycoon.core.domain.model.GamePhase
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
@@ -10,6 +12,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
 import com.jaroapps.automotivetycoon.core.domain.model.GameStateValidator
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
+import com.jaroapps.automotivetycoon.feature.newgame.domain.model.PlayerStartScenario
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -17,6 +20,79 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NewGameFactoryTest {
+
+    @Test
+    fun contractStartupHasNoOwnedFactoryAndUsesExistingContractAgreement() {
+        val state = NewGameFactory().create(
+            config(director = null, capital = 80_000_000L)
+                .copy(startScenario = PlayerStartScenario.CONTRACT_STARTUP)
+        )
+        val company = state.companies.getValue(state.playerCompanyId)
+        val capacity = state.productionCapacityFor(company.id, GameCalendar(2027, 1))
+        val contract = state.contractManufacturingAgreements.values.single()
+
+        assertEquals(0L, company.productionCapacityUnitsPerQuarter)
+        assertEquals(Money.fromMajorUnits(78_500_000L, CurrencyCode.USD), company.cash)
+        assertTrue(state.factoryFacilities.values.none { it.companyId == company.id })
+        assertTrue(state.productionLines.values.none { line ->
+            state.factoryFacilities[line.facilityId]?.companyId == company.id
+        })
+        assertEquals(0L, capacity.ownedCapacityUnits)
+        assertEquals(3_000L, capacity.contractedCapacityUnits)
+        assertEquals(Money.fromMajorUnits(200_000L, CurrencyCode.USD), capacity.fixedOperatingCosts)
+        assertEquals(12_500L, contract.unitCostMultiplierBasisPoints)
+        assertEquals(GameCalendar(2027, 1), contract.effectiveFrom)
+        assertTrue(contract.isActiveFor(GameCalendar(2027, 2)))
+        assertTrue(!contract.isActiveFor(GameCalendar(2027, 3)))
+        assertEquals(Money.zero(CurrencyCode.USD), company.debt)
+        assertTrue(GameStateValidator.validate(state).isEmpty())
+    }
+
+    @Test
+    fun smallManufacturerStartsWithOneOwnedLineAndNoPartnerAgreement() {
+        val state = NewGameFactory().create(
+            config(director = null, capital = 140_000_000L)
+                .copy(startScenario = PlayerStartScenario.SMALL_MANUFACTURER)
+        )
+        val company = state.companies.getValue(state.playerCompanyId)
+        val capacity = state.productionCapacityFor(company.id)
+
+        assertEquals(2_500L, company.productionCapacityUnitsPerQuarter)
+        assertEquals(Money.fromMajorUnits(140_000_000L, CurrencyCode.USD), company.cash)
+        assertEquals(2_500L, capacity.ownedCapacityUnits)
+        assertEquals(0L, capacity.contractedCapacityUnits)
+        assertEquals(Money.fromMajorUnits(412_500L, CurrencyCode.USD), capacity.fixedOperatingCosts)
+        assertEquals(1, state.factoryFacilities.values.count { it.companyId == company.id })
+        assertEquals(1, state.productionLines.values.count { line ->
+            state.factoryFacilities[line.facilityId]?.companyId == company.id
+        })
+        assertTrue(state.contractManufacturingAgreements.values.none { it.companyId == company.id })
+    }
+
+    @Test
+    fun regionalManufacturerRetainsReferenceCapacityAndOwnedFactory() {
+        val state = NewGameFactory().create(
+            config(director = null).copy(startScenario = PlayerStartScenario.REGIONAL_MANUFACTURER)
+        )
+        val company = state.companies.getValue(state.playerCompanyId)
+        val capacity = state.productionCapacityFor(company.id)
+
+        assertEquals(8_775L, company.productionCapacityUnitsPerQuarter)
+        assertEquals(Money.fromMajorUnits(250_000_000L, CurrencyCode.USD), company.cash)
+        assertEquals(8_775L, capacity.ownedCapacityUnits)
+        assertEquals(Money.fromMajorUnits(1_447_875L, CurrencyCode.USD), capacity.fixedOperatingCosts)
+        assertEquals(1, state.factoryFacilities.values.count { it.companyId == company.id })
+        assertTrue(state.contractManufacturingAgreements.values.none { it.companyId == company.id })
+    }
+
+    @Test
+    fun contractStartupCapitalMustCoverItsSigningFee() {
+        val result = runCatching {
+            config(director = null, capital = 1_000_000L)
+                .copy(startScenario = PlayerStartScenario.CONTRACT_STARTUP)
+        }
+        assertTrue(result.isFailure)
+    }
 
     @Test
     fun createsValidWorldForManualManagement() {

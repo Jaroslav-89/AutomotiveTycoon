@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
+import com.jaroapps.automotivetycoon.feature.newgame.domain.model.PlayerStartScenario
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameSaveSummary
@@ -24,6 +25,7 @@ data class NewGameUiState(
     val brandName: String = "Northstar",
     val strategicProfile: StrategicProfile = StrategicProfile.MASS_MARKET,
     val targetSegment: MarketSegment = MarketSegment.ECONOMY,
+    val startScenario: PlayerStartScenario = PlayerStartScenario.REGIONAL_MANUFACTURER,
     val initialCapitalMillions: String = "250",
     val directorArchetype: DirectorArchetype? = null,
     val savedGames: List<GameSaveSummary> = emptyList(),
@@ -66,6 +68,13 @@ class NewGameViewModel(
     fun onInitialCapitalChanged(value: String) = update { copy(initialCapitalMillions = value, errorMessage = null) }
     fun onStrategicProfileChanged(value: StrategicProfile) = update { copy(strategicProfile = value, errorMessage = null) }
     fun onTargetSegmentChanged(value: MarketSegment) = update { copy(targetSegment = value, errorMessage = null) }
+    fun onStartScenarioChanged(value: PlayerStartScenario) = update {
+        copy(
+            startScenario = value,
+            initialCapitalMillions = (value.recommendedCapitalMajorUnits / 1_000_000L).toString(),
+            errorMessage = null
+        )
+    }
     fun onDirectorChanged(value: DirectorArchetype?) = update { copy(directorArchetype = value, errorMessage = null) }
 
     fun loadSavedGame(saveId: String) {
@@ -137,7 +146,8 @@ class NewGameViewModel(
                         targetSegment = current.targetSegment,
                         initialCapitalMajorUnits = capitalMajorUnits,
                         directorArchetype = current.directorArchetype,
-                        worldSeed = Random.nextLong()
+                        worldSeed = Random.nextLong(),
+                        startScenario = current.startScenario
                     )
                 )
                 update { copy(isCreating = false) }

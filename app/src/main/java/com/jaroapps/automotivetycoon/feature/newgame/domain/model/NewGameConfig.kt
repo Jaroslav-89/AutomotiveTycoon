@@ -20,12 +20,15 @@ data class NewGameConfig(
     val currency: CurrencyCode = CurrencyCode.USD,
     val directorArchetype: DirectorArchetype? = null,
     val startingYear: Int = DEFAULT_STARTING_YEAR,
-    val worldSeed: Long
+    val worldSeed: Long,
+    val startScenario: PlayerStartScenario = PlayerStartScenario.REGIONAL_MANUFACTURER
 ) {
     init {
         require(companyName.isNotBlank()) { "Company name must not be blank." }
         require(brandName.isNotBlank()) { "Brand name must not be blank." }
-        require(initialCapitalMajorUnits > 0L) { "Initial capital must be positive." }
+        require(initialCapitalMajorUnits > startScenario.initialSigningFeeMajorUnits) {
+            "Initial capital must cover the selected start scenario signing fee."
+        }
         require(startingYear >= 1) { "Starting year must be a positive calendar year." }
         // Validate that the amount fits the exact minor-unit Money representation.
         Math.multiplyExact(initialCapitalMajorUnits, currency.minorUnitsPerMajorUnit)

@@ -86,16 +86,23 @@ data class CompetitorQuarterResult(
     val unitsProducedInOwnedFacilities: Long = unitsProduced,
     val unitsProducedByContractors: Long = 0L,
     val researchAndDevelopmentSpend: Money = Money.zero(openingCash.currency),
-    val capitalInvestmentSpend: Money = Money.zero(openingCash.currency)
+    val capitalInvestmentSpend: Money = Money.zero(openingCash.currency),
+    val loanProceeds: Money = Money.zero(openingCash.currency),
+    val loanPrincipalRepaid: Money = Money.zero(openingCash.currency),
+    val interestExpense: Money = Money.zero(openingCash.currency),
+    val closingDebt: Money = Money.zero(openingCash.currency)
 ) {
     init {
         require(companyName.isNotBlank())
         require(listOf(
             openingCash, closingCash, revenue, operatingProfit, netCashFlow,
-            researchAndDevelopmentSpend, capitalInvestmentSpend
+            researchAndDevelopmentSpend, capitalInvestmentSpend, loanProceeds,
+            loanPrincipalRepaid, interestExpense, closingDebt
         ).all { it.currency == openingCash.currency })
         require(!openingCash.isNegative() && !closingCash.isNegative())
         require(!capitalInvestmentSpend.isNegative())
+        require(!loanProceeds.isNegative() && !loanPrincipalRepaid.isNegative())
+        require(!interestExpense.isNegative() && !closingDebt.isNegative())
         require(productionCapacityUnits >= 0L && requestedProductionUnits >= 0L)
         require(ownedProductionCapacityUnits >= 0L && contractedProductionCapacityUnits >= 0L)
         require(productionCapacityUnits == Math.addExact(

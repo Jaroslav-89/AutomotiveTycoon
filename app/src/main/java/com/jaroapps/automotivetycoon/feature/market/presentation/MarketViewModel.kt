@@ -236,7 +236,7 @@ class MarketViewModel(
                                     else -> "Без исследования"
                                 },
                                 accuracy = percent(forecast.forecastAccuracy),
-                                uncertainty = "±${percent(forecast.uncertaintyFraction)}",
+                                uncertainty = "±${uncertaintyPercent(forecast.uncertaintyFraction)}",
                                 researchCost = money(forecast.researchCost),
                                 estimatedMarketDemand = units(forecast.estimatedMarketDemandUnits),
                                 estimatedPlayerDemand = units(forecast.estimatedPlayerDemandUnits),
@@ -284,6 +284,11 @@ class MarketViewModel(
     private fun units(value: Long): String = NumberFormat.getIntegerInstance(Locale.US).format(value)
 
     private fun percent(value: Double): String = "${(value * 100.0).toInt()}%"
+
+    private fun uncertaintyPercent(value: Double): String {
+        val formatted = String.format(Locale.US, "%.1f", value * 100.0)
+        return formatted.removeSuffix(".0") + "%"
+    }
 
     private fun rangeLabel(estimate: Long, low: Long, high: Long): String =
         "${units(estimate)} (${units(low)}–${units(high)})"

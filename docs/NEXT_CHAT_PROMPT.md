@@ -10,13 +10,13 @@ Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005
 
 - Current work branch: `feature/ai-competitor-factory-investment`.
 - Draft PR #29: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/29 (stacked on PR #28 / `feature/ai-competitor-product-development`; no merges).
-- Current code/test SHA: `99bae92c152a881f2bf65160abfcb754ee461950`. CI #218 exposed an unresolved `researchLevel` reference after extracting the common AI projection; fixed by restoring the affordable research tier in the plan builder. [Android CI #219](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53245183273) is running against this exact SHA; verify its final result before marking complete.
+- Current code/test SHA: `99bae92c152a881f2bf65160abfcb754ee461950`. CI #218 exposed an unresolved `researchLevel` reference after extracting the common AI projection; fixed by restoring the affordable research tier in the plan builder. [Android CI #219 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53245183273) passed `testDebugUnitTest`, `compileDebugAndroidTestKotlin` and `assembleDebug`; all nine added AI factory policy/resolution tests passed.
 - Current feature: deterministic AI investments in production lines, short-term manufacturing contracts and factory construction. The policy shares the AI no-surprise demand/inventory projection, protects a cash reserve, allows one commitment per company/quarter and uses the existing production asset lifecycle.
 - Immediate line/contract capacity increases same-quarter AI orders; factory construction takes two quarter resolutions and contributes no capacity beforehand. Capex is subtracted from cash flow, excluded from operating profit and recorded in backward-compatible competitor report snapshots. Market screen shows current capacity, capex and AI construction projects.
 - Intended Draft PR #28 is to be stacked on Draft PR #27 / `feature/ai-competitor-strategies`. PR #27 remains Draft and unmerged.
 - Parent PR #27 profile-driven price/output/marketing/research feature passed [Android CI #197](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53241311088) on SHA `7185a63b6286b3dbf28bb3cd408c0df9b72e9661`.
 - Parent PR #28 AI R&D has no dedicated persisted annual/YTD budget ledger: its first stage uses a current-cash quarterly ceiling and normal settlement affordability checks. No new GameState or Room schema fields were added; competitor report JSON adds optional R&D/capital-investment money fields that decode old reports as zero.
-- Matched-reference test seam intentionally suppresses AI project starts and automatic AI launch; normal gameplay only.
+- Matched-reference fixtures suppress AI project starts/auto-launch and factory commitments; the historical price-only regression sweep also freezes AI R&D and factory investment to keep its competitor roster/capacity fixed. Normal gameplay `resolve()` enables both autonomous systems.
 
 
 - Current work branch: `feature/ai-competitor-strategies`.

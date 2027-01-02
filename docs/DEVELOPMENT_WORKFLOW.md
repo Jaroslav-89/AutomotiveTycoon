@@ -150,7 +150,7 @@ RoomGameRepository сохраняет GameState, AI-компании, randomStat
 - Every active non-player company must receive a deterministic policy plan from the same pre-surprise GameState as the player plan; execute it through the shared validator/executor with explicit companyId scope. Bankrupt companies must not create new offers or receive a new settlement.
 - AI factory policy must be deterministic and consume no random draws; cash reserves, recurring fixed costs, upfront capex and contract duration must be tested separately.
 - New line/contract capacity may enter current-quarter AI orders; construction capacity must remain unavailable until the existing factory lifecycle activates it. Capex must reduce cash flow but remain outside operating profit.
-- Current limitations (one player-controlled company plus AI competitors, approximate overhead, preset production/project parameters, no detailed suppliers/components/workforce, no AI lending, Room schema v1 without future migration set, profile-driven AI plus AI R&D/new-product launch and AI capex/contract expansion) must remain visible in docs and report warnings.
+- Current limitations (one player-controlled company plus AI competitors, approximate overhead, preset production/project parameters, no detailed suppliers/components/workforce, no AI lending, Room schema v1 without future migration set, profile-driven AI plus AI R&D/new-product launch and AI capex/line/contract expansion) must remain visible in docs and report warnings.
 ## Room persistence test requirements
 
 - GameState snapshot round-trip preserves all AI companies, brands, products/inventory, market segments, directors/appointments, saveId and exact randomState.
@@ -165,7 +165,7 @@ RoomGameRepository сохраняет GameState, AI-компании, randomStat
 - An active contract contributes capacity and recurring quarterly fee only inside its effective period; its variable production cost uses the configured multiplier.
 - Resolver processes cheaper capacity sources first, caps output by requested units, available source capacity and remaining cash, and reports own/contracted capacity/output separately.
 - Building a factory or adding a line deducts the correct investment and rejects insufficient cash or assets owned by another company.
-- AI capacity policy selects line, short contract or factory from the same no-surprise demand/inventory projection; protects liquidity reserves and creates no overlapping construction commitments.
+- AI capacity policy selects line, short contract or factory from the same no-surprise demand/inventory projection; protects liquidity reserves and creates no overlapping construction commitments. The full scenario set must pass `testDebugUnitTest`, `compileDebugAndroidTestKotlin` and `assembleDebug`; AI investment tests passed CI #219 on code SHA `99bae92c152a881f2bf65160abfcb754ee461950`.
 - AI line/contract investments increase same-quarter production capacity, while a new factory contributes no capacity until construction completes; competitor capex is reported and round-trips through old/new report JSON.
 - When the first factory is built in a legacy save, convert the old company quota into an operational legacy facility/line so no existing capacity disappears.
 - GameState and QuarterReport snapshot round trips preserve production assets and source breakdown; legacy JSON without production fields must still decode using the quota fallback.

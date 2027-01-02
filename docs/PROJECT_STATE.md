@@ -10,7 +10,7 @@
 
 Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже.
 
-- **Текущая feature-ветка:** `feature/multi-year-balance`, stacked поверх `feature/market-analytics`. Коммит сценарных тестов: `5970e0e17675f52a4d8d504bb4923a63db708857`; коммит Gradle test logging: `eb0280330b13ed59d71ca4bbe03b80526ef0548c`.
+- **Текущая feature-ветка:** `feature/multi-year-balance`, stacked поверх `feature/market-analytics`. Коммит сценарных тестов: `5970e0e17675f52a4d8d504bb4923a63db708857`; коммит Gradle test logging: `eb0280330b13ed59d71ca4bbe03b80526ef0548c`; последний PR head (после документации): `1d7c1c034ccba129c280ffa559b2e3778e88f08a`.
 - **Стек:** `feature/multi-year-balance` (Draft PR #20, base `feature/market-analytics`) → `feature/market-analytics` (Draft PR #19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) → `feature/ai-competitor-market` (#14) → `docs/playable-game-roadmap` (#13).
 - **Статус PR:** PR #15–#20 проверены в GitHub и остаются OPEN/Draft, `merged=false`; PR #20 (#19 parent) направлен из `feature/multi-year-balance` в `feature/market-analytics`. Слияние не выполнялось.
 - **Последний проверенный market analytics CI:** [run #156 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53218673052) на code commit `cd1284502ba185a2aaa12f27fb8485022a6e6c0e`.

@@ -208,9 +208,9 @@ CI [#157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/5
 | NICHE / SPORT | 9011 | 2.411 | 455.957 | 5.456 | 10.39% |
 | NICHE / SPORT | 9012 | 2.411 | 437.005 | 5.437 | 12.46% |
 
-В двух seed каждого профиля накопленная operating profit отрицательна в MASS_MARKET/FAMILY/SUV и положительна в SPORT/PREMIUM/NICHE. Это наблюдение относится только к зафиксированному тестовому сценарию: оно не доказывает превосходство одного профиля и не учитывает активное развитие компании.
+В двух seed каждого профиля накопленная operating profit была отрицательна в MASS_MARKET/FAMILY/SUV и положительна в SPORT/PREMIUM/NICHE. Это **pre-correction** наблюдение: оно использовало ошибочную формулу unit cost и больше не является текущим балансировочным результатом. См. section 13 для исправленной матрицы.
 
-При default capital 250 млн, MASS_MARKET/ECONOMY, seed 8401, с теми же manual/no marketing/no research/40%-capacity правилами игрок банкротится в Q31. Данный результат фиксирует текущую стресс-точку, но не является целевым порогом: необходимо отдельно проверять причины cash burn и matched reference model.
+При default capital 250 млн, MASS_MARKET/ECONOMY, seed 8401, тот же pre-correction сценарий банкротился в Q31. После исправления формул компания остаётся ACTIVE все 40 кварталов; текущий результат записан в section 13.
 
 
 ## 12. Reference-model parity audit and formula corrections (Draft PR #21)

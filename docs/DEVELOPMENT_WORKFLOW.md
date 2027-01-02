@@ -105,7 +105,7 @@ Workflow: `.github/workflows/android-ci.yml`.
 
 ## 10.1. Текущий вертикальный срез
 
-На 2027-01-02 stacked feature-chain включает `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. PR #15–#22 остаются OPEN/Draft и не слиты. PR #21 направлен в `feature/multi-year-balance`; PR #22 направлен в `feature/reference-model-parity`.
+На 2027-01-02 stacked feature-chain включает `feature/price-sensitivity-analysis` (Draft PR #23) → `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. PR #15–#23 остаются OPEN/Draft и не слиты. PR #21 направлен в `feature/multi-year-balance`; PR #22 направлен в `feature/reference-model-parity`; PR #23 направлен в `feature/capacity-break-even-analysis`.
 
 `main` и `dev` остаются на исходном scaffold commit; не считать реализацию интегрированной в `dev` только потому, что существует stacked-цепочка. Следующую зависимую работу вести от актуальной родительской feature-ветки. Не выполнять merge автоматически.
 
@@ -233,4 +233,14 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 - At 80%: Mass Market +$121.887m; Family +$39.344m; SUV -$123.106m; Sport -$383.912m; Premium -$744.387m; Niche -$13.758m.
 - At 100%: Mass Market +$217.589m; Family +$117.905m; SUV -$79.165m; Sport -$396.822m; Premium -$830.942m; Niche +$62.385m.
 - Interpret the sign and slope separately: Mass/Family/Niche have positive contribution at the tested prices and benefit from spreading fixed costs; SUV has positive but insufficient contribution; Sport/Premium worsen with volume, indicating negative variable contribution after input-cost changes.
-- Next: a 90/95/100/105/110% list-price sweep at a fixed 80% production request for all six profiles, tracking sold demand, unmet demand, inventory accumulation/write-down, recognized profit and cash. Avoid tuning unit cost or strategy presets before that response curve is measured.
+- Draft PR #23 implements the 90/95/100/105/110% list-price sweep at a fixed 80% production request for all six profiles. Code commit `f1669cbb1290342617e70d66e3fc0fdef4b01e26`; Android CI #166 pending. Review demand response, unmet demand, inventory accumulation/write-down, recognized profit and cash before tuning unit cost or strategy presets.
+
+
+## Price sensitivity sweep requirements
+
+- Cover all six strategy profiles at list prices 90%, 95%, 100%, 105% and 110% of the original starting offer; use 80% requested output and a 40-quarter horizon.
+- Recompute every quarter's planned price from the original starting price so adjustments do not compound.
+- Keep diagnostic controls constant (USD 5bn, manual orders, no marketing/Market Research/R&D, no asset expansion, same seed per profile) and preserve quarter-level P&L/cash/inventory/market invariants.
+- Record demand allocated to the player's offer, unmet demand, produced/sold units, realized utilization, ending stock/book value, revenue, production cash spend, COGS, storage, obsolescence, operating profit, final market share and cash.
+- Do not infer demand at a changed price from the static break-even unit price: the resolver recomputes affordability and competitive demand allocation.
+- CI #166 must pass unit tests, androidTest Kotlin compilation and debug APK assembly before publishing price/volume conclusions.

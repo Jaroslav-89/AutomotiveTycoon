@@ -130,3 +130,32 @@ Before claiming a full engine comparison:
 - [ ] Run matched multi-year outcomes after a complete common initial-company/competitor fixture is available.
 - [ ] Add scenario controls for comparable macro shocks and competitor decisions, or a separately versioned adapter around both runners.
 
+
+## 8. Post-correction 10-year game baseline
+
+[Android CI #164 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53222792570) passed 158 unit tests, compiled the androidTest source and assembled the debug APK.
+
+**Условия:** USD, стартовый капитал $5 млрд, manual management, без маркетинга и Market Research, заказ выпуска 40% доступной мощности, 40 кварталов. Revenue и operating profit — накопленные показатели игрока; closing cash включает стартовый капитал; market share — доля в последнем квартале.
+
+| Profile / segment | Seed | Revenue (USD bn) | Cumulative operating profit (USD m) | Closing cash (USD bn) | Final share |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET / ECONOMY | 9001 | 2.471 | -69.518 | 4.930 | 39.19% |
+| MASS_MARKET / ECONOMY | 9002 | 2.471 | -43.815 | 4.956 | 29.09% |
+| FAMILY / FAMILY | 9003 | 3.160 | -117.778 | 4.882 | 28.05% |
+| FAMILY / FAMILY | 9004 | 3.160 | -105.977 | 4.894 | 27.02% |
+| SUV / SUV | 9005 | 3.829 | -211.568 | 4.788 | 33.59% |
+| SUV / SUV | 9006 | 3.829 | -181.691 | 4.818 | 26.13% |
+| SPORT / SPORT | 9007 | 3.908 | -358.093 | 4.642 | 15.60% |
+| SPORT / SPORT | 9008 | 3.908 | -393.729 | 4.606 | 19.30% |
+| PREMIUM / PREMIUM | 9009 | 5.559 | -571.277 | 4.429 | 17.57% |
+| PREMIUM / PREMIUM | 9010 | 5.559 | -600.379 | 4.400 | 21.00% |
+| NICHE / SPORT | 9011 | 2.411 | -166.045 | 4.834 | 9.90% |
+| NICHE / SPORT | 9012 | 2.411 | -192.199 | 4.808 | 14.78% |
+
+В этой контролируемой конфигурации cumulative operating profit отрицательна у всех шести профилей. Это не доказывает убыточность стратегий при иных решениях: 40% загрузки не было sweep по загрузке/цене/маркетингу, а factory expansion, multi-product portfolio, R&D и loans не активировались.
+
+**Default-capital stress:** MASS_MARKET / ECONOMY, seed 8401, стартовый капитал $250 млн, manual/no marketing/no research/40% capacity. Компания остаётся ACTIVE все 40 кварталов; closing cash — $179,393,087.50 (примерно $179.4 млн).
+
+The same integer seeds are used as the earlier game regression matrix, but they are not paired against the prototype because the two engines use different PRNG streams and consume random values in different orders. These figures are the corrected game baseline, not prototype outcomes.
+
+All six profiles have negative cumulative operating profit at 40% utilization. The stress case using the default $250m capital remains active through 40 quarters. This is a reason to run capacity utilization (40/60/80/100%) and break-even sweeps, not to change strategy cost ratios again. Do not treat 40% output as an optimum or as evidence that the profiles are universally unprofitable.

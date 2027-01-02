@@ -78,6 +78,10 @@ object AiCompetitorManagementPolicy {
         )
         val expectedDemandByProduct = projection.expectedDemandByProduct
         val desiredProductionByProduct = projection.desiredProductionByProduct
+        val researchLevel = affordableResearchLevel(
+            preferred = strategy.preferredResearch,
+            cash = company.cash
+        )
         val availableCapacity = saturatingAdd(
             capacityByCompany[companyId] ?: 0L,
             additionalCapacityUnits

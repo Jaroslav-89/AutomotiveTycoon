@@ -157,16 +157,22 @@ The existing prototype is not a complete tycoon game. The following systems need
 These systems must be designed as part of the game domain, then integrated with the preserved market and brand logic. They should not be simulated through arbitrary cash bonuses or disconnected counters.
 
 
-## 10. First product and player-order contract
+## 10. Product and player-order contract
 
-The game now has an initial `VehicleModel` aggregate and product identifiers. This is intentionally a thin commercial model: it does not yet include engineering projects, factories, suppliers, warranty, reliability or production-line constraints.
+The commercial `VehicleModel` remains a compact product-offer aggregate: brand, segment, list price, unit cost, quality, inventory and lifecycle status/age. It is deliberately separate from factory assets and engineering projects.
 
-`QuarterOrders` is a partial player plan. Product-level price and desired output are attached to a `ProductId`; marketing budgets are attached to a `BrandId`; market research is selected through the same four forecast-accuracy tiers used by the prototype. Validation ensures that the player cannot submit orders for another company's products or brands.
+The game now supplies several systems that the original prototype did not model directly:
+- Draft PR #16 adds owned factories, production lines, construction/expansion and temporary contract-manufacturing capacity. The quarter resolver spends cash against real capacity sources and reports owned vs contracted production.
+- Draft PR #17 adds `VehicleDevelopmentProject`, variable FAST/STANDARD/ECONOMICAL durations, risk profiles, quarterly R&D installments and an explicit launch action that adds the finished model to the commercial portfolio.
+- Draft PR #18 adds dynamic bank offers, fixed-rate loan contracts, quarterly principal amortization, interest expense and full early repayment.
 
-Production targets are requests, not realized output. The future engine must apply actual capacity and supply constraints before calculating sales. Likewise, a list price is a planned offer, not guaranteed realized revenue: buyer affordability, demand, availability and competitors determine sales.
+Engineering stages, prototype testing, shared platforms, modular components, supplier commitments, logistics, payroll, warranty/reliability and detailed product-generation lifecycle are still absent. These should be added as causal domain systems rather than arbitrary counters or direct cash bonuses.
 
-The research tier copies the prototype's current forecast accuracy and nominal quarterly cost baseline. This should remain a configuration source during engine porting, not a hard-coded UI calculation.
+`QuarterOrders` is a partial player plan. Product-level price and desired output are attached to a `ProductId`; marketing budgets are attached to a `BrandId`; market research is selected through the current forecast-accuracy tiers. Validation ensures that the player cannot submit orders for another company's products or brands.
 
+Production targets are requests, not realized output. The engine applies actual owned/contracted capacity and production cash constraints before calculating sales. Likewise, a list price is a planned offer, not guaranteed realized revenue: buyer affordability, demand, availability and competitors determine sales.
+
+The research tier currently carries the prototype's forecast-accuracy and nominal quarterly cost baseline, but the game Market Research feature does not yet expose probability forecasts or alter information visibility. This remains a separate upcoming vertical.
 
 ## 11. Текущая regression baseline игровой версии (2027-01-02)
 

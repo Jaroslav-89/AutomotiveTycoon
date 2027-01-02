@@ -245,7 +245,7 @@ class MarketViewModel(
                                 openingInventory = units(forecast.playerOpeningInventoryUnits),
                                 expectedClosingInventory = units(forecast.expectedClosingInventoryUnits),
                                 estimatedRevenue = money(forecast.estimatedPlayerRevenue),
-                                explanation = "Оценка использует текущие условия рынка и выбранный план. Диапазон показывает модельную неопределённость, а не гарантированный результат. Изменение рынка и ограничения денежного потока могут изменить фактический выпуск и продажи.",
+                                explanation = "Диапазон — ориентир игровой модели, а не гарантированный статистический интервал. Он предполагает неизменность текущих условий рынка; экономические события, изменение цен конкурентов и ограничения денежного потока могут изменить фактические выпуск и продажи.",
                                 segments = forecast.segments.map { item ->
                                     val alert = when {
                                         item.unservedPlayerDemandUnits > 0L ->

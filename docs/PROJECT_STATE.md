@@ -8,6 +8,15 @@
 
 ## Актуальный статус на 2027-01-02
 
+### Новое продуктовое направление — Player-first и параллельная разработка
+
+С 2027-01-02 основной приоритет меняется: в первую очередь развиваем возможности игрока управлять собственной автомобильной компанией. AI-конкуренты остаются конкурентной средой. Новая интеграционная база — feature/player-first-integration, umbrella Draft PR #31 поверх текущей вершины feature/ai-competitor-financing (PR #30).
+
+Первая волна независимых workstreams: управление производственными активами игрока; рост компании/стартовые сценарии/лицензии/партнёрства; инженерия и жизненный цикл автомобилей; собственная гоночная команда. Вторая волна: расширенные финансы/корпоративное развитие; директор/управленческая и финансовая аналитика.
+
+Подробные границы владения файлами, интеграционный контракт и готовые промты: docs/PARALLEL_DEVELOPMENT_PLAN.md. Shared GameState, QuarterResolutionEngine, QuarterReport/Orders, Room persistence, app navigation/DI и global MarketAnalytics принадлежат только координирующему чату. Параллельные чаты реализуют feature-owned пакеты и передают integration notes. Все sibling Draft PR направляются в feature/player-first-integration; в dev/main ничего не интегрировать без согласования.
+
+
 ### AI Financial Management — кредитование и управление долгом AI-конкурентов (Draft PR #30)
 
 - Current branch: feature/ai-competitor-financing; Draft PR #30 stacked on Draft PR #29 / feature/ai-competitor-factory-investment. Core financing code/test SHA 14ce2fa065fa8cf1f004eaeb0d6a870d63e85b26 passed [Android CI #230 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53248011665), including testDebugUnitTest, compileDebugAndroidTestKotlin, assembleDebug and the complete job. Final test SHA 7a8c9d70ec957694fc91451d4f2454c68c3fe200 adds a MarketAnalytics integration assertion for credit proceeds, repayments, interest, debt and credit profile; [Android CI #231 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53249024030) passed the full job on that final test SHA, including the MarketAnalytics debt/credit/quarterly-flow integration assertions.
@@ -599,3 +608,12 @@ At 140%, five profiles (MASS_MARKET, FAMILY, SUV, SPORT and NICHE) already sell 
 - Price is recomputed each quarter from the original starting price (no compounding).
 - `PRICE_SENSITIVITY` now reports allocated demand, unserved allocated demand, sales fill rate, produced/sold units, actual utilization, peak inventory, inventory unit-quarters, closing stock/book value, revenue, production cash spend, COGS, storage, obsolescence, operating profit, static break-even price, final share and closing cash.
 - Sweep code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd` passed [Android CI #168 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53226069299). Commit `73d82af7eaedff0791717ed1c1b0b4c7b25536b2` added demand/sales/inventory assertions but CI #169 failed because the shared-inventory threshold was set too early at 140% for PREMIUM. Corrected threshold: 160% for all six profiles, in current code commit `cff0ce8a7aa3242532a1facac1743bcc29e81eb9`; [Android CI #170 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53227470739) passed the price sensitivity test, `testDebugUnitTest`, `compileDebugAndroidTestKotlin` and `assembleDebug`. No tuning or price recommendation is justified by this diagnostic matrix.
+
+
+## Player-first integration foundation — 2027-01-02
+
+- Integration branch: feature/player-first-integration; umbrella Draft PR #31, base feature/ai-competitor-financing.
+- Purpose: integrate player-owned feature verticals from sibling branches while keeping the existing PR #15–#30 stack untouched and unmerged.
+- Parallel workstreams: W1 production management, W2 growth/licensing/partnerships, W3 engineering/product lifecycle, W4 motorsport; Wave 2 W5 finance/corporate, W6 management/analytics.
+- Every workstream owns a unique feature package and docs/workstreams/<slug>.md. The coordinator owns shared GameState/quarter/persistence/navigation/analytics contracts and consolidates README/state/roadmap/handoff updates.
+- Full branch topology, file ownership, test contract and prompts: docs/PARALLEL_DEVELOPMENT_PLAN.md.

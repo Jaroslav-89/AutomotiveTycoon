@@ -290,3 +290,8 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 - Marketing and Market Research commitments must be cash-aware, included in annual spending limits and represented in normal quarter settlement.
 - Add tests for strategic differentiation, stock/demand response, cash constraints, determinism and cross-company ownership.
 - New AI R&D projects, new product launches, factory/capacity investment and lending require their own explicit domain contracts and tests; do not smuggle them into `QuarterOrders`.
+
+
+### AI policy CI note (2027-01-02)
+
+Android CI #195 on AI code SHA `0060e75c5546c1f9ca1ec3189e2a82887c285fa9` stopped at Kotlin compilation: `allocateMarketingByBrand` returned a List where a Map was declared, and the standalone Kotlin `object` incorrectly contained a nested companion object. Both issues were corrected in `324b96c1c5f2db17bb1c6d9ab8b9570a7462140d`; Android CI #196 is in progress. The test/feature status must be tied to the latest code SHA, not documentation-only descendants.

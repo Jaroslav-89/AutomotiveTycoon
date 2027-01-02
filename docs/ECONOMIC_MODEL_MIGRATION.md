@@ -255,3 +255,18 @@ The audit also identifies intentional non-parity: company count and AI roster, d
 Compared with the pre-correction results in section 11, the corrected cost basis removes the artificial profitability of SPORT/PREMIUM/NICHE that arose because production cost was calculated from segment reference price rather than actual list price. All profiles are negative at the chosen 40% utilization; this points to an operating-scale / price / fixed-overhead question, not an instruction to reintroduce the old cost formula.
 
 The default-capital stress case is no longer bankrupt by year ten: the company stays active after 40 quarters with about $179.4m closing cash. Next experiments must vary utilization and price, calculate break-even contribution, and decompose fixed costs, storage and obsolescence.
+
+## 14. Capacity utilization and static break-even diagnostics (Draft PR #22)
+
+The follow-up scenario test expands the corrected 40% baseline into a 24-run matrix: six strategy profiles × target production levels of 40%, 60%, 80% and 100%, each over 40 quarters with one fixed seed per profile. All runs keep the same USD 5bn diagnostic capital, manual/no marketing/no Market Research/no R&D/no new assets assumptions; the current AI roster, market cycle and quarter settlement remain active.
+
+The structured log separates:
+- requested versus realized capacity utilization;
+- cumulative production versus sales and ending inventory/book value;
+- revenue and production cash spend;
+- COGS, fixed operating costs, storage and obsolescence;
+- cumulative operating profit and closing cash.
+
+The reported static-volume break-even realized unit price is `ceil(cumulative recognized operating costs / cumulative units sold)` in minor currency units. It answers: “What average realized price would have covered these same recognized costs at this exact sales volume?” It does **not** answer what would happen after changing list price, because affordability, demand, competitive allocation and sales volume would also change. A separate price sensitivity sweep is still required.
+
+Code commit `c8d9416e050726975e31c310d4056489d7238445` is under Android CI validation. No balance conclusion should be drawn until logs and CI have been reviewed.

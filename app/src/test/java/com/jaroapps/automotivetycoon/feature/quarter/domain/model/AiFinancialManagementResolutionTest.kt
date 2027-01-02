@@ -28,8 +28,6 @@ class AiFinancialManagementResolutionTest {
         )
         assertTrue(report.productionCapacityUnits > openingCapacity)
         assertEquals(report.openingCash + report.netCashFlow, report.closingCash)
-        assertEquals(report.openingCash + report.loanProceeds - report.capitalInvestmentSpend,
-            report.openingCash + report.loanProceeds - report.capitalInvestmentSpend)
         assertEquals(LoanStatus.ACTIVE, loan.status)
         assertEquals(0, loan.paymentsMade)
         assertEquals(state.calendar, loan.originatedAt)

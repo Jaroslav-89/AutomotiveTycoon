@@ -255,7 +255,11 @@ class GamePersistenceCodecTest {
             competitors = resolvedReport.competitors.mapIndexed { index, competitor ->
                 if (index == 0) {
                     competitor.copy(
-                        capitalInvestmentSpend = Money.fromMajorUnits(12_000_000L, game.baseCurrency)
+                        capitalInvestmentSpend = Money.fromMajorUnits(12_000_000L, game.baseCurrency),
+                        loanProceeds = Money.fromMajorUnits(22_000_000L, game.baseCurrency),
+                        loanPrincipalRepaid = Money.fromMajorUnits(1_750_000L, game.baseCurrency),
+                        interestExpense = Money.fromMajorUnits(420_000L, game.baseCurrency),
+                        closingDebt = Money.fromMajorUnits(35_000_000L, game.baseCurrency)
                     )
                 } else {
                     competitor
@@ -288,6 +292,28 @@ class GamePersistenceCodecTest {
         )
         assertTrue(report.competitors.any {
             it.capitalInvestmentSpend > Money.zero(game.baseCurrency)
+        })
+        assertEquals(
+            report.competitors.map { it.loanProceeds },
+            restored.single().competitors.map { it.loanProceeds }
+        )
+        assertEquals(
+            report.competitors.map { it.loanPrincipalRepaid },
+            restored.single().competitors.map { it.loanPrincipalRepaid }
+        )
+        assertEquals(
+            report.competitors.map { it.interestExpense },
+            restored.single().competitors.map { it.interestExpense }
+        )
+        assertEquals(
+            report.competitors.map { it.closingDebt },
+            restored.single().competitors.map { it.closingDebt }
+        )
+        assertTrue(report.competitors.any {
+            it.loanProceeds > Money.zero(game.baseCurrency) &&
+                it.loanPrincipalRepaid > Money.zero(game.baseCurrency) &&
+                it.interestExpense > Money.zero(game.baseCurrency) &&
+                it.closingDebt > Money.zero(game.baseCurrency)
         })
     }
 

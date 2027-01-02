@@ -56,7 +56,8 @@ object QuarterResolutionEngine {
 
     /**
      * Regression-only control for long-horizon experiments that isolate price,
-     * capacity or accounting effects. Normal gameplay always enables AI R&D.
+     * capacity or accounting effects. Normal gameplay enables AI product development,
+     * factory investment and financial management; this path freezes all three.
      */
     internal fun resolveWithoutAiProductDevelopmentForRegression(
         state: GameState,
@@ -506,7 +507,7 @@ object QuarterResolutionEngine {
             if (playerSettlement.unitsProducedByContractors > 0L) {
                 add("Часть выпуска выполнена внешним контрактным производителем по повышенной переменной себестоимости.")
             }
-            add("AI-конкуренты используют детерминированные цены, адаптивный выпуск, маркетинг, исследования, разработку моделей и cash-aware инвестиции в линии, заводы и контракты; автоматическое кредитование пока не включено.")
+            add("AI-конкуренты используют детерминированные цены, адаптивный выпуск, маркетинг, исследования, разработку моделей, инвестиции в производственные мощности и управление кредитами; финансовые решения основаны на прогнозируемом вкладе выпуска и ограничениях ликвидности.")
             add("Постоянные расходы учитывают базовый отраслевой overhead; зарплаты, дилерская сеть, гарантия и налоги ещё не моделируются.")
             if (activeCompetitorIds.isEmpty()) {
                 add("В игровом мире нет активных AI-конкурентов.")

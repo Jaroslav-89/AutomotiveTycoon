@@ -220,11 +220,19 @@ fun MarketScreen(modifier: Modifier = Modifier) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(
-                            "Финансирование в последнем квартале: +${company.loanProceeds} заёмных средств, ${company.loanPrincipalRepaid} погашено, ${company.loanInterestExpense} проценты и комиссии",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (company.isPlayer) {
+                            Text(
+                                "Обслуживание долга в последнем отчёте: ${company.loanPrincipalRepaid} погашено, ${company.loanInterestExpense} проценты и комиссии",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            Text(
+                                "Финансирование AI в последнем квартале: +${company.loanProceeds} заёмных средств, ${company.loanPrincipalRepaid} погашено, ${company.loanInterestExpense} проценты и комиссии",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         if (company.factoriesUnderConstruction > 0 || company.activeManufacturingContracts > 0) {
                             Text(
                                 "Строится заводов: ${company.factoriesUnderConstruction} · Активных контрактов: ${company.activeManufacturingContracts}",

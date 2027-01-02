@@ -29,6 +29,7 @@
 - [Сверка с pinned reference model](docs/REFERENCE_MODEL_PARITY.md)
 - [Состояние и план проекта](docs/PROJECT_STATE.md)
 - [Процесс разработки](docs/DEVELOPMENT_WORKFLOW.md)
+- [Промт для продолжения разработки в новом чате](docs/NEXT_CHAT_PROMPT.md)
 
 ## Принципы проекта
 

@@ -896,7 +896,6 @@ object QuarterResolutionEngine {
             actualManagementSpending = actualSpending,
             researchAndDevelopmentSpend = researchAndDevelopmentSpend,
             capitalInvestmentSpend = capitalInvestmentSpend,
-            loanProceeds = loanProceeds,
             updatedDevelopmentProjects = updatedDevelopmentProjects
         )
     }

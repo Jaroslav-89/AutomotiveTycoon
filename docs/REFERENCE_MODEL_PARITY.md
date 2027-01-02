@@ -342,3 +342,12 @@ Both suppliers have identical inputs, so both reference rows are identical. Refe
 - The reference-stage adapter is not full SimulationEngine.run(). Macro cycles/events, random stream, forecast/AI decisions, price response, refresh/pivot, entry/exit and the complete production-runner orchestration remain outside scope.
 
 The next horizon stage should add Q4/Q40 with explicit inventory/brand/age progression and separate demand/supply scenarios. Keep learning, refresh and default marketing/research as isolated differences. Do not tune coefficients to reconcile unlike accounting semantics.
+
+
+## 18. Player-first game-only mechanics: parity boundary
+
+The next player-first workstreams intentionally add systems the pinned reference runner does not model: licensing/partnerships, facility assignment and lifecycle, suppliers/components, staged engineering/platforms, motorsport, equity/ownership, corporate groups and M&A.
+
+These systems are not parity defects. They must be modeled as explicit game-domain systems with cash/time/ownership/obligation/report contracts. Do not add arbitrary multipliers to shared market formulas to represent them. Where a system genuinely affects a shared reference formula (for example, brand awareness or product quality), isolate the causal bridge and test it separately.
+
+Keep the reference commit pinned; compare only the shared common core under matched inputs; report game-only cash flows, inventories, assets, debt/equity and delayed effects separately; keep prototype accounting, game COGS operating profit and cash flow distinct; do not treat equal integer seeds as paired random streams. Player-first branch and integration boundaries: docs/PARALLEL_DEVELOPMENT_PLAN.md.

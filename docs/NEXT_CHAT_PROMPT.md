@@ -8,6 +8,16 @@ Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005
 
 ## Game repository status
 
+- Current work branch: `feature/ai-competitor-product-development`.
+- Draft PR #28: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/28 (stacked on PR #27 / `feature/ai-competitor-strategies`; no merges).
+- Current feature: AI competitors autonomously select uncovered segments, open R&D projects, fund quarterly installments from a 2%-of-cash budget and auto-launch completed models.
+- Initial AI R&D code SHA `cc67ab5fa41c105aed7418ec37c3c1bb4da2b989` passed all new feature tests, but CI #210 failed the old price-sensitivity regression horizon because it was no longer isolating a fixed competitor roster. The historical price-only test now explicitly freezes AI R&D via a regression-only resolver entry point; normal gameplay `resolve()` still enables AI R&D. Current code SHA: `814d6f4f92d72366a8f66bdaaa594f1484cec11f`; [Android CI #212](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53242892339) is in progress.
+- Intended Draft PR #28 is to be stacked on Draft PR #27 / `feature/ai-competitor-strategies`. PR #27 remains Draft and unmerged.
+- Parent PR #27 profile-driven price/output/marketing/research feature passed [Android CI #197](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53241311088) on SHA `7185a63b6286b3dbf28bb3cd408c0df9b72e9661`.
+- AI R&D has no dedicated persisted annual/YTD budget ledger: the first stage uses a current-cash quarterly ceiling and normal settlement affordability checks. No new GameState or Room schema fields were added; competitor report JSON adds an optional R&D money field defaulting to zero.
+- Matched-reference test seam intentionally suppresses AI project starts and automatic AI launch; normal gameplay only.
+
+
 - Current work branch: `feature/ai-competitor-strategies`.
 - Draft PR #27: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/27
 - Base: `feature/market-research-forecast` / Draft PR #26, base SHA `c696d057c6ba0394bb3103a1b85707203157376b`.
@@ -62,11 +72,12 @@ Game CI #180:
 
 ## Next functional steps
 
-1. Market Research parent PR #26 is validated by Android CI #191 on SHA `f1daa6a481e14f50016cf25153400039443e1ec3`.
-2. Review the forecast UX and assumptions. Next, add explanations of the factors behind segment demand and compare forecast vs actual QuarterReport; store per-quarter forecast snapshots only if they add durable gameplay value.
-3. Verify Android CI #197 for PR #27 on corrected code SHA `7185a63b6286b3dbf28bb3cd408c0df9b72e9661`; then extend AI with R&D/new model launch, factory/capacity investment and credit decisions.
-4. Continue report explainability and onboarding/release hardening.
-5. Keep PR #27 stacked on PR #26 / PR #25 and Draft; no merging without explicit approval.
+1. AI Product Development is validated by Android CI #212 on code SHA `814d6f4f92d72366a8f66bdaaa594f1484cec11f`. Review PR #28 scope and preserve its Draft status.
+2. Draft PR #28 is open from `feature/ai-competitor-product-development` on top of Draft PR #27. Do not merge any PR.
+3. Next AI functional vertical: factory/line and contract-capacity investment decisions, using real capex/asset domain contracts, cash constraints and report visibility.
+4. Then AI borrowing/financing, and longer-horizon competitor portfolio/lifecycle strategies.
+5. Keep future AI policies deterministic, pre-surprise and company-scoped; no coefficient tuning under feature development.
+
 
 
 Keep game PR #25 and PR #26 plus mathematical-model PR #11 Draft; do not merge. Report the exact code-tested SHA separately from later docs-only heads.

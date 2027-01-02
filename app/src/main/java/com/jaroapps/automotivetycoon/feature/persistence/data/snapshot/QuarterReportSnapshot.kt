@@ -105,7 +105,8 @@ internal data class CompetitorQuarterResultSnapshot(
     val ownedProductionCapacityUnits: Long = productionCapacityUnits,
     val contractedProductionCapacityUnits: Long = 0L,
     val unitsProducedInOwnedFacilities: Long = unitsProduced,
-    val unitsProducedByContractors: Long = 0L
+    val unitsProducedByContractors: Long = 0L,
+    val researchAndDevelopmentSpend: MoneySnapshot? = null
 )
 
 internal fun QuarterReport.toSnapshot() = QuarterReportSnapshot(
@@ -266,7 +267,8 @@ private fun CompetitorQuarterResult.toSnapshot() = CompetitorQuarterResultSnapsh
     ownedProductionCapacityUnits = ownedProductionCapacityUnits,
     contractedProductionCapacityUnits = contractedProductionCapacityUnits,
     unitsProducedInOwnedFacilities = unitsProducedInOwnedFacilities,
-    unitsProducedByContractors = unitsProducedByContractors
+    unitsProducedByContractors = unitsProducedByContractors,
+    researchAndDevelopmentSpend = researchAndDevelopmentSpend.toSnapshot()
 )
 
 private fun CompetitorQuarterResultSnapshot.toDomain() = CompetitorQuarterResult(
@@ -290,6 +292,8 @@ private fun CompetitorQuarterResultSnapshot.toDomain() = CompetitorQuarterResult
     ownedProductionCapacityUnits = ownedProductionCapacityUnits,
     contractedProductionCapacityUnits = contractedProductionCapacityUnits,
     unitsProducedInOwnedFacilities = unitsProducedInOwnedFacilities,
-    unitsProducedByContractors = unitsProducedByContractors
+    unitsProducedByContractors = unitsProducedByContractors,
+    researchAndDevelopmentSpend = researchAndDevelopmentSpend?.toDomain()
+        ?: Money.zero(openingCash.toDomain().currency)
 )
 

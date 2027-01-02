@@ -3,6 +3,7 @@ package com.jaroapps.automotivetycoon.feature.market.domain.model
 import com.jaroapps.automotivetycoon.core.domain.model.*
 import com.jaroapps.automotivetycoon.feature.newgame.domain.factory.NewGameFactory
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
+import com.jaroapps.automotivetycoon.feature.products.domain.model.VehicleDevelopmentProjectFactory
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.AnnualManagementPlan
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ApprovedManagementPlan
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanApproval
@@ -51,6 +52,12 @@ class MarketAnalyticsFactoryTest {
         assertEquals(report.totalIndustryUnitsSold, analytics.segments.sumOf { it.lastIndustrySales })
         assertEquals(report.unitsSold, analytics.segments.sumOf { it.lastPlayerSales })
         assertTrue(analytics.companies.sumOf { it.marketShare } in 0.999999..1.000001)
+        report.competitors.forEach { competitor ->
+            assertEquals(
+                competitor.researchAndDevelopmentSpend,
+                analytics.companies.first { it.companyId == competitor.companyId }.researchAndDevelopmentSpend
+            )
+        }
         assertEquals(
             report.competitors.sumOf { it.unitsSold },
             analytics.companies.filterNot { it.isPlayer }.sumOf { it.unitsSold }
@@ -89,6 +96,36 @@ class MarketAnalyticsFactoryTest {
             left.period.year < right.period.year ||
                 (left.period.year == right.period.year && left.period.quarter < right.period.quarter)
         })
+    }
+
+    @Test
+    fun marketShowsActiveCompetitorDevelopmentProjectsAndTheirFundingProgress() {
+        val state = world()
+        val competitor = state.companies.values.first { it.id != state.playerCompanyId }
+        val project = VehicleDevelopmentProjectFactory.create(
+            id = VehicleDevelopmentProjectId("ai-market-rnd-${state.saveId}"),
+            companyId = competitor.id,
+            brandId = competitor.brandIds.single(),
+            modelName = "Next Horizon",
+            targetSegment = MarketSegment.SPORT,
+            duration = VehicleDevelopmentDuration.STANDARD,
+            risk = VehicleDevelopmentRisk.BALANCED,
+            currency = state.baseCurrency
+        ).recordPaidQuarter(0.99)
+        val stateWithProject = state.copy(
+            vehicleDevelopmentProjects = mapOf(project.id to project)
+        )
+
+        val analytics = MarketAnalyticsFactory.create(stateWithProject, emptyList())
+
+        val insight = analytics.competitorDevelopmentProjects.single()
+        assertEquals(competitor.id, insight.companyId)
+        assertEquals(competitor.name, insight.companyName)
+        assertEquals("Next Horizon", insight.modelName)
+        assertEquals(MarketSegment.SPORT, insight.targetSegment)
+        assertEquals(1, insight.quartersCompleted)
+        assertEquals(project.amountPaid, insight.amountPaid)
+        assertEquals(project.totalBudget, insight.totalBudget)
     }
 
     @Test

@@ -101,6 +101,50 @@ class VehicleDevelopmentResolutionTest {
         assertEquals(first.nextState.randomState != state.randomState, true)
     }
 
+    @Test
+    fun aiCompetitorFundsDevelopmentAndLaunchesCompletedModelIntoItsPortfolio() {
+        val original = world()
+        val aiCompany = original.companies.values.first {
+            it.id != original.playerCompanyId && it.strategicProfile == StrategicProfile.FAMILY
+        }
+        val wellFundedAi = aiCompany.copy(
+            cash = Money.fromMajorUnits(1_000_000_000L, original.baseCurrency)
+        )
+        var state = original.copy(
+            companies = original.companies + (aiCompany.id to wellFundedAi)
+        )
+
+        repeat(VehicleDevelopmentDuration.STANDARD.quarters) { quarterIndex ->
+            val resolution = QuarterResolutionEngine.resolve(
+                state,
+                plan(state, rAndDBudget = Money.zero(state.baseCurrency))
+            )
+            val competitorResult = resolution.report.competitors.single {
+                it.companyId == aiCompany.id
+            }
+            assertTrue(
+                "AI R&D should be charged in quarter ${quarterIndex + 1}",
+                competitorResult.researchAndDevelopmentSpend.minorUnits > 0L
+            )
+            state = resolution.nextState.copy(
+                calendar = resolution.nextState.calendar.nextQuarter(),
+                phase = GamePhase.PLANNING
+            )
+        }
+
+        val launchedProject = state.vehicleDevelopmentProjects.values.single {
+            it.companyId == aiCompany.id
+        }
+        assertEquals(VehicleDevelopmentStatus.LAUNCHED, launchedProject.status)
+        assertEquals(launchedProject.totalBudget, launchedProject.amountPaid)
+        val launchedProductId = requireNotNull(launchedProject.launchedProductId)
+        val launchedProduct = state.products.getValue(launchedProductId)
+        assertEquals(ProductStatus.ACTIVE, launchedProduct.status)
+        assertEquals(launchedProject.modelName, launchedProduct.name)
+        assertTrue(state.companies.getValue(aiCompany.id).productIds.contains(launchedProductId))
+        assertTrue(launchedProduct.targetSegment != MarketSegment.FAMILY)
+    }
+
     private fun withProject(state: GameState): GameState {
         val company = state.companies.getValue(state.playerCompanyId)
         val project = VehicleDevelopmentProjectFactory.create(

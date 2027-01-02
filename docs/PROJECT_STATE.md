@@ -8,9 +8,32 @@
 
 ## Актуальный статус на 2027-01-02
 
-### Profile-driven AI competitor strategies — Draft PR #27
+### AI Product Development — автономная разработка новых моделей конкурентами (Draft PR #28)
 
-- Current branch: `feature/ai-competitor-strategies`; Draft [PR #27](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/27), stacked on Draft PR #26 / `feature/market-research-forecast`.
+- Current branch: `feature/ai-competitor-product-development`; Draft [PR #28](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/28), based on Draft PR #27 / `feature/ai-competitor-strategies` (base SHA `78a966a420ee67dad9de41f477288e055f322297`). PR #28 is open, Draft and unmerged.
+- Initial feature SHA `cc67ab5fa41c105aed7418ec37c3c1bb4da2b989` passed all new AI policy, engine lifecycle, MarketAnalytics and persistence tests, but Android CI #210 failed one historical price-sensitivity horizon assertion because AI product expansion changed that isolated experiment's competitor roster. Added `resolveWithoutAiProductDevelopmentForRegression` for regression-only runs; normal gameplay `resolve()` continues to enable AI R&D. The price-only sweep uses this explicit freeze while dedicated tests cover AI model development. Current feature code/test SHA: `814d6f4f92d72366a8f66bdaaa594f1484cec11f`; [Android CI #212 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53242892339) completed successfully: `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `assembleDebug` and full job passed.
+- Added deterministic `AiVehicleDevelopmentPolicy`: one unlaunched R&D project per AI company, up to three active portfolio models; selects a not-yet-covered segment using potential buyers, preference, current offer count and StrategicProfile fit.
+- Profiles choose duration/risk/target price/quality progression. Projects are created with the existing `VehicleDevelopmentProjectFactory` and use the same `VehicleDevelopmentProject` lifecycle as player R&D.
+- AI's quarterly R&D commitment ceiling is 2% of current cash. The AI annual plan reserves four quarters of that cash-based limit; the resolver rechecks cash after mandatory costs and pauses projects without losing progress if the next installment cannot be paid. This is not a separate persisted AI annual/YTD spending ledger.
+- On completion, AI projects automatically become LAUNCHED, create a normal `VehicleModel`, and add it to the owning `Company.productIds`. The current quarter's market allocation has already happened, so the new vehicle competes from the following quarter. Player projects still require the existing manual launch action.
+- Competitor `researchAndDevelopmentSpend` is included in `CompetitorQuarterResult` and optional QuarterReport snapshot data (legacy JSON defaults to zero). Market analytics/UI show actual R&D spending and live project progress separately from active market offers.
+- Matched-reference fixtures deliberately suppress AI project creation/auto-launch when `matchedInputs` is provided; prior Q1 comparisons remain reproducible. Historical price-only regression sweep also explicitly freezes AI R&D, while normal gameplay and separate AI lifecycle tests keep it enabled.
+- Added tests for deterministic profile-specific project selection, cash limits, active project/portfolio caps, no uncovered demand, full multi-quarter funding→completion→launch, MarketAnalytics pipeline visibility and report snapshot round-trip.
+- No GameState persistence fields or Room schema version changes were added. Remaining AI work: factory/line and contract-capacity investment, loans, strategic portfolio replacement and entry/exit.
+
+### Parent — profile-driven AI competitor strategies (Draft PR #27)
+
+- Parent branch: `feature/ai-competitor-strategies`; Draft [PR #27](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/27), base Draft PR #26 / `feature/market-research-forecast`.
+- Initial code commits failed CI #195/#196 at Kotlin compile; the issues were fixed in `7185a63b6286b3dbf28bb3cd408c0df9b72e9661`, which passed [Android CI #197 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53241311088).
+- AI profiles drive stable segment-relative pricing (quarterly price step max ±1.5%), demand-/inventory-based output, brand marketing, Market Research tier and cash-aware spending. The policy is deterministic, uses the pre-surprise GameState and the shared company-scoped ManagementPlanExecutor.
+- Total marketing + Market Research commitments are capped at 2% current cash; research tier can be downgraded when cash is low. No economic coefficient tuning.
+
+
+### Historical parent snapshot — profile-driven AI competitor strategies at PR #27
+
+The active PR #27 scope is now extended by AI Product Development in the current PR #28 block above. The following records the parent feature state before AI R&D was added.
+
+- Parent branch: `feature/ai-competitor-strategies`; Draft [PR #27](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/27), stacked on Draft PR #26 / `feature/market-research-forecast`.
 - Initial code SHA `0060e75c5546c1f9ca1ec3189e2a82887c285fa9` failed Android CI #195 at Kotlin compilation (marketing map returned a List instead of Map; constants used an invalid nested companion object). Both compile errors were fixed. Code SHA `324b96c1c5f2db17bb1c6d9ab8b9570a7462140d` failed CI #196 at compilation because `associate` was called on a Map instead of its entries. Fixed with `entries.associate` in current code SHA `7185a63b6286b3dbf28bb3cd408c0df9b72e9661`; Android CI #197 is queued. Do not mark the feature validated until the exact run finishes.
 - Replaced one-size-fits-all price/75%-capacity orders with a deterministic profile-driven policy for MASS_MARKET, FAMILY, SUV, SPORT, PREMIUM and NICHE.
 - Prices move toward the profile's stable segment-relative target, with a maximum quarterly step of ±1.5%; the target receives a limited affordability correction and does not compound indefinitely.
@@ -19,7 +42,7 @@
 - Total marketing + research commitments are capped at 2% of current cash. The plan sets matching annual ceilings and still passes the shared company-scoped ManagementPlanExecutor.
 - AI decisions remain deterministic and use only the shared pre-surprise GameState; no random draws, hidden future inputs, new persistence fields or Room migrations.
 - New tests cover plan determinism/executor validation, different profile prices/research/marketing, stock-driven production reduction, zero-demand output stop and cash-constrained spending.
-- Not yet implemented: AI product-development projects/new models, factory/line expansion, contract-manufacturing decisions, AI borrowing and strategic lifecycle decisions.
+- Remaining after this parent feature: AI factory/line expansion, contract-manufacturing decisions, AI borrowing and strategic portfolio lifecycle/entry/exit.
 
 
 ### Market Research forecast — Draft PR #26
@@ -114,7 +137,7 @@
 - Общие доменные модели находятся в core/domain/model; квартальные заказы и их валидация — в feature/quarter/domain/model.
 - Добавлены семь архетипов директоров, нормализованные характеристики, nullable-связь Company.directorId и каталог directors в GameState; отсутствие директора означает ручное управление.
 - Unit tests модели продукта и квартальных заказов, а также debug build прошли CI run #8.
-- Реализованы генератор и экран «План управления»: годовые и квартальные рекомендации можно принять, изменить или отклонить, либо задать решения вручную. Квартальные формы редактируют цену/выпуск по моделям и маркетинг по брендам. Текущий QuarterResolutionEngine рассчитывает общий конкурентный рынок игрока и четырёх AI-компаний: спрос, выпуск, продажи, запасы, деньги и доли рынка. AI-политика пока управляет только ценой и целевым выпуском. Планирование и история кварталов сохраняются в Room; физические заводы и кредитные договоры ещё отсутствуют.
+- Реализованы генератор и экран «План управления»: годовые и квартальные рекомендации можно принять, изменить или отклонить, либо задать решения вручную. Квартальные формы редактируют цену/выпуск по моделям и маркетинг по брендам. Текущий QuarterResolutionEngine рассчитывает общий конкурентный рынок игрока и четырёх AI-компаний: спрос, выпуск, продажи, запасы, деньги и доли рынка. AI-политика использует StrategicProfile для цены, выпуска, маркетинга, исследований и R&D-проектов новых моделей; новые AI-модели запускаются автоматически после завершения проекта. Планирование и история кварталов сохраняются в Room; физические заводы и кредитные договоры ещё отсутствуют.
 - Приложение должно поддерживать портретную и альбомную ориентации. Не включать принудительную ориентацию.
 
 ## 4. Выполнено

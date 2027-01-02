@@ -263,6 +263,13 @@ class GamePersistenceCodecTest {
         assertEquals(report.researchAndDevelopmentSpend, restored.single().researchAndDevelopmentSpend)
         assertTrue(report.researchAndDevelopmentSpend > Money.zero(game.baseCurrency))
         assertEquals(report.competitors.map { it.marketShare }, restored.single().competitors.map { it.marketShare })
+        assertTrue(report.competitors.any {
+            it.researchAndDevelopmentSpend > Money.zero(game.baseCurrency)
+        })
+        assertEquals(
+            report.competitors.map { it.researchAndDevelopmentSpend },
+            restored.single().competitors.map { it.researchAndDevelopmentSpend }
+        )
     }
 
     private fun world() = NewGameFactory().create(

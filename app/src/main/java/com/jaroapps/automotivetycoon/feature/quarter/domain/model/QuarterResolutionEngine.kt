@@ -48,12 +48,29 @@ object QuarterResolutionEngine {
         state = state,
         approvedPlan = approvedPlan,
         yearToDateSpending = yearToDateSpending,
-        matchedInputs = null
+        matchedInputs = null,
+        aiProductDevelopmentEnabled = true
     )
 
     /**
-     * Controlled exogenous inputs for matched-scenario tests. The regular
-     * production entry point above keeps the existing market and AI behaviour.
+     * Regression-only control for long-horizon experiments that isolate price,
+     * capacity or accounting effects. Normal gameplay always enables AI R&D.
+     */
+    internal fun resolveWithoutAiProductDevelopmentForRegression(
+        state: GameState,
+        approvedPlan: ApprovedManagementPlan,
+        yearToDateSpending: ManagementSpending = ManagementSpending.zero(state.baseCurrency)
+    ): QuarterResolution = resolveInternal(
+        state = state,
+        approvedPlan = approvedPlan,
+        yearToDateSpending = yearToDateSpending,
+        matchedInputs = null,
+        aiProductDevelopmentEnabled = false
+    )
+
+    /**
+     * Controlled exogenous inputs for matched-scenario tests. AI development is
+     * also suppressed so explicit fixture runs remain stage-comparable.
      */
     internal fun resolveWithMatchedInputs(
         state: GameState,
@@ -64,14 +81,16 @@ object QuarterResolutionEngine {
         state = state,
         approvedPlan = approvedPlan,
         yearToDateSpending = yearToDateSpending,
-        matchedInputs = matchedInputs
+        matchedInputs = matchedInputs,
+        aiProductDevelopmentEnabled = false
     )
 
     private fun resolveInternal(
         state: GameState,
         approvedPlan: ApprovedManagementPlan,
         yearToDateSpending: ManagementSpending,
-        matchedInputs: MatchedQuarterResolutionInputs?
+        matchedInputs: MatchedQuarterResolutionInputs?,
+        aiProductDevelopmentEnabled: Boolean
     ): QuarterResolution {
         require(state.phase == GamePhase.PLANNING) {
             "A quarter can only be resolved from the planning phase."
@@ -127,6 +146,17 @@ object QuarterResolutionEngine {
             }
             executableByCompany[companyId] = requireNotNull(aiPrepared.orders)
         }
+
+        // AI may start one cash-backed R&D programme from the same pre-surprise snapshot.
+        // Matched-reference fixtures deliberately suppress these lifecycle decisions.
+        val aiDevelopmentProjects = if (matchedInputs == null && aiProductDevelopmentEnabled) {
+            activeCompetitorIds.mapNotNull { companyId ->
+                AiVehicleDevelopmentPolicy.proposedProject(state, companyId)
+            }
+        } else {
+            emptyList()
+        }
+        val aiDevelopmentProjectsByCompany = aiDevelopmentProjects.groupBy { it.companyId }
 
         val random = QuarterRandom(state.randomState)
         val nextMarket = matchedInputs?.marketAfterPlanning ?: advanceMarket(state.market, random)
@@ -193,7 +223,9 @@ object QuarterResolutionEngine {
         val settlements = mutableMapOf<CompanyId, CompanyQuarterSettlement>()
         val productsAfterSales = agedProducts.toMutableMap()
         val updatedCompanies = state.companies.toMutableMap()
-        val updatedDevelopmentProjects = state.vehicleDevelopmentProjects.toMutableMap()
+        val updatedDevelopmentProjects = state.vehicleDevelopmentProjects.toMutableMap().apply {
+            aiDevelopmentProjects.forEach { project -> put(project.id, project) }
+        }
         val updatedLoanContracts = state.loanContracts.toMutableMap()
         val playerAnnualRAndDBudget = approvedPlan.annualPlan.annualSpendingLimits.researchAndDevelopment
         val playerRAndDBudgetRemaining = Money(
@@ -220,14 +252,19 @@ object QuarterResolutionEngine {
                 period = state.calendar,
                 currency = currency,
                 capacityProfile = capacityProfiles.getValue(company.id),
-                developmentProjects = state.vehicleDevelopmentProjects.values
-                    .filter { it.companyId == company.id }
-                    .sortedBy { it.id.value },
+                developmentProjects = (
+                    state.vehicleDevelopmentProjects.values.filter { it.companyId == company.id } +
+                        aiDevelopmentProjectsByCompany[company.id].orEmpty()
+                    ).sortedBy { it.id.value },
                 developmentBudgetRemaining = if (company.id == state.playerCompanyId) {
                     playerRAndDBudgetRemaining
+                } else if (matchedInputs == null && aiProductDevelopmentEnabled) {
+                    AiVehicleDevelopmentPolicy.quarterlyBudget(company.cash)
                 } else {
                     Money.zero(currency)
                 },
+                autoLaunchCompletedProjects = matchedInputs == null && aiProductDevelopmentEnabled &&
+                    company.id != state.playerCompanyId,
                 random = random
             )
             settlements[company.id] = settlement
@@ -352,7 +389,8 @@ object QuarterResolutionEngine {
                         marketShareBySegment = MarketSegment.entries.associateWith { segment ->
                             share(companySalesBySegment.getValue(segment), totalSalesBySegment.getValue(segment))
                         },
-                        status = competitorStatus
+                        status = competitorStatus,
+                        researchAndDevelopmentSpend = settlement.researchAndDevelopmentSpend
                     )
                 }
             }
@@ -368,7 +406,7 @@ object QuarterResolutionEngine {
             if (playerSettlement.unitsProducedByContractors > 0L) {
                 add("Часть выпуска выполнена внешним контрактным производителем по повышенной переменной себестоимости.")
             }
-            add("AI-конкуренты используют упрощённую детерминированную политику цены и выпуска; маркетинг и исследования конкурентов пока не моделируются.")
+            add("AI-конкуренты используют детерминированные профильные цены, адаптивный выпуск, маркетинг, исследования и разработку новых моделей; решения остаются упрощёнными и не включают инвестиции в заводы или кредитование.")
             add("Постоянные расходы учитывают базовый отраслевой overhead; зарплаты, дилерская сеть, гарантия и налоги ещё не моделируются.")
             if (activeCompetitorIds.isEmpty()) {
                 add("В игровом мире нет активных AI-конкурентов.")
@@ -465,6 +503,7 @@ object QuarterResolutionEngine {
         capacityProfile: ProductionCapacityBreakdown,
         developmentProjects: List<VehicleDevelopmentProject>,
         developmentBudgetRemaining: Money,
+        autoLaunchCompletedProjects: Boolean,
         random: QuarterRandom
     ): CompanyQuarterSettlement {
         val companyProducts = company.productIds
@@ -515,6 +554,8 @@ object QuarterResolutionEngine {
         var rAndDBudgetAvailable = developmentBudgetRemaining.minorUnits.coerceAtLeast(0L)
         var developmentSpendMinorUnits = 0L
         val updatedDevelopmentProjects = mutableMapOf<VehicleDevelopmentProjectId, VehicleDevelopmentProject>()
+        val developmentLaunchProducts = mutableMapOf<ProductId, VehicleModel>()
+        var updatedProductIds = company.productIds
 
         developmentProjects.forEach { project ->
             if (project.status != VehicleDevelopmentStatus.IN_PROGRESS &&
@@ -536,7 +577,29 @@ object QuarterResolutionEngine {
                 } else {
                     0.0
                 }
-                updatedDevelopmentProjects[project.id] = project.recordPaidQuarter(riskRoll)
+                val advancedProject = project.recordPaidQuarter(riskRoll)
+                if (autoLaunchCompletedProjects &&
+                    advancedProject.status == VehicleDevelopmentStatus.COMPLETED
+                ) {
+                    val productId = ProductId("product-from-${project.id.value}")
+                    require(productId !in products && productId !in developmentLaunchProducts) {
+                        "AI development project generated a duplicate product ID."
+                    }
+                    val launchedProduct = VehicleModel(
+                        id = productId,
+                        brandId = advancedProject.brandId,
+                        name = advancedProject.modelName,
+                        targetSegment = advancedProject.targetSegment,
+                        listPrice = advancedProject.listPrice,
+                        unitProductionCost = advancedProject.unitProductionCost,
+                        qualityIndex = requireNotNull(advancedProject.resolvedQualityIndex)
+                    )
+                    updatedDevelopmentProjects[project.id] = advancedProject.markLaunched(productId)
+                    developmentLaunchProducts[productId] = launchedProduct
+                    updatedProductIds = updatedProductIds + productId
+                } else {
+                    updatedDevelopmentProjects[project.id] = advancedProject
+                }
             } else {
                 updatedDevelopmentProjects[project.id] = project.pause()
             }
@@ -668,6 +731,7 @@ object QuarterResolutionEngine {
         val updatedCompany = company.copy(
             cash = closingCash,
             debt = company.debt - loanPrincipalRepaid,
+            productIds = updatedProductIds,
             status = if (insolvent) CompanyStatus.BANKRUPT else company.status
         )
         val actualSpending = ManagementSpending(
@@ -681,7 +745,7 @@ object QuarterResolutionEngine {
             updatedLoanContracts = updatedLoanContracts,
             loanPrincipalRepaid = loanPrincipalRepaid,
             products = productResults,
-            updatedProducts = updatedProducts,
+            updatedProducts = updatedProducts + developmentLaunchProducts,
             soldByProduct = soldByProduct,
             marketingByBrand = marketingByBrand,
             revenue = revenue,

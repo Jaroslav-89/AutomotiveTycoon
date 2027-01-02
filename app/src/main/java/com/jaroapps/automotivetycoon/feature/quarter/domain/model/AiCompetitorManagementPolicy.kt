@@ -127,8 +127,11 @@ object AiCompetitorManagementPolicy {
             marketingBudgetsByBrand = marketingByBrand,
             marketResearchLevel = researchLevel
         )
-        val spending = orders.plannedSpending(state.baseCurrency)
-        val minimumCashReserve = company.cash - quarterlyBudgetCap
+        val spending = orders.plannedSpending(state.baseCurrency).copy(
+            researchAndDevelopment = AiVehicleDevelopmentPolicy.annualBudget(company.cash)
+        )
+        val quarterlyDevelopmentBudget = AiVehicleDevelopmentPolicy.quarterlyBudget(company.cash)
+        val minimumCashReserve = company.cash - quarterlyBudgetCap - quarterlyDevelopmentBudget
 
         return ApprovedManagementPlan(
             period = state.calendar,

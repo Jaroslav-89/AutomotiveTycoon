@@ -144,7 +144,10 @@ class MarketAnalyticsFactoryTest {
         assertEquals(2_000L, plannedProduction.playerProductionUnits)
         assertEquals(0L, noProduction.estimatedPlayerSalesUnits)
         assertTrue(plannedProduction.estimatedPlayerSalesUnits > noProduction.estimatedPlayerSalesUnits)
-        assertTrue(plannedProduction.expectedClosingInventoryUnits > noProduction.expectedClosingInventoryUnits)
+        assertEquals(
+            plannedProduction.playerOpeningInventoryUnits + plannedProduction.playerProductionUnits,
+            plannedProduction.estimatedPlayerSalesUnits + plannedProduction.expectedClosingInventoryUnits
+        )
         assertTrue(plannedProduction.estimatedPlayerRevenue.minorUnits > 0L)
     }
 

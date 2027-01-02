@@ -353,3 +353,28 @@ Report three accounting views in parallel: prototype-style revenue less full pro
 
 
 The refined game fixture passed Android CI #179 SUCCESS on code SHA e257973abe9e7f8ee786c87f48467de67dc52cb0. It records demand 2,095; allocation 1,047/1,048; player production cash spend USD 28.1952m versus COGS USD 16.400208m. Do not equate game operating profit (-USD 4.63763541m) with game net cash flow (-USD 16.38544744m).
+
+
+## Verified matched Q1: game and reference-stage adapter
+
+Game CI #180 SUCCESS on code SHA `173b9d843052cabab2cdcae5000a98c588eace3d`; reference CI #146 SUCCESS on code SHA `fff9a602f2168e93fd7304e4a73238a755e4dd13`. Reference CI #144 SUCCESS on `6cc886a...` published the Q1 diagnostic lines.
+
+| Metric (USD per player company) | Reference pure-stage adapter | Game fixture |
+|---|---:|---:|
+| Offer score | 1.1591179069781818 | 1.1591179069781818 |
+| Affordability | 0.6984652160025387 | 0.6984652160025387 |
+| Market demand | 2,095 | 2,095 |
+| Allocated demand | 1,047 | 1,047 |
+| Produced / sold / ending units | 1,800 / 1,047 / 753 | 1,800 / 1,047 / 753 |
+| Revenue | 18,427,200 | 18,427,200 |
+| Production cash cost | 28,195,200 | 28,195,200 |
+| Fixed overhead | 6,523,087.50 | 6,523,087.50 |
+| Storage | 94,359.936 | 94,359.94 |
+| Obsolescence | 47,179.968 | 47,179.97 |
+| Prototype-style/full-production-expense result | -16,432,627.404 | -16,432,627.41 |
+| COGS-based operating profit | not part of reference accounting | -4,637,635.41 |
+| Actual cash movement | -16,432,627.404 | net cash flow -16,385,447.44 |
+
+The reference uses independent integer truncation (1,047 per company, one buyer unallocated); game largest remainder allocates 1,047/1,048. For the player, full-production-expense result agrees after currency rounding. Game COGS-based operating profit is higher by USD 11,794,992 because the 753 unsold units are capitalized rather than fully expensed. Game cash flow is higher than prototype simplified cash movement by USD 47,179.97 because inventory write-down is non-cash in the game.
+
+Explicit override: marketing and research are zero in the matched adapter. The full prototype runner applies recurring base marketing and AI research costs; those management defaults are classified as an intentional AI/management/accounting difference, not as matched production overhead. The adapter remains test-only and does not execute the full SimulationEngine runner.

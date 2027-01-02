@@ -307,3 +307,38 @@ Affordability is 0.6984652160 and market demand is 2,095. Reference per-company 
 The first Q1 test run retained a smaller fixed AI-template capacity and its default opening cash. The refined fixture explicitly resets both companies to 8,775 capacity, player cash to USD 250m and competitor cash to USD 180m (inside the prototype AI initial range USD 145m–240m). Both production lines use fixed cost capacity × 165. A reference adapter can use these exact values and neutral director traits (operational/financial discipline 0.5) to make cost and overhead multipliers 1.0. No economic coefficient was changed.
 
 A separate branch is being built in the mathematical-model repository from the pinned commit. It extracts the pinned offer-score equation to a pure MarketEconomy helper and provides a test-only adapter around pinned MarketEconomy, BrandEconomy and DirectorEconomy functions. This keeps the original pinned snapshot untouched. It is not the full production quarter loop; label it as a pure-stage fixture adapter and preserve that limitation.
+
+
+### 17.5. Verified reference-stage Q1 ledger (CI #146)
+
+The companion reference adapter was built on the pinned model SHA. The score helper is the exact extracted formula used by the production SimulationEngine path; the test adapter composes pinned `MarketEconomy`, `BrandEconomy` and `DirectorEconomy` functions with explicit state and exogenous inputs.
+
+| Per-company reference result | Value |
+|---|---:|
+| Offer attractiveness | 1.1591179069781818 |
+| Affordability | 0.6984652160025387 |
+| Market demand | 2,095 |
+| Independently truncated allocation | 1,047 |
+| Unallocated remainder | 1 buyer |
+| Production / sales / closing inventory | 1,800 / 1,047 / 753 |
+| Revenue | USD 18,427,200 |
+| Production cash cost | USD 28,195,200 |
+| Unit production cost | USD 15,664 |
+| Fixed overhead | USD 6,523,087.50 |
+| Storage | USD 94,359.936 |
+| Obsolescence | USD 47,179.968 |
+| Prototype-style operating result | -USD 16,432,627.404 |
+| Simplified cash change | -USD 16,432,627.404 |
+
+Both suppliers have identical inputs, so both reference rows are identical. Reference Q1 diagnostics are visible in [CI #144](https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/actions/runs/53236893458); exact accounting assertions and full workflow passed in [CI #146](https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/actions/runs/53237394951) on code SHA `fff9a602f2168e93fd7304e4a73238a755e4dd13`.
+
+### 17.6. Accounting bridge and remaining explicit differences
+
+- Game independent formulas agree with the reference stage for offer attractiveness, affordability and fixed/variable production cost in this zero-learning/neutral-director case.
+- Reference truncation gives 1,047/1,047 and leaves one buyer unallocated; game largest-remainder gives 1,047/1,048. This is an allocation rounding difference, not a demand or attractiveness formula mismatch.
+- On the player: full production cost less COGS is USD 11,794,992, i.e. cost of the 753 unsold vehicles. Therefore game COGS operating profit (-USD 4.63763541m) is USD 11.794992m above the prototype-style full-production-expense result (-USD 16.43262741m).
+- Game write-down is non-cash: game net cash flow (-USD 16.38544744m) is USD 47,179.97 above the prototype simplified cash movement (-USD 16.432627404m), equal to the inventory obsolescence write-down after rounding.
+- Fixture-level marketing/research inputs are zero to isolate the shared product/demand/settlement core. The full reference runner has recurring marketing and AI research costs; do not hide that management/default-accounting difference.
+- The reference-stage adapter is not full SimulationEngine.run(). Macro cycles/events, random stream, forecast/AI decisions, price response, refresh/pivot, entry/exit and the complete production-runner orchestration remain outside scope.
+
+The next horizon stage should add Q4/Q40 with explicit inventory/brand/age progression and separate demand/supply scenarios. Keep learning, refresh and default marketing/research as isolated differences. Do not tune coefficients to reconcile unlike accounting semantics.

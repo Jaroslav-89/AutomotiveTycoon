@@ -75,3 +75,8 @@
 ## Matched reference comparison (Draft PR #25)
 
 Draft PR #25, branch feature/matched-reference-scenarios stacked over PR #24, adds a controlled Q1 fixture with an explicit post-planning market and player/competitor orders. It normalizes two MASS_MARKET / ECONOMY offers to the pinned reference brand formulas and records production, sales, inventory, COGS, operating profit and cash flow separately. This is not yet a direct pinned SimulationEngine Q1 result: the prototype runner accepts no external world/order inputs and years=1 executes four quarters. See docs/REFERENCE_MODEL_PARITY.md section 17.
+
+
+## Matched reference Q1 (Draft PR #25)
+
+Draft PR #25 adds a controlled Q1 market/competitor fixture. A companion test-only reference adapter is available in [Mathematical Model Draft PR #11](https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/pull/11). The fixture matches offer scores and affordability, with a one-buyer allocation rounding difference (reference truncation vs game largest remainder). It also reconciles production cash spend, COGS, inventory carrying value, operating profit and cash flow separately. The reference adapter is a pure-stage test harness, not a one-quarter execution of the full private-state SimulationEngine. Details and limits are in docs/REFERENCE_MODEL_PARITY.md section 17.

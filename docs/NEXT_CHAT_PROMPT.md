@@ -4,45 +4,51 @@
 
 Game: https://github.com/Jaroslav-89/AutomotiveTycoon
 Mathematical prototype: https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel
-Pinned source: AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22.
+Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22`.
 
 ## Game repository status
 
-Current branch: feature/matched-reference-scenarios
-Draft PR #25: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/25
-Base: feature/reference-offer-attractiveness-parity / PR #24, base SHA 890b9f251b50c13ef8123349b9dcaf5ded727e91.
-Latest code-tested SHA: e257973abe9e7f8ee786c87f48467de67dc52cb0.
-Android CI #179 SUCCESS: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53235907337. All workflow steps completed, including testDebugUnitTest, compileDebugAndroidTestKotlin and assembleDebug. CI #178 SUCCESS tested the first cut on SHA 644a1ee63f33361464cba0a4b6be816b9f88847e. Keep the tested code SHA separate from later docs-only PR head SHA.
+- Branch: `feature/matched-reference-scenarios`.
+- Draft PR #25: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/25
+- Base: `feature/reference-offer-attractiveness-parity` / PR #24, base SHA `890b9f251b50c13ef8123349b9dcaf5ded727e91`.
+- Latest code-tested SHA: `173b9d843052cabab2cdcae5000a98c588eace3d`.
+- [Android CI #180 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53237076259) passed `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `assembleDebug` and the full job.
+- PR #15–#25 remain OPEN/Draft, unmerged at the last audit. `main` and `dev` remain at scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`. Recheck heads/status before next work.
 
-PR #15–#25 remain OPEN/Draft, unmerged at the last audit. PR #25 is stacked directly on PR #24; no merge performed. main and dev remain on scaffold SHA b609e45af32d53e500c01376e4d06ff503edeed7. Recheck all current heads/status before continuing.
+## Matched Q1 inputs and results
 
-## Matched Q1 game fixture
+Controlled inputs: player + one MASS_MARKET AI; two ECONOMY offers; price USD 17,600; quality .62; cost ratio .89; capacity 8,775 each; opening cash USD 250m / USD 180m; 3,000 buyers; average buyer budget USD 20,000; raw elasticity 1.75 / game sensitivity .875; input-cost index1.0; demand multiplier1.0; explicit production1,800 each; no marketing/research/R&D/loans/contracts; SplitMix64 draws0.
 
-- Internal MatchedQuarterResolutionInputs supplies fixed post-planning MarketState, a demand multiplier per segment and an explicit approved plan for every active AI company.
-- QuarterResolutionEngine.resolveWithMatchedInputs bypasses market evolution and demand surprise only for the test fixture. Normal resolve() still uses market evolution, persisted SplitMix64 and current AI policy.
-- Scenario: player + one MASS_MARKET AI, two ECONOMY offers; reference-aligned brands; USD 17,600 price; quality 0.62; cost ratio 0.89; capacity 8,775 per company; opening cash USD 250m / USD 180m; 3,000 buyers; USD 20,000 budget; elasticity 1.75 / game sensitivity 0.875; input index 1.0; demand multiplier 1.0; output 1,800 each.
-- CI #179 output: demand 2,095; game allocation 1,047/1,048; player production 1,800, sales 1,047 and closing stock 753. Revenue USD 18.4272m; production cash USD 28.1952m; COGS USD 16.400208m; inventory book value USD 11.74781203m; fixed costs USD 6.5230875m; operating profit -USD 4.63763541m; net cash flow -USD 16.38544744m.
-- Prototype-style full production-expense result, game COGS operating profit and game cash flow remain distinct. No economic coefficients changed.
+Game CI #180:
+- Offer score 1.1591179069781818; affordability0.6984652160025387; demand2,095.
+- Largest-remainder allocation1,047/1,048; player production/sales/inventory1,800/1,047/753.
+- Player revenue USD18.4272m; production cash USD28.1952m; COGS USD16.400208m; inventory book value USD11.74781203m; fixed costs USD6.5230875m; storage USD94,359.94; obsolescence USD47,179.97.
+- Game operating profit -USD4.63763541m; net cash flow -USD16.38544744m; prototype-style full-production-expense result -USD16.43262741m.
 
-## Mathematical-model reference-side adapter (in progress)
+## Mathematical-model reference-side adapter
 
-New branch: feature/controlled-quarter-reference-fixture, based on pinned commit fbab5fd0707ba4cb573ff11b1a3005f37b82be22.
-Current code commit: b228b6ee375d74efe25ac99cd897bd9ca6223014; prior adapter commit b7ec958e9ca8da5827431c52ffadc8d1580f6f58.
-Changes:
-- Extracts MarketEconomy.offerAttractiveness from the exact formula inside SimulationEngine.calculateSegmentShares; production engine now calls that helper unchanged.
-- Adds test-only MatchedQuarterReferenceAdapter that consumes explicit companies/offers/brands/capacities/market input and composes pinned MarketEconomy, BrandEconomy and DirectorEconomy pure functions. It bypasses random events, macro evolution and AI planning by design.
-- Adds a reference Q1 test for two MASS_MARKET / ECONOMY offers, capacity 8,775, starting cash 250m/180m, USD 17,600 price, quality .62, cost ratio .89, 3,000 buyers and explicit 1,800 production each.
-- This is a test adapter around pinned pure stages, not direct execution of SimulationEngine.run(); preserve that scope limit.
-- CI #140 had started on earlier adapter commit b7ec958e9ca8da5827431c52ffadc8d1580f6f58 and was still in progress at last check. Current branch head b228b6ee375d74efe25ac99cd897bd9ca6223014 needs a successful CI before the reference PR can be marked validated.
+- Draft PR #11: https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/pull/11.
+- Review branch `feature/controlled-quarter-reference-fixture`, base pinned SHA `fbab5fd0707ba4cb573ff11b1a3005f37b82be22`.
+- Latest code-tested SHA `fff9a602f2168e93fd7304e4a73238a755e4dd13`; docs-only head advances separately.
+- It extracts production offer score to `MarketEconomy.offerAttractiveness` unchanged and adds a test-only adapter around pinned `MarketEconomy`, `BrandEconomy` and `DirectorEconomy` pure stages.
+- [CI #141 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/actions/runs/53236363339) validates first adapter; [CI #144 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/actions/runs/53236893458) exposes reference stdout; [CI #146 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/actions/runs/53237394951) validates strengthened exact assertions plus all matrices and debug APK on current code SHA.
+- Reference result per company: offer score1.1591179069781818; affordability0.6984652160025387; market demand2,095; truncation1,047 each, one unallocated; produced/sold/inventory1,800/1,047/753; revenueUSD18.4272m; production costUSD28.1952m; fixedUSD6.5230875m; storageUSD94,359.936; obsolescenceUSD47,179.968; prototype operating result and simplified cash change -USD16.432627404m.
+- Zero marketing/research are explicit fixture overrides to match the game no-spend plan, not the full prototype defaults. This adapter does not execute the private full `SimulationEngine.run()`; it bypasses AI, macro, events, refresh and random orchestration. Pinned source commit remains unchanged.
 
-## Required next steps
+## Classification and accounting bridge
 
-1. Re-check CI #140 and any later reference-model workflow for the current branch; inspect output and fix issues. Ensure current code SHA b228... (or a new SHA) is actually covered.
-2. Open/verify a Draft reference-model PR stacked on PR #6 / feature/management-era-diagnostics if adapter tests pass. Do not merge it.
-3. Compare reference adapter Q1 output against game CI #179 field by field: offer score, affordability, integer allocation, output, sales, revenue, production cash cost, fixed overhead, storage/write-down, prototype operating profit and simplified prototype cash movement. Record the one-unit allocation difference and exact accounting bridge.
-4. Only after a genuine Q1 shared-input table is reviewed should the game fixture grow to four and forty quarters and several explicit scenarios. Same seeds do not pair events.
-5. Keep PR #25 Draft and stacked on PR #24; do not merge. Update both repositories README/state/roadmap/workflow/handoff docs after each task. Report exact code-tested SHA separately from docs-only PR head.
+- One buyer difference: reference truncates each share independently (1047/1047, one unallocated); game largest remainder fully allocates 1047/1048.
+- Game COGS operating profit is ~USD11.794992m higher than full-production-expense result because 753 unsold units remain capitalized.
+- Game net cash flow is ~USD47,179.97 higher than prototype simplified cash change because game inventory write-down is non-cash.
+- Same numeric seed is never treated as paired randomness. No economic coefficients changed.
 
-## Difference classification reminder
+## Next stage
 
-Initialization (roster/AI cash/brands/capacity), formulas (offer/demand/cost), accounting (full production expense vs COGS), AI policy, macro/exogenous/random process and integer allocation are separate discrepancy classes. Never tune coefficients just to align profit.
+With Q1 controlled on both repositories, design the next isolated horizon fixture:
+1. Q4 and Q40 with explicit inventory, brand and model-age progression.
+2. At least one stock-building low-demand case and one supply-constrained case.
+3. Keep input cost, macro, demand shocks and company orders explicit; do not use equal seeds as paired events.
+4. Isolate specialization learning and automatic refresh as separate scenarios because game does not yet model them.
+5. Keep prototype full production expense, game COGS operating profit and game net cash flow separate.
+
+Keep PR #25 and PR #11 Draft; do not merge. Update both repositories and report code-tested SHA separately from docs-only PR heads.

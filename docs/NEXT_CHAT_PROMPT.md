@@ -8,6 +8,14 @@ Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005
 
 ## Game repository status
 
+- Current work branch: `feature/ai-competitor-strategies`.
+- Draft PR #27: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/27
+- Base: `feature/market-research-forecast` / Draft PR #26, base SHA `c696d057c6ba0394bb3103a1b85707203157376b`.
+- Latest AI code SHA: `0060e75c5546c1f9ca1ec3189e2a82887c285fa9`; Android CI #195 was in progress at the last status check. Recheck full job and repair any failures before marking the feature validated.
+- Market Research parent PR #26 passed Android CI #191 on code SHA `f1daa6a481e14f50016cf25153400039443e1ec3`. PR #26 and PR #27 remain Draft and unmerged.
+- This feature adds profile-based competitor pricing, demand/inventory-driven production, marketing and Market Research, without new persistence fields or economic coefficient changes.
+
+
 - Current work branch: `feature/market-research-forecast`.
 - Draft PR #26: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/26
 - Base: `feature/matched-reference-scenarios` / Draft PR #25, base SHA `e5c7abc195299a7e37a1d85574f98998e2f35d1c`.
@@ -54,11 +62,11 @@ Game CI #180:
 
 ## Next functional steps
 
-1. Market Research feature is validated by Android CI #191 on UI formatting SHA `f1daa6a481e14f50016cf25153400039443e1ec3`.
+1. Market Research parent PR #26 is validated by Android CI #191 on SHA `f1daa6a481e14f50016cf25153400039443e1ec3`.
 2. Review the forecast UX and assumptions. Next, add explanations of the factors behind segment demand and compare forecast vs actual QuarterReport; store per-quarter forecast snapshots only if they add durable gameplay value.
-3. Extend AI competitor management with differentiated marketing, research, model development and investment decisions.
+3. Verify Android CI #195 for PR #27 on code SHA `0060e75c5546c1f9ca1ec3189e2a82887c285fa9`; then extend AI with R&D/new model launch, factory/capacity investment and credit decisions.
 4. Continue report explainability and onboarding/release hardening.
-5. Keep PR #26 stacked on PR #25 and Draft; no merging without explicit approval.
+5. Keep PR #27 stacked on PR #26 / PR #25 and Draft; no merging without explicit approval.
 
 
 Keep game PR #25 and PR #26 plus mathematical-model PR #11 Draft; do not merge. Report the exact code-tested SHA separately from later docs-only heads.

@@ -246,7 +246,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 
 ## 6. Предлагаемый порядок дальнейшей разработки
 
-1. **Multi-year balancing and reference model.** В PR #21 исправлены два расхождения переноса формул; CI #164 подтвердил golden tests и повторную десятилетнюю матрицу. PR #22 прошёл capacity/break-even sweep (40/60/80/100%, CI #165). PR #23 добавил price-demand/inventory sweep (100/120/140/160/200%, 40 кварталов): числовые сценарии прошли CI #168; assertions на реакцию цены/спроса/запасов прошли CI #170 SUCCESS после исправления порога PREMIUM. Следующий шаг — matched comparison с pinned prototype с явным согласованием accounting/COGS, AI, числа конкурентов и stochastic market; затем — рост, кризисы, ценовые войны, expansion, R&D и loans.
+1. **Multi-year balancing and reference model.** В PR #21 исправлены два расхождения переноса формул; CI #164 подтвердил calibration и повторную десятилетнюю game matrix. PR #22 прошёл capacity/break-even sweep (40/60/80/100%, CI #165). PR #23 добавил price-demand/inventory sweep (100/120/140/160/200%, 40 кварталов): числовые сценарии прошли CI #168; assertions на реакцию цены/спроса/запасов прошли CI #170 SUCCESS. Новый PR #24 проверяет pinned-reference offer-attractiveness формулу и segment share allocation на стартовых условиях; оба теста прошли CI #177 SUCCESS. После formula-level parity перейти к matched multi-year comparison с согласованием accounting/COGS, competitor roster, AI, macro cycles and stochastic inputs; затем — рост, кризисы, ценовые войны, expansion, R&D и loans.
 2. **Market research and AI.** Прогнозы спроса/продаж, точность оценок, исторические цены и выручка, маркетинг/R&D/инвестиции AI-компаний.
 3. **Reports and decision explainability.** Показывать план/факт, причины отклонений, вклад цены, качества, выпуска, маркетинга и доступной мощности; давать понятные ориентиры для следующего квартала.
 4. **Release hardening.** UX, onboarding/tutorial, обработка ошибок, доступность, instrumented tests и проверки восстановления сохранения.
@@ -268,6 +268,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 ## 8. Ссылки и связанные документы
 
 - [Состояние и точка продолжения](PROJECT_STATE.md)
+- [Промт для продолжения разработки в новом чате](NEXT_CHAT_PROMPT.md)
 - [Игровая концепция](GAME_DESIGN.md)
 - [Техническая архитектура](TECHNICAL_ARCHITECTURE.md)
 - [UX/UI спецификация](UX_UI_SPEC.md)

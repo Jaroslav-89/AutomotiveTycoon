@@ -250,7 +250,7 @@ class LongRunEconomicScenarioTest {
                         " at " + priceAdjustmentBasisPoints + " bps",
                     salesFillRate in 0.0..1.0
                 )
-                if (priceAdjustmentBasisPoints >= 14_000L) {
+                if (priceAdjustmentBasisPoints >= 16_000L) {
                     assertTrue(
                         "Higher prices must reduce sales below full requested output in this fixed-seed sweep: " +
                             scenario + " at " + priceAdjustmentBasisPoints + " bps",

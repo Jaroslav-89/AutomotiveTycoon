@@ -666,3 +666,18 @@ Settlement reconciles:
 The competitor report adds optional loanProceeds, loanPrincipalRepaid, interestExpense and closingDebt. QuarterReport snapshot fields decode old report JSON to zero, so neither GameState nor the Room schema changes. Market analytics derive current debt, credit score/rating and active-loan count from the live state, while quarterly origination/repayment/interest values come from the latest persisted report.
 
 Normal gameplay enables financial management; matched-reference and price-only regression paths disable it alongside AI product and factory decisions to preserve controlled/fixed-roster experiments.
+
+
+## Player-first parallel feature integration contract (2027-01-02)
+
+The next implementation stage is split into independent feature-owned workstreams. This is a repository workflow decision, not a change to runtime architecture: every feature still follows feature-first Clean Architecture and depends on shared domain contracts through application ports/use cases.
+
+Integration branch topology: feature/player-first-integration is the shared parent. Workstream branches are siblings created from its current head and open Draft PRs back into it. The umbrella branch remains based on feature/ai-competitor-financing / PR #30 until the user authorizes a broader merge. main/dev are not valid workstream bases while they remain at the scaffold commit.
+
+Feature-owned packages: W1 operations/production; W2 newgame/growth; W3 products/engineering; W4 motorsport; W5 finance/corporate; W6 management/reports.
+
+The coordinating integration stream exclusively owns cross-feature contracts: core GameState and shared Company/Brand/VehicleModel aggregates; quarter resolver/report/orders/management contracts; Room repository/schema/DAO/snapshots; global navigation and DI; global MarketAnalytics and common regression fixtures. Child branches must not edit those files. They implement isolated domain policies, factories, use cases, presentation components and unit tests in their owned packages, then document required shared wiring in a unique docs/workstreams/<slug>.md integration note.
+
+Do not create a second GameState, settlement engine, report ledger, money account or persistence store to avoid a shared-kernel edit. Feature domains remain platform-independent; Room and Compose stay at data/presentation boundaries. Any schema change needs an explicit non-destructive Room migration and migration test.
+
+Shared documentation is consolidated by the coordinator after a workstream is integrated. Full process and copy-ready prompts: docs/PARALLEL_DEVELOPMENT_PLAN.md.

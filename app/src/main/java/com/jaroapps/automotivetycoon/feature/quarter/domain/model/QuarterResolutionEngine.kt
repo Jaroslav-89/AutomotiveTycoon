@@ -48,12 +48,29 @@ object QuarterResolutionEngine {
         state = state,
         approvedPlan = approvedPlan,
         yearToDateSpending = yearToDateSpending,
-        matchedInputs = null
+        matchedInputs = null,
+        aiProductDevelopmentEnabled = true
     )
 
     /**
-     * Controlled exogenous inputs for matched-scenario tests. The regular
-     * production entry point above keeps the existing market and AI behaviour.
+     * Regression-only control for long-horizon experiments that isolate price,
+     * capacity or accounting effects. Normal gameplay always enables AI R&D.
+     */
+    internal fun resolveWithoutAiProductDevelopmentForRegression(
+        state: GameState,
+        approvedPlan: ApprovedManagementPlan,
+        yearToDateSpending: ManagementSpending = ManagementSpending.zero(state.baseCurrency)
+    ): QuarterResolution = resolveInternal(
+        state = state,
+        approvedPlan = approvedPlan,
+        yearToDateSpending = yearToDateSpending,
+        matchedInputs = null,
+        aiProductDevelopmentEnabled = false
+    )
+
+    /**
+     * Controlled exogenous inputs for matched-scenario tests. AI development is
+     * also suppressed so explicit fixture runs remain stage-comparable.
      */
     internal fun resolveWithMatchedInputs(
         state: GameState,
@@ -64,14 +81,16 @@ object QuarterResolutionEngine {
         state = state,
         approvedPlan = approvedPlan,
         yearToDateSpending = yearToDateSpending,
-        matchedInputs = matchedInputs
+        matchedInputs = matchedInputs,
+        aiProductDevelopmentEnabled = false
     )
 
     private fun resolveInternal(
         state: GameState,
         approvedPlan: ApprovedManagementPlan,
         yearToDateSpending: ManagementSpending,
-        matchedInputs: MatchedQuarterResolutionInputs?
+        matchedInputs: MatchedQuarterResolutionInputs?,
+        aiProductDevelopmentEnabled: Boolean
     ): QuarterResolution {
         require(state.phase == GamePhase.PLANNING) {
             "A quarter can only be resolved from the planning phase."
@@ -130,7 +149,7 @@ object QuarterResolutionEngine {
 
         // AI may start one cash-backed R&D programme from the same pre-surprise snapshot.
         // Matched-reference fixtures deliberately suppress these lifecycle decisions.
-        val aiDevelopmentProjects = if (matchedInputs == null) {
+        val aiDevelopmentProjects = if (matchedInputs == null && aiProductDevelopmentEnabled) {
             activeCompetitorIds.mapNotNull { companyId ->
                 AiVehicleDevelopmentPolicy.proposedProject(state, companyId)
             }
@@ -239,12 +258,13 @@ object QuarterResolutionEngine {
                     ).sortedBy { it.id.value },
                 developmentBudgetRemaining = if (company.id == state.playerCompanyId) {
                     playerRAndDBudgetRemaining
-                } else if (matchedInputs == null) {
+                } else if (matchedInputs == null && aiProductDevelopmentEnabled) {
                     AiVehicleDevelopmentPolicy.quarterlyBudget(company.cash)
                 } else {
                     Money.zero(currency)
                 },
-                autoLaunchCompletedProjects = matchedInputs == null && company.id != state.playerCompanyId,
+                autoLaunchCompletedProjects = matchedInputs == null && aiProductDevelopmentEnabled &&
+                    company.id != state.playerCompanyId,
                 random = random
             )
             settlements[company.id] = settlement

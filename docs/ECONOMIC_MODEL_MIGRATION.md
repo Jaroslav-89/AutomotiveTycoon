@@ -288,3 +288,14 @@ All scenarios fully utilized the requested production level and sold all cumulat
 The static-volume break-even threshold at 100% utilization was $16,980.09 (Mass; current $17,600), $29,926.52 (Family; current $30,380), $39,080.51 (SUV; current $38,760), $71,094.99 (Sport; current $68,320), $97,670.23 (Premium; current $92,160), and $76,480.20 (Niche; current $77,280). These thresholds hold realized unit volume fixed and are not forecasts of price elasticity or new-market equilibrium.
 
 Next experiment: at 80% requested utilization, vary list price by −10%, −5%, 0%, +5%, and +10% and measure demand, sold volume, inventory and profit over the same 40-quarter horizon. Do not alter source cost ratios until this response is measured.
+
+
+## 15. Price sensitivity and demand trade-off experiment (Draft PR #23)
+
+The follow-up matrix changes initial player list price in controlled increments while preserving the original profile setup. Six profiles are tested at 90%, 95%, 100%, 105% and 110% of initial list price, 80% of active capacity requested, and 40 quarterly resolutions per scenario (30 runs). Every quarter derives the planned offer from the original starting price to prevent compounding.
+
+The experiment records demand allocated to the player's offer, unmet demand, output, sales, ending inventory/book value, revenue, production cash spend, COGS, fixed/storage/obsolescence costs, operating profit, final market share, static-volume break-even price and closing cash. It keeps manual management, USD 5bn diagnostic capital, no marketing/Market Research/R&D and no new assets.
+
+This test is intentionally distinct from the static break-even calculation in section 14: a higher price can raise revenue per sold vehicle while lowering affordability, total market demand and the player's competitive sales allocation. Likewise, a lower price can increase demand but reduce contribution per vehicle and create production/inventory pressure. Only the new resolver results can show the net effect.
+
+Code commit `f1669cbb1290342617e70d66e3fc0fdef4b01e26`; Android CI #166 pending. No price recommendation or tuning change is justified until the result matrix is reviewed.

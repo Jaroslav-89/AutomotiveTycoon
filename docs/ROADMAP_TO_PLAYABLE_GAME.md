@@ -111,7 +111,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 - [x] Модельные предложения всех компаний сравниваются по сегменту, цене, качеству, запасам и метрикам бренда; есть фильтр сегмента.
 - [x] История долей рынка отображается по восьми последним отчётам активного save slot.
 - [ ] Расширить поведение AI: маркетинг, исследования, R&D/инвестиции, новые модели и реакции на действия конкурентов.
-- [ ] Добавить полноценную Market Research: прогнозы спроса/продаж, диапазоны точности и объяснение ключевых факторов.
+- [~] Первый Market Research forecast добавляется в Draft PR #26: спрос/продажи и диапазоны неопределённости по текущему плану. Полноценные объяснения факторов, исторические прогнозы/точность и прогнозирование с учётом будущих событий остаются дальнейшей работой.
 - [ ] Сверить длинную конкурентную динамику и баланс с reference model.
 
 **2. Надёжное сохранение и загрузка — базовый слой реализован (Draft PR #15)**
@@ -247,7 +247,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 ## 6. Предлагаемый порядок дальнейшей разработки
 
 1. **Multi-year balancing and reference model.** В PR #21 исправлены два расхождения переноса формул; CI #164 подтвердил calibration и повторную десятилетнюю game matrix. PR #22 прошёл capacity/break-even sweep (40/60/80/100%, CI #165). PR #23 добавил price-demand/inventory sweep (100/120/140/160/200%, 40 кварталов): числовые сценарии прошли CI #168; assertions на реакцию цены/спроса/запасов прошли CI #170 SUCCESS. Новый PR #24 проверяет pinned-reference offer-attractiveness формулу и segment share allocation на стартовых условиях; оба теста прошли CI #177 SUCCESS. После formula-level parity перейти к matched multi-year comparison с согласованием accounting/COGS, competitor roster, AI, macro cycles and stochastic inputs; затем — рост, кризисы, ценовые войны, expansion, R&D и loans.
-2. **Market research and AI.** Прогнозы спроса/продаж, точность оценок, исторические цены и выручка, маркетинг/R&D/инвестиции AI-компаний.
+2. **Market research and AI.** Первый read-only forecast по плану реализуется в Draft PR #26. Далее: объяснение факторов, прогнозы/факты и историческая точность, затем маркетинг/R&D/инвестиции AI-компаний и реакции на конкурентов.
 3. **Reports and decision explainability.** Показывать план/факт, причины отклонений, вклад цены, качества, выпуска, маркетинга и доступной мощности; давать понятные ориентиры для следующего квартала.
 4. **Release hardening.** UX, onboarding/tutorial, обработка ошибок, доступность, instrumented tests и проверки восстановления сохранения.
 
@@ -360,3 +360,10 @@ PR #25 adds a controlled Q1 fixture rather than another strategy sweep. It reduc
 The overrides are available only through an internal matched-fixture seam. Normal gameplay continues to use the market transition, SplitMix64 and current AI policy. A companion test-only reference-stage adapter is now available in [Mathematical Model Draft PR #11](https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/pull/11). It composes pinned MarketEconomy, BrandEconomy and DirectorEconomy functions and receives the same explicit Q1 inputs. The pinned SimulationEngine.run(config) itself still owns its state locally, accepts neither external orders nor a market snapshot, and years=1 executes four quarters. The comparison is therefore a controlled pure-stage comparison, not a direct full-runner execution.
 
 The controlled Q1 fixtures and full ledger are now green on both repositories: Android CI #180 and reference CI #146. The next separate stage can expand this explicit no-cycle/no-random/no-learning/no-refresh fixture to Q4 and Q40, first with a stock-building low-demand case and then a supply-constrained case. Keep learning/refresh and default marketing/research as separately classified experiments. Do not tune coefficients.
+
+
+## Market Research forecast — первый функциональный срез (Draft PR #26)
+
+На этапе PLANNING экран «Рынок» показывает расчётный спрос рынка и спрос на модели игрока по сегментам, ожидаемые продажи, плановый выпуск, начальные и прогнозные конечные запасы, выручку, долю ожидаемого спроса и риск дефицита/избытка предложения. Источники плана: утверждённые решения, ожидающее решения предложение директора либо базовый план по текущему портфелю. Уровень исследования сужает диапазон прогноза, но не меняет центральную оценку и фактическую экономику.
+
+Это не финальная исследовательская система: диапазоны пока эвристические, будущие рыночные события не моделируются, а прогноз не учитывает ограничения ликвидности на производство. Следующий функциональный этап — объяснение влияющих факторов, сравнение прогноза с фактом, накопление истории accuracy и затем более самостоятельные AI-стратегии.

@@ -10,7 +10,7 @@ Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005
 
 - Current work branch: `feature/ai-competitor-factory-investment`.
 - Draft PR #29: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/29 (stacked on PR #28 / `feature/ai-competitor-product-development`; no merges).
-- Current code/test SHA before documentation-only updates: `c8598789196eacf924256b5169779738d97e5eb8`; Android CI for this branch/PR is pending at this handoff. Recheck the latest run against the exact code SHA before marking complete.
+- Current code/test SHA: `99bae92c152a881f2bf65160abfcb754ee461950`. CI #218 exposed an unresolved `researchLevel` reference after extracting the common AI projection; fixed by restoring the affordable research tier in the plan builder. [Android CI #219](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53245183273) is running against this exact SHA; verify its final result before marking complete.
 - Current feature: deterministic AI investments in production lines, short-term manufacturing contracts and factory construction. The policy shares the AI no-surprise demand/inventory projection, protects a cash reserve, allows one commitment per company/quarter and uses the existing production asset lifecycle.
 - Immediate line/contract capacity increases same-quarter AI orders; factory construction takes two quarter resolutions and contributes no capacity beforehand. Capex is subtracted from cash flow, excluded from operating profit and recorded in backward-compatible competitor report snapshots. Market screen shows current capacity, capex and AI construction projects.
 - Intended Draft PR #28 is to be stacked on Draft PR #27 / `feature/ai-competitor-strategies`. PR #27 remains Draft and unmerged.

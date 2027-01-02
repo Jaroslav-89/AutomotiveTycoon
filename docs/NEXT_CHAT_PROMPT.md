@@ -54,7 +54,7 @@ Game CI #180:
 
 ## Next functional steps
 
-1. Verify Android CI #189 on code SHA `9f9dfcc3c34f572eedf89f8532abd13736471324`; fix any failures and update docs with the final tested SHA.
+1. Verify Android CI #190 on corrected code SHA `2443adc8249a1e34c6fb16b61a0a01b10ab0d662`; fix any failures and update docs with the final tested SHA.
 2. Review the forecast UX and assumptions. Next, add explanations of the factors behind segment demand and compare forecast vs actual QuarterReport; store per-quarter forecast snapshots only if they add durable gameplay value.
 3. Extend AI competitor management with differentiated marketing, research, model development and investment decisions.
 4. Continue report explainability and onboarding/release hardening.

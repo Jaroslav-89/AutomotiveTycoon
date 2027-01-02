@@ -27,6 +27,8 @@ import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleModel
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.initialSegmentProfile
+import java.math.BigDecimal
+import java.math.RoundingMode
 import kotlin.math.roundToLong
 
 /**
@@ -60,14 +62,11 @@ class NewGameFactory {
 
         val strategy = strategyProfile(config.strategicProfile)
         val segmentProfile = initialSegmentProfile(config.targetSegment)
-        val listPrice = Money.fromMajorUnits(
-            (segmentProfile.referencePriceMajorUnits * strategy.priceMultiplier).roundToLong(),
-            currency
-        )
-        val unitCost = Money.fromMajorUnits(
-            (segmentProfile.referencePriceMajorUnits * strategy.productionCostRatio).roundToLong(),
-            currency
-        )
+        val referencePrice = Money.fromMajorUnits(segmentProfile.referencePriceMajorUnits, currency)
+        val listPrice = multiplyMoney(referencePrice, strategy.priceMultiplier)
+        // The prototype defines productionCostRatio against the actual offer price,
+        // not against the segment's reference price.
+        val unitCost = multiplyMoney(listPrice, strategy.productionCostRatio)
 
         val brand = Brand(
             id = playerBrandId,
@@ -122,6 +121,8 @@ class NewGameFactory {
             val productId = ProductId("ai-product-${config.worldSeed}-" + suffix)
             val parameters = strategyProfile(template.profile)
             val marketProfile = initialSegmentProfile(template.segment)
+            val competitorReferencePrice = Money.fromMajorUnits(marketProfile.referencePriceMajorUnits, currency)
+            val competitorListPrice = multiplyMoney(competitorReferencePrice, parameters.priceMultiplier)
             val competitorBrand = Brand(
                 id = brandId,
                 companyId = companyId,
@@ -138,14 +139,8 @@ class NewGameFactory {
                 brandId = brandId,
                 name = template.brandName + " " + template.modelName,
                 targetSegment = template.segment,
-                listPrice = Money.fromMajorUnits(
-                    (marketProfile.referencePriceMajorUnits * parameters.priceMultiplier).roundToLong(),
-                    currency
-                ),
-                unitProductionCost = Money.fromMajorUnits(
-                    (marketProfile.referencePriceMajorUnits * parameters.productionCostRatio).roundToLong(),
-                    currency
-                ),
+                listPrice = competitorListPrice,
+                unitProductionCost = multiplyMoney(competitorListPrice, parameters.productionCostRatio),
                 qualityIndex = parameters.quality
             )
             val competitorCompany = Company(
@@ -239,6 +234,17 @@ class NewGameFactory {
             )
         )
         return facility to line
+    }
+
+    private fun multiplyMoney(amount: Money, factor: Double): Money {
+        require(factor.isFinite() && factor >= 0.0) {
+            "A new-game monetary multiplier must be finite and non-negative."
+        }
+        val scaledMinorUnits = BigDecimal.valueOf(amount.minorUnits)
+            .multiply(BigDecimal.valueOf(factor))
+            .setScale(0, RoundingMode.HALF_UP)
+            .longValueExact()
+        return Money(scaledMinorUnits, amount.currency)
     }
 
     private fun directorId(seed: Long, archetype: DirectorArchetype) =

@@ -11,16 +11,17 @@ import java.math.BigInteger
  */
 enum class EngineeringProgrammePhase(
     val title: String,
+    val timelineShareBasisPoints: Int,
     val budgetShareBasisPoints: Int
 ) {
-    CONCEPT("Концепция", 1_000),
-    ARCHITECTURE("Архитектура", 1_000),
-    DESIGN("Проектирование", 1_500),
-    PROTOTYPE("Прототип", 2_000),
-    TESTING("Испытания", 1_500),
-    REFINEMENT("Доработка", 1_500),
-    PRODUCTION_PREPARATION("Подготовка производства", 1_500),
-    MANUAL_LAUNCH("Ручной запуск", 0)
+    CONCEPT("Концепция", 1_000, 1_000),
+    ARCHITECTURE("Архитектура", 1_000, 1_000),
+    DESIGN("Проектирование", 1_500, 1_500),
+    PROTOTYPE("Прототип", 2_000, 2_000),
+    TESTING("Испытания", 1_500, 1_500),
+    REFINEMENT("Доработка", 1_500, 1_500),
+    PRODUCTION_PREPARATION("Подготовка производства", 1_500, 1_500),
+    MANUAL_LAUNCH("Ручной запуск", 0, 0)
 }
 
 enum class EngineeringPhaseStatus {
@@ -62,7 +63,10 @@ object EngineeringProgrammePlanner {
 
     init {
         require(fundedPhases.sumOf { it.budgetShareBasisPoints } == 10_000) {
-            "Funded engineering phase shares must sum to 10,000 basis points."
+            "Funded engineering budget shares must sum to 10,000 basis points."
+        }
+        require(fundedPhases.sumOf { it.timelineShareBasisPoints } == 10_000) {
+            "Funded engineering timeline shares must sum to 10,000 basis points."
         }
     }
 
@@ -74,7 +78,7 @@ object EngineeringProgrammePlanner {
 
         var phaseStart = 0
         val phaseProgress = fundedPhases.map { phase ->
-            val phaseEnd = phaseStart + phase.budgetShareBasisPoints
+            val phaseEnd = phaseStart + phase.timelineShareBasisPoints
             val status = when {
                 totalProgress >= phaseEnd -> EngineeringPhaseStatus.COMPLETED
                 totalProgress >= phaseStart && project.status == VehicleDevelopmentStatus.PAUSED ->
@@ -86,8 +90,8 @@ object EngineeringProgrammePlanner {
                 status == EngineeringPhaseStatus.COMPLETED -> BASIS_POINTS
                 status == EngineeringPhaseStatus.UPCOMING -> 0
                 else -> (
-                    (totalProgress - phaseStart).coerceIn(0, phase.budgetShareBasisPoints)
-                        .toLong() * BASIS_POINTS / phase.budgetShareBasisPoints
+                    (totalProgress - phaseStart).coerceIn(0, phase.timelineShareBasisPoints)
+                        .toLong() * BASIS_POINTS / phase.timelineShareBasisPoints
                     ).toInt()
             }
             phaseStart = phaseEnd

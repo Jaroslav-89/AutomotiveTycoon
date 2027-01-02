@@ -10,7 +10,7 @@ Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005
 
 - Current work branch: `feature/ai-competitor-product-development`.
 - Current feature: AI competitors autonomously select uncovered segments, open R&D projects, fund quarterly installments from a 2%-of-cash budget and auto-launch completed models.
-- Latest AI R&D code SHA: `cc67ab5fa41c105aed7418ec37c3c1bb4da2b989`; [Android CI #210](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53242285638) was in progress at last status check. Recheck full Gradle job before claiming success.
+- Initial AI R&D code SHA `cc67ab5fa41c105aed7418ec37c3c1bb4da2b989` passed all new feature tests, but CI #210 failed the old price-sensitivity regression horizon because it was no longer isolating a fixed competitor roster. The historical price-only test now explicitly freezes AI R&D via a regression-only resolver entry point; normal gameplay `resolve()` still enables AI R&D. Current code SHA: `814d6f4f92d72366a8f66bdaaa594f1484cec11f`; [Android CI #212](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53242892339) is in progress.
 - Intended Draft PR #28 is to be stacked on Draft PR #27 / `feature/ai-competitor-strategies`. PR #27 remains Draft and unmerged.
 - Parent PR #27 profile-driven price/output/marketing/research feature passed [Android CI #197](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53241311088) on SHA `7185a63b6286b3dbf28bb3cd408c0df9b72e9661`.
 - AI R&D has no dedicated persisted annual/YTD budget ledger: the first stage uses a current-cash quarterly ceiling and normal settlement affordability checks. No new GameState or Room schema fields were added; competitor report JSON adds an optional R&D money field defaulting to zero.
@@ -71,7 +71,7 @@ Game CI #180:
 
 ## Next functional steps
 
-1. Verify Android CI #210 on AI R&D code SHA `cc67ab5fa41c105aed7418ec37c3c1bb4da2b989`; fix any compile/test failures and record the final exact tested SHA.
+1. Verify Android CI #212 on AI R&D code SHA `814d6f4f92d72366a8f66bdaaa594f1484cec11f`; fix any compile/test failures and record the final exact tested SHA.
 2. Open Draft PR #28 from `feature/ai-competitor-product-development` on top of Draft PR #27. Do not merge any PR.
 3. Next AI functional vertical: factory/line and contract-capacity investment decisions, using real capex/asset domain contracts, cash constraints and report visibility.
 4. Then AI borrowing/financing, and longer-horizon competitor portfolio/lifecycle strategies.

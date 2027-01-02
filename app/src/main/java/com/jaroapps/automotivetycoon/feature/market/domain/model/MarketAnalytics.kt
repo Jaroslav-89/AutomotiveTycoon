@@ -8,6 +8,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductId
 import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanningSession
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterReport
 
 data class MarketAnalyticsSnapshot(
@@ -22,7 +23,8 @@ data class MarketAnalyticsSnapshot(
     val segments: List<MarketSegmentInsight>,
     val companies: List<CompanyMarketInsight>,
     val products: List<ProductMarketInsight>,
-    val history: List<MarketHistoryPoint>
+    val history: List<MarketHistoryPoint>,
+    val forecast: MarketForecastSnapshot? = null
 )
 
 data class MarketSegmentInsight(
@@ -91,7 +93,8 @@ object MarketAnalyticsFactory {
 
     fun create(
         state: GameState,
-        reportHistory: List<QuarterReport>
+        reportHistory: List<QuarterReport>,
+        planningSession: ManagementPlanningSession? = null
     ): MarketAnalyticsSnapshot {
         val reports = reportHistory
             .asSequence()
@@ -229,7 +232,8 @@ object MarketAnalyticsFactory {
             segments = segments,
             companies = companies,
             products = products,
-            history = history
+            history = history,
+            forecast = MarketResearchForecastFactory.create(state, planningSession)
         )
     }
 }

@@ -52,7 +52,13 @@ data class MarketCompanyUiItem(
     val ownedCapacity: String,
     val contractedCapacity: String,
     val factoriesUnderConstruction: Int,
-    val activeManufacturingContracts: Int
+    val activeManufacturingContracts: Int,
+    val debtOutstanding: String,
+    val creditProfile: String,
+    val loanProceeds: String,
+    val loanPrincipalRepaid: String,
+    val loanInterestExpense: String,
+    val activeLoans: Int
 )
 
 data class MarketDevelopmentProjectUiItem(
@@ -220,7 +226,13 @@ class MarketViewModel(
                                 ownedCapacity = units(item.ownedCapacityUnits),
                                 contractedCapacity = units(item.contractedCapacityUnits),
                                 factoriesUnderConstruction = item.factoriesUnderConstruction,
-                                activeManufacturingContracts = item.activeManufacturingContracts
+                                activeManufacturingContracts = item.activeManufacturingContracts,
+                                debtOutstanding = money(item.debtOutstanding),
+                                creditProfile = "${item.creditRating} · ${item.creditScore}",
+                                loanProceeds = money(item.loanProceeds),
+                                loanPrincipalRepaid = money(item.loanPrincipalRepaid),
+                                loanInterestExpense = money(item.loanInterestExpense),
+                                activeLoans = item.activeLoans
                             )
                         },
                         products = analytics.products.map { item ->

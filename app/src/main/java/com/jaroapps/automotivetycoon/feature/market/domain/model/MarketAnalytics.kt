@@ -4,6 +4,8 @@ import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
 import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
+import com.jaroapps.automotivetycoon.core.domain.model.LoanOfferGenerator
+import com.jaroapps.automotivetycoon.core.domain.model.LoanStatus
 import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacilityStatus
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.ProductionLineStatus
@@ -61,7 +63,14 @@ data class CompanyMarketInsight(
     val ownedCapacityUnits: Long = 0L,
     val contractedCapacityUnits: Long = 0L,
     val factoriesUnderConstruction: Int = 0,
-    val activeManufacturingContracts: Int = 0
+    val activeManufacturingContracts: Int = 0,
+    val debtOutstanding: Money = Money.zero(revenue.currency),
+    val creditScore: Int = 300,
+    val creditRating: String = "—",
+    val loanProceeds: Money = Money.zero(revenue.currency),
+    val loanPrincipalRepaid: Money = Money.zero(revenue.currency),
+    val loanInterestExpense: Money = Money.zero(revenue.currency),
+    val activeLoans: Int = 0
 )
 
 data class MarketDevelopmentProjectInsight(
@@ -153,6 +162,10 @@ object MarketAnalyticsFactory {
                 val activeManufacturingContracts = state.contractManufacturingAgreements.values.count {
                     it.companyId == company.id && it.isActiveFor(state.calendar)
                 }
+                val creditAssessment = LoanOfferGenerator.assess(state, company.id)
+                val activeLoans = state.loanContracts.values.count {
+                    it.companyId == company.id && it.status == LoanStatus.ACTIVE
+                }
                 if (company.id == state.playerCompanyId) {
                     CompanyMarketInsight(
                         companyId = company.id,
@@ -173,7 +186,14 @@ object MarketAnalyticsFactory {
                         ownedCapacityUnits = capacity.ownedCapacityUnits,
                         contractedCapacityUnits = capacity.contractedCapacityUnits,
                         factoriesUnderConstruction = factoriesUnderConstruction,
-                        activeManufacturingContracts = activeManufacturingContracts
+                        activeManufacturingContracts = activeManufacturingContracts,
+                        debtOutstanding = company.debt,
+                        creditScore = creditAssessment.creditScore,
+                        creditRating = creditAssessment.rating,
+                        loanProceeds = Money.zero(state.baseCurrency),
+                        loanPrincipalRepaid = latest?.loanPrincipalRepaid ?: Money.zero(state.baseCurrency),
+                        loanInterestExpense = latest?.interestExpense ?: Money.zero(state.baseCurrency),
+                        activeLoans = activeLoans
                     )
                 } else {
                     val result = competitorResults[company.id]
@@ -195,7 +215,14 @@ object MarketAnalyticsFactory {
                         ownedCapacityUnits = capacity.ownedCapacityUnits,
                         contractedCapacityUnits = capacity.contractedCapacityUnits,
                         factoriesUnderConstruction = factoriesUnderConstruction,
-                        activeManufacturingContracts = activeManufacturingContracts
+                        activeManufacturingContracts = activeManufacturingContracts,
+                        debtOutstanding = company.debt,
+                        creditScore = creditAssessment.creditScore,
+                        creditRating = creditAssessment.rating,
+                        loanProceeds = result?.loanProceeds ?: Money.zero(state.baseCurrency),
+                        loanPrincipalRepaid = result?.loanPrincipalRepaid ?: Money.zero(state.baseCurrency),
+                        loanInterestExpense = result?.interestExpense ?: Money.zero(state.baseCurrency),
+                        activeLoans = activeLoans
                     )
                 }
             }

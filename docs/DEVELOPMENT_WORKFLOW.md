@@ -309,3 +309,8 @@ Android CI #195 on AI code SHA `0060e75c5546c1f9ca1ec3189e2a82887c285fa9` stoppe
 - Market analytics separate project pipeline from active vehicle offers and distinguish actual completed-quarter R&D spend from future budgets.
 - Matched-reference test inputs deliberately suppress AI project creation/auto-launch; keep controlled fixtures deterministic and unchanged.
 - Tests must cover profile decisions, cash/portfolio/market constraints, full funding → completion → launch, competitor report values and legacy/current report snapshot round-trips.
+
+
+### AI R&D vs historical economic regression suites (Draft PR #28)
+
+The normal gameplay resolver always enables AI R&D and auto-launch. Matched-reference tests suppress it because they inject controlled competitor plans. The historical price-sensitivity sweep also uses the explicit internal `resolveWithoutAiProductDevelopmentForRegression` path to retain its old fixed-roster price-only purpose; this is not a gameplay toggle. Do not weaken the 40-quarter assertions or tune coefficients to accommodate the new competitor portfolio. AI R&D has separate tests for profile selection, cash-limited quarterly funding, pause/resume-compatible state, completion, launch, market visibility and JSON report persistence.

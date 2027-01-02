@@ -471,7 +471,7 @@ Current adapters are in-memory and the multi-repository write is not a Room tran
 ### Следующие архитектурные вертикали
 
 1. Выполнить многолетнюю сверку квартального resolver с reference model и покрыть кризис, ценовую войну, кредитную нагрузку, расширение и product lifecycle.
-2. Расширить Market Analytics: Market Research accuracy/forecasting, исторические price/revenue series, awareness/loyalty trends и объяснение причин изменения спроса.
+2. Расширить Market Analytics: объяснение факторов сегментного спроса, сравнение forecast vs actual, историческая accuracy и price/revenue series, awareness/loyalty trends.
 3. Развивать AI management policy вместе с реальными подсистемами маркетинга, R&D, инвестиций и кредитных решений.
 4. Расширить credit domain: частичное погашение, refinancing, arrears/default, credit history, covenant rules и AI lending; базовая выдача и quarterly servicing реализуются в Draft PR #18.
 5. Расширить product development до инженерных стадий, прототипов, workforce, shared platforms, технических компетенций и жизненного цикла поколений.
@@ -584,10 +584,19 @@ Presentation:
 - Realized metrics берёт только из последнего завершённого `QuarterReport`: market demand, total industry sales, player sales, affordability, player share per segment.
 - Сводит player company и `CompetitorQuarterResult` в единый market comparison без смешивания detailed P&L игрока с AI summaries: units produced/sold, revenue, total and segment shares, status.
 - Каталог предложений строится из GameState products/brands/companies и включает segment, current list price, quality, inventory, brand awareness и reputation.
-- Исторические точки содержат доли компаний, player/industry units sold и период. Модель не изменяет GameState, не потребляет random state и не создаёт synthetic market forecasts.
+- Исторические точки содержат доли компаний, player/industry units sold и период. Модель не изменяет GameState и не потребляет random state. Текущий Market Research forecast — derived planning estimate, использующий текущие условия и явные плановые orders; он не является синтетическим историческим результатом.
 
 `MarketViewModel` combines current GameState and persisted report flow; Compose screen показывает macro snapshot, пять segment cards, competitor ranking, model offers with segment filter, eight-quarter share chart and per-quarter details. При отсутствии QuarterReport отображается явное empty state; продажи и market share остаются нулевыми фактическими значениями, не подменяются прогнозом.
 
 Новые Room entities/columns и migrations не требуются: analytics — производное представление из существующего GameState и QuarterReport JSON history. `MarketAnalyticsFactoryTest` проверяет fresh-world defaults, aggregation после quarter resolution, segment/total share totals, saveId filtering и chronological eight-quarter window.
 
-Ограничения: Market Research levels ещё не влияют на точность/видимость информации; нет probabilistic demand forecast, historical prices/revenue, awareness/loyalty trajectories и insight explanations. Это baseline UI/aggregation, а не полноценная исследовательская модель.
+Ограничения baseline Market Analytics сохраняются для historical prices/revenue, awareness/loyalty trajectories и insight explanations. Draft PR #26 добавляет отдельный planning-phase demand forecast; его uncertainty bands пока эвристические, будущие рыночные события не прогнозируются, а статистическая точность на исторических результатах не рассчитывается.
+
+
+## Market Research forecast domain (Draft PR #26)
+
+`MarketResearchForecastFactory` is a derived planning query, not a state transition. It consumes `GameState` and the optional `ManagementPlanningSession`; selects approved player orders, a still-pending director proposal or a portfolio baseline; asks the existing deterministic AI policy for current competitor orders; then composes the existing affordability, offer-attractiveness and integer-allocation helpers. It outputs an immutable `MarketForecastSnapshot` with segment-level central estimates and uncertainty ranges.
+
+`MarketAnalyticsSnapshot` now includes the optional forecast. `MarketViewModel` combines the game, report history and `ManagementPlanningRepository.currentSession`; Compose renders the read-only section on the Market screen. DI reuses the already registered planning repository. There are no new persistence entities or Room schema migrations.
+
+Research precision affects only the displayed interval. The factory does not mutate `GameState`, advance the market, consume `QuarterRandom`, or call quarter settlement. Known simplifications: current macro/competitor assumptions are held fixed; production is capacity-limited but not cash-limited; uncertainty widths are design heuristics and require future empirical validation. Unit tests cover expected-value invariance across research levels, plan-driven production/sales/inventory and planning-phase availability.

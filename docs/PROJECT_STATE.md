@@ -8,6 +8,19 @@
 
 ## Актуальный статус на 2027-01-02
 
+### Market Research forecast — Draft PR #26
+
+- Current branch: `feature/market-research-forecast`; Draft [PR #26](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/26), stacked on Draft PR #25 / `feature/matched-reference-scenarios`.
+- Initial code SHA `9f9dfcc3c34f572eedf89f8532abd13736471324` failed Android CI #189 on one invalid test expectation for non-zero closing inventory; 165 tests completed and only `forecastUsesApprovedProductionPlanToEstimateSalesAndInventory` failed. The test now checks the inventory reconciliation identity. Corrected code SHA `2443adc8249a1e34c6fb16b61a0a01b10ab0d662` passed [Android CI #190 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53239380560): 166 unit tests, `compileDebugAndroidTestKotlin`, `assembleDebug` and full job. Follow-up UI formatting commit `f1daa6a481e14f50016cf25153400039443e1ec3` preserves the fractional ±27.5% BASIC band and passed [Android CI #191 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53239780815), including all 166 tests, `compileDebugAndroidTestKotlin`, `assembleDebug` and full job.
+- Added `MarketResearchForecastFactory`: computes planning-phase demand using the same affordability, offer-attractiveness and weighted-allocation helpers as the quarter engine; applies planned player prices/output and deterministic current AI price/output policy.
+- Forecast distinguishes approved player plan, pending director proposal and current-portfolio baseline. Declined proposals are ignored.
+- Segment/total estimates include market demand and an uncertainty band, player allocated demand/sales, production, opening/expected closing inventory, revenue, expected-demand share and shortage/excess supply warnings.
+- Existing research levels are now consumed: NONE/BASIC/ADVANCED/PREMIUM forecastAccuracy values 20/45/72/90% map to displayed model bands ±40/±27.5/±14/±5%. These bands are an information-design heuristic, not statistically calibrated confidence intervals.
+- Forecast is a read-only planning estimate. It does not change demand, actual quarter resolution, AI, RNG or economic coefficients. It holds current market and competitor assumptions fixed and excludes future shocks and production cash constraints.
+- Unit tests cover narrowing bands without changing the central estimate, the effect of approved production on expected sales/inventory, MarketAnalytics integration and phase gating.
+- No Room schema changes are required; forecast is derived from GameState plus the current planning session.
+
+
 ### Matched reference scenarios — Draft PR #25
 
 - Current branch: `feature/matched-reference-scenarios`; Draft PR #25 stacked on Draft PR #24 / `feature/reference-offer-attractiveness-parity`. Base SHA: `890b9f251b50c13ef8123349b9dcaf5ded727e91`. Latest code-tested SHA: `173b9d843052cabab2cdcae5000a98c588eace3d`.

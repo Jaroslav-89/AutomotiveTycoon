@@ -98,6 +98,14 @@ fun MarketScreen(modifier: Modifier = Modifier) {
                 }
             }
 
+            SectionTitle("Исследование рынка и прогноз")
+            state.forecast?.let { forecast ->
+                MarketForecastCard(forecast)
+            } ?: MarketInfoCard(
+                title = "Прогноз доступен на этапе планирования",
+                message = "Перед завершением квартала здесь появится оценка спроса, ожидаемых продаж и риска дефицита или избыточных запасов по текущему плану."
+            )
+
             SectionTitle("Сегменты покупателей")
             Text(
                 "Потенциальные покупатели и средний бюджет отражают текущую модель рынка. Спрос, фактические продажи и доля игрока относятся к последнему завершённому кварталу.",
@@ -405,6 +413,52 @@ private fun MarketHistoryChart(history: List<MarketHistoryUiPoint>) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(history.last().period, style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun MarketForecastCard(forecast: MarketForecastUi) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(forecast.researchLevel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(forecast.basis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CompactMetric("Оценка точности", forecast.accuracy, Modifier.weight(1f))
+                CompactMetric("Диапазон", forecast.uncertainty, Modifier.weight(1f))
+                CompactMetric("Стоимость", forecast.researchCost, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CompactMetric("Спрос рынка", forecast.estimatedMarketDemand, Modifier.weight(1f))
+                CompactMetric("Спрос на модели компании", forecast.estimatedPlayerDemand, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CompactMetric("Ожидаемые продажи", forecast.estimatedPlayerSales, Modifier.weight(1f))
+                CompactMetric("Прогноз выручки", forecast.estimatedRevenue, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CompactMetric("План выпуска", forecast.playerProduction, Modifier.weight(1f))
+                CompactMetric("Запас на начало", forecast.openingInventory, Modifier.weight(1f))
+                CompactMetric("Запас на конец", forecast.expectedClosingInventory, Modifier.weight(1f))
+            }
+            Text("Прогноз по сегментам", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            forecast.segments.forEach { item ->
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text("Спрос рынка: ${item.marketDemand}", style = MaterialTheme.typography.bodySmall)
+                    Text("Спрос на модели компании: ${item.playerDemand}", style = MaterialTheme.typography.bodySmall)
+                    Text("Ожидаемые продажи: ${item.estimatedSales}", style = MaterialTheme.typography.bodySmall)
+                    Text("Предложение: ${item.plannedSupply} · ожидаемый остаток: ${item.expectedClosingInventory}", style = MaterialTheme.typography.bodySmall)
+                    Text("Доля ожидаемого спроса: ${item.estimatedShare}", style = MaterialTheme.typography.bodySmall)
+                    Text(item.alert, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Text(forecast.explanation, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

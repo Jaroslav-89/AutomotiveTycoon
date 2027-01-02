@@ -7,9 +7,11 @@ import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
 import com.jaroapps.automotivetycoon.feature.market.domain.model.MarketAnalyticsFactory
+import com.jaroapps.automotivetycoon.feature.market.domain.model.MarketForecastBasis
 import com.jaroapps.automotivetycoon.feature.market.domain.model.MarketHistoryPoint
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
 import com.jaroapps.automotivetycoon.feature.quarter.domain.repository.QuarterReportRepository
+import com.jaroapps.automotivetycoon.feature.quarter.domain.repository.ManagementPlanningRepository
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -77,8 +79,35 @@ data class MarketHistoryUiShare(
     val isPlayer: Boolean
 )
 
-data class MarketUiState(
-    val hasActiveGame: Boolean = false,
+data class MarketForecastSegmentUiItem(
+    val name: String,
+    val marketDemand: String,
+    val playerDemand: String,
+    val estimatedSales: String,
+    val plannedSupply: String,
+    val expectedClosingInventory: String,
+    val estimatedShare: String,
+    val alert: String
+)
+
+data class MarketForecastUi(
+    val basis: String,
+    val researchLevel: String,
+    val accuracy: String,
+    val uncertainty: String,
+    val researchCost: String,
+    val estimatedMarketDemand: String,
+    val estimatedPlayerDemand: String,
+    val estimatedPlayerSales: String,
+    val playerProduction: String,
+    val openingInventory: String,
+    val expectedClosingInventory: String,
+    val estimatedRevenue: String,
+    val explanation: String,
+    val segments: List<MarketForecastSegmentUiItem>
+)
+
+data class MarketUiState(    val hasActiveGame: Boolean = false,
     val companyName: String? = null,
     val periodLabel: String? = null,
     val lastCompletedPeriodLabel: String? = null,
@@ -90,12 +119,14 @@ data class MarketUiState(
     val segments: List<MarketSegmentUiItem> = emptyList(),
     val companies: List<MarketCompanyUiItem> = emptyList(),
     val products: List<MarketProductUiItem> = emptyList(),
-    val history: List<MarketHistoryUiPoint> = emptyList()
+    val history: List<MarketHistoryUiPoint> = emptyList(),
+    val forecast: MarketForecastUi? = null
 )
 
 class MarketViewModel(
     private val gameRepository: GameRepository,
-    private val quarterReportRepository: QuarterReportRepository
+    private val quarterReportRepository: QuarterReportRepository,
+    private val planningRepository: ManagementPlanningRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(MarketUiState())
     val uiState = _uiState.asStateFlow()
@@ -104,10 +135,11 @@ class MarketViewModel(
         viewModelScope.launch {
             combine(
                 gameRepository.currentGame,
-                quarterReportRepository.reports
-            ) { game, reports ->
+                quarterReportRepository.reports,
+                planningRepository.currentSession
+            ) { game, reports, planningSession ->
                 game?.let { state ->
-                    val analytics = MarketAnalyticsFactory.create(state, reports)
+                    val analytics = MarketAnalyticsFactory.create(state, reports, planningSession)
                     val company = state.companies[state.playerCompanyId]
                     MarketUiState(
                         hasActiveGame = true,
@@ -189,6 +221,51 @@ class MarketViewModel(
                                     )
                                 }
                             )
+                        },
+                        forecast = analytics.forecast?.let { forecast ->
+                            MarketForecastUi(
+                                basis = when (forecast.basis) {
+                                    MarketForecastBasis.APPROVED_PLAN -> "По утверждённому плану"
+                                    MarketForecastBasis.DIRECTOR_PROPOSAL -> "По предложению директора"
+                                    MarketForecastBasis.CURRENT_PORTFOLIO -> "По текущему портфелю и базовому выпуску"
+                                },
+                                researchLevel = when (forecast.researchLevel.name) {
+                                    "BASIC" -> "Базовое исследование"
+                                    "ADVANCED" -> "Расширенное исследование"
+                                    "PREMIUM" -> "Премиальное исследование"
+                                    else -> "Без исследования"
+                                },
+                                accuracy = percent(forecast.forecastAccuracy),
+                                uncertainty = "±${uncertaintyPercent(forecast.uncertaintyFraction)}",
+                                researchCost = money(forecast.researchCost),
+                                estimatedMarketDemand = units(forecast.estimatedMarketDemandUnits),
+                                estimatedPlayerDemand = units(forecast.estimatedPlayerDemandUnits),
+                                estimatedPlayerSales = units(forecast.estimatedPlayerSalesUnits),
+                                playerProduction = units(forecast.playerProductionUnits),
+                                openingInventory = units(forecast.playerOpeningInventoryUnits),
+                                expectedClosingInventory = units(forecast.expectedClosingInventoryUnits),
+                                estimatedRevenue = money(forecast.estimatedPlayerRevenue),
+                                explanation = "Диапазон — ориентир игровой модели, а не гарантированный статистический интервал. Он предполагает неизменность текущих условий рынка; экономические события, изменение цен конкурентов и ограничения денежного потока могут изменить фактические выпуск и продажи.",
+                                segments = forecast.segments.map { item ->
+                                    val alert = when {
+                                        item.unservedPlayerDemandUnits > 0L ->
+                                            "Риск дефицита: ${units(item.unservedPlayerDemandUnits)} потенциальных продаж могут быть потеряны."
+                                        item.excessPlayerSupplyUnits > 0L ->
+                                            "Риск избыточного предложения: около ${units(item.excessPlayerSupplyUnits)} машин могут остаться на складе."
+                                        else -> "Ожидаемое предложение соответствует прогнозируемому спросу."
+                                    }
+                                    MarketForecastSegmentUiItem(
+                                        name = segmentLabel(item.segment),
+                                        marketDemand = rangeLabel(item.estimatedMarketDemandUnits, item.marketDemandLowUnits, item.marketDemandHighUnits),
+                                        playerDemand = rangeLabel(item.estimatedPlayerDemandUnits, item.playerDemandLowUnits, item.playerDemandHighUnits),
+                                        estimatedSales = rangeLabel(item.estimatedPlayerSalesUnits, item.playerSalesLowUnits, item.playerSalesHighUnits),
+                                        plannedSupply = "${units(item.playerProductionUnits)} выпуск + ${units(item.playerOpeningInventoryUnits)} запас",
+                                        expectedClosingInventory = units(item.expectedClosingInventoryUnits),
+                                        estimatedShare = percent(item.estimatedPlayerMarketShare),
+                                        alert = alert
+                                    )
+                                }
+                            )
                         }
                     )
                 } ?: MarketUiState()
@@ -207,6 +284,14 @@ class MarketViewModel(
     private fun units(value: Long): String = NumberFormat.getIntegerInstance(Locale.US).format(value)
 
     private fun percent(value: Double): String = "${(value * 100.0).toInt()}%"
+
+    private fun uncertaintyPercent(value: Double): String {
+        val formatted = String.format(Locale.US, "%.1f", value * 100.0)
+        return formatted.removeSuffix(".0") + "%"
+    }
+
+    private fun rangeLabel(estimate: Long, low: Long, high: Long): String =
+        "${units(estimate)} (${units(low)}–${units(high)})"
 
     private fun indexLabel(value: Double): String = String.format(Locale.US, "%.2f", value)
 

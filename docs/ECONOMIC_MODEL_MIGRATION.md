@@ -378,3 +378,12 @@ Game CI #180 SUCCESS on code SHA `173b9d843052cabab2cdcae5000a98c588eace3d`; ref
 The reference uses independent integer truncation (1,047 per company, one buyer unallocated); game largest remainder allocates 1,047/1,048. For the player, full-production-expense result agrees after currency rounding. Game COGS-based operating profit is higher by USD 11,794,992 because the 753 unsold units are capitalized rather than fully expensed. Game cash flow is higher than prototype simplified cash movement by USD 47,179.97 because inventory write-down is non-cash in the game.
 
 Explicit override: marketing and research are zero in the matched adapter. The full prototype runner applies recurring base marketing and AI research costs; those management defaults are classified as an intentional AI/management/accounting difference, not as matched production overhead. The adapter remains test-only and does not execute the full SimulationEngine runner.
+
+
+## 18. Player-first game-only systems and economic boundaries
+
+The next player-first systems expand the game beyond the pinned mathematical prototype: facility lifecycle and model-to-line assignment; suppliers/components and logistics; licensing and joint development; staged engineering/platforms/product generations; motorsport teams/seasons/sponsorship; equity/ownership/groups/M&A; expanded director decisions and profitability/cash-runway analytics.
+
+These are not missing prototype formulas to be copied verbatim. They are new game systems requiring explicit state, player decisions, contracts, settlement and reports. The pinned prototype remains the reference for compatible market/brand/economic equations only. Do not modify its pinned commit or tune shared coefficients to force game-only mechanics into reference parity.
+
+For each system document cash at signing/capex, recurring commitments, operating profit vs principal/capex/inventory cash effects, timing, risks/cancellation, impacts on company/brand/market and report fields. Multi-quarter effects require deterministic multi-year tests and backward-compatible snapshot handling. Room schema changes require migrations and migration tests. Detailed branch and integration ownership: docs/PARALLEL_DEVELOPMENT_PLAN.md.

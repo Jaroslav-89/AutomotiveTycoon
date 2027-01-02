@@ -8,6 +8,17 @@
 
 ## Актуальный статус на 2027-01-02
 
+### Matched reference scenarios — Draft PR #25
+
+- Current branch: feature/matched-reference-scenarios, stacked on feature/reference-offer-attractiveness-parity / PR #24. Starting SHA: 890b9f251b50c13ef8123349b9dcaf5ded727e91. First code commit: 644a1ee63f33361464cba0a4b6be816b9f88847e.
+- Added internal MatchedQuarterResolutionInputs and QuarterResolutionEngine.resolveWithMatchedInputs. The fixture supplies a fixed post-planning MarketState, one demand multiplier for every segment and an explicit approved plan for each active competitor. Normal resolve() retains the regular macro transition, SplitMix64 consumption and AI policy.
+- Added MatchedReferenceQuarterFixtureTest: player + one MASS_MARKET AI, two ECONOMY offers; brands normalized by pinned initial-brand equations; ECONOMY pool 3,000, buyer budget USD 20,000, raw elasticity 1.75 / game sensitivity 0.875; inputCostIndex 1.0; demand multiplier 1.0; fixed output 1,800 per company. The chosen demand/supply relationship creates inventory and permits a COGS/cash-spend comparison.
+- It compares offer scores, affordability, integer allocation (within one buyer), production, sales, revenue, inventory book value, COGS, operating profit and net cash flow. It emits MATCHED_Q1, MATCHED_Q1_PLAYER and MATCHED_Q1_COMPETITOR diagnostic lines.
+- This is not yet a direct pinned-engine run with the same inputs. Pinned SimulationEngine.run(config) hides its state and random stream inside the run, takes no external orders or market snapshot, and years=1 executes four quarters. The fixture proves common formula compatibility and reconciles the game ledger only.
+- Android CI #178 was started for code SHA 644a1ee63f33361464cba0a4b6be816b9f88847e; it was still running when this initial handoff was written. Re-check status and job logs before claiming success.
+
+
+
 Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже.
 
 - **Текущая feature-ветка:** `feature/reference-offer-attractiveness-parity`, Draft PR #24 stacked поверх `feature/price-sensitivity-analysis` (Draft PR #23). Code commits: helper refactor `1f75baa00236ada2681c1bb3e8531c966504487e` + resolver wiring `6b7424d26a56b753d957527f268acf949a9fb9c8`; latest code commit `077230fea1e752366a70d3ee5f00a65171bff847` (shared Money conversion wiring; test matrix commit `8a3dbb71f0cf5a48f3836a0ef19ec573f0f5d47c`); документационные коммиты добавляются после них. CI #175 выявил compile error: вынесенный helper не видел private `Money.toMajorUnits()` extension из resolver; extension перенесён в общий `QuarterEconomyMath`. Исправленный code commit `077230fea1e752366a70d3ee5f00a65171bff847` прошёл [CI #177 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53230838500): оба parity tests, весь `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`. Родительская PR #23 завершена по текущему scope: price sweep из 30 сценариев прошёл CI #168, а corrected inventory threshold assertions прошли CI #170 SUCCESS на code commit `cff0ce8a7aa3242532a1facac1743bcc29e81eb9`. CI #169 выявил неправильный тестовый порог 140% для PREMIUM (не ошибку движка); общий порог исправлен на 160%. CI #167 был отменён concurrency, первый supply-constrained проход прошёл CI #166, PR #22 capacity sweep прошёл CI #165.

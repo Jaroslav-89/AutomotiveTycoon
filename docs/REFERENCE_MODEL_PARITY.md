@@ -231,3 +231,52 @@ The test covers:
 A separate two-offer ECONOMY fixture compares within-segment allocations with normalized attractiveness. The prototype independently truncates each company's share, while the game uses deterministic largest-remainder allocation and allocates every buyer. The game allocation is therefore checked within one buyer per offer, not for exact integer equality.
 
 This is formula-level validation only. It does not align the complete AI roster, market state evolution, macro cycles, random streams, accounting or multi-year outcomes. Those remain the matched comparison task in the roadmap. CI #175 failed at Kotlin compilation because the extracted helper could not access the resolver's former private `Money.toMajorUnits()` extension. The conversion is now a shared helper in `QuarterEconomyMath` (commits `0ba3af3` and `077230f`). The corrected code commit `077230fea1e752366a70d3ee5f00a65171bff847` passed [CI #177 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53230838500): both parity tests, `testDebugUnitTest`, `compileDebugAndroidTestKotlin` and `assembleDebug`.
+
+
+## 17. Matched-engine comparison matrix and first Q1 fixture
+
+| Dimension | Pinned prototype | Game at PR #24 head | Classification / treatment |
+|---|---|---|---|
+| Initial roster | Default 10 firms: player + 9 randomized AI firms; rotating profiles supply multiple companies per segment. | Player + 4 fixed AI templates: ECONOMY, FAMILY, SUV and PREMIUM; no SPORT AI. | Initialization/design difference; Q1 fixture filters to player + one MASS_MARKET AI. |
+| Segment taxonomy | ECONOMY, FAMILY, SUV, SPORT, PREMIUM. | Same five identities. | Matched. |
+| Profile calibration | Six profiles: MASS 0.88 / q0.62 / cost0.89; FAMILY 0.98 / q0.76 / cost0.92; SUV 1.02 / q0.72 / cost0.94; SPORT 1.22 / q0.88 / cost0.98; PREMIUM 1.28 / q0.92 / cost1.00; NICHE 1.38 / q0.95 / cost0.91. | Same profile price/quality/cost ratios; only four profiles appear in initial AI templates. | Shared initial player formulas; AI roster differs. |
+| Reference prices | USD 20k / 31k / 38k / 56k / 72k. | Same. | Matched. |
+| Player brand | Awareness 0.52; reputation 0.48 + quality×0.22; satisfaction 0.50 + quality×0.20; focus/non-focus loyalty 0.15 + awareness×0.10 / 0.03 + awareness×0.04. | Same. | Matched. |
+| AI brands | Random awareness 0.34–0.70 then reference BrandEconomy.initial formula. | Awareness 0.31/0.345/0.38/0.415; reputation 0.43 + quality×0.18; satisfaction 0.45 + quality×0.16; fixed loyalty seeds. | Initialization difference; fixture normalizes both selected brands. |
+| Capacity | 6,500 × profile capacity × player scale 1.0 / randomized AI scale 0.86–1.14; minimum 900. | Player 6,500 × profile capacity; AI additionally uses template factors 0.68/0.72/0.76/0.62; represented as factory lines. | Initialization/asset difference. |
+| Starting cash | Player USD 250m; AI USD 145m + random USD 0–95m. | Player USD 250m; AI fixed USD 115m/135m/155m/175m. | Initialization difference. |
+| Buyer pool/budgets | 100k split 30k/25k/20k/10k/15k; budgets USD 20k/32.86k/41.8k/68.32k/93.6k; elasticities 1.75/1.45/1.20/1.00/0.70. | Same initial buyers, budgets, preference and sensitivity = raw elasticity / 2. | Matched initial conditions. Fixture uses 3k ECONOMY buyers intentionally to create stock; not default. |
+| Macro cycles | Four seeded continuous phase cycles for buyer pool, purchasing power, input costs and preference; plus market events. | Discrete EXPANSION/PEAK/CONTRACTION/TROUGH, bounded purchasing power/input costs and normalized preference; no equivalent event system. | Macro formula/design difference; fixture supplies fixed market. |
+| Demand allocation | Affordability logistic then attractiveness-weighted floating shares; per-company integer truncation. | Same affordability/offer score at zero learning, plus bounded demand surprise and largest-remainder allocation. | Shared formulas, different rounding/random shock; fixture sets multiplier 1.0 and accepts one-buyer rounding. |
+| AI policy | Forecast-based production, inventory/price adaptation, research, randomized directors/traits, refresh/pivot, entrants and bankruptcy. | Deterministic current-state policy, roughly 75% capacity target and limited price response; no AI marketing/research/R&D/loans. | AI difference; explicit competitor plan bypasses policy for the fixture. |
+| Brands/offer scores | Price × quality × brand × age × specialization learning. | Same formula with specialization factor 1.0 (learning state not ported). | Formula parity only at zero specialization. |
+| Production cost | Actual price × profile ratio × learning modifier × director operations modifier × input-cost index. | Actual price × profile ratio, input-cost index and production-source multiplier. | Common base plus missing learning/director factors and game-only contractors. |
+| Production/inventory | Forecast planned production; disruptions may constrain actual output; inventory is a unit count. | Explicit approved orders; capacity/cash constraints; weighted-average inventory book value. | Shared production-before-sales order, different decision contract and accounting. |
+| Revenue/COGS | Revenue = units sold × actual price; full current-quarter production cash cost enters operating profit; no weighted-average COGS. | Revenue = sold × price; full production cash paid; COGS only on sold units; unsold cost capitalized in inventory. | Accounting difference. |
+| Fixed/other costs | Base 5.8m + capacity×165, segment overhead and director finance multiplier; marketing/research; storage 0.8%, obsolescence 0.4%, events/refresh costs. | Base 5.8m + active line fixed cost and segment overhead; optional marketing/research/R&D/loan costs; storage 0.8%, write-down 0.4%. | Shared cost skeleton; director, AI, event and financing differences. |
+| Operating profit/cash | Revenue minus full production cash cost, fixed, marketing/research, storage, obsolescence, event disruption and refresh; cash += this simplified profit. | Operating profit uses COGS; net cash flow uses full production cash spend and excludes non-cash write-down. | Accounting mismatch; never compare operating profit to net cash flow. |
+| Random source/order | Kotlin Random(seed) local to run; used during macro init, AI init and quarter price/forecast/macro/event/entry/pivot. | Persisted SplitMix64 randomState; used by market transition, segment demand surprises and project risks. | Random/exogenous difference. Same integer seed is not paired randomness. |
+
+### 17.1. Controlled Q1 setup
+
+PR #25 adds internal MatchedQuarterResolutionInputs and QuarterResolutionEngine.resolveWithMatchedInputs. Normal resolve() delegates to the same settlement path with no overrides; it therefore preserves market evolution, random draws and AI policy.
+
+Fixture: player + one MASS_MARKET AI, two ECONOMY offers, both brands normalized to pinned initial equations; 3,000 potential buyers; USD 20,000 average budget; elasticity 1.75 / game sensitivity 0.875; input cost index 1.0; demand multiplier 1.0; fixed list prices and 1,800 output per company; no marketing, research, R&D, contracts or loans. The lower buyer pool creates unsold stock so COGS and production cash spend diverge.
+
+The test checks offer scores, reference affordability, share allocation within one buyer, sales, revenue, inventory book value/write-down, COGS, operating profit, net cash flow and unchanged randomState. It emits MATCHED_Q1, MATCHED_Q1_PLAYER and MATCHED_Q1_COMPETITOR lines.
+
+**Boundary:** this is not yet direct execution of the pinned prototype. SimulationEngine.run(config) creates all state internally, accepts no external market/orders/company snapshot, and years=1 loops four turns. A direct Q1 numeric comparison requires a reference-side adapter or extraction at a new explicit reference commit. Until then, the current stage proves formula compatibility and game-side ledger reconciliation only.
+
+### 17.2. Difference classification
+
+| Difference | Class | Treatment |
+|---|---|---|
+| AI roster, capacity scaling, AI brand seeds and AI cash | Initialization | Normalize/record; do not tune costs. |
+| Adaptive reference AI vs fixed-order game AI | AI policy | Bypass with explicit Q1 plans; test policies separately. |
+| Continuous reference cycles vs discrete game cycle | Formula / intentional design | Hold post-planning market constant. |
+| PRNG algorithm and consumption order | Random/exogenous | Fix explicit market/shocks; never pair by seed. |
+| Per-company truncation vs largest remainder | Allocation | Allow at most one buyer difference. |
+| Full production expense vs weighted-average COGS | Accounting | Keep prototype-style contribution, game operating profit and game net cash flow separate. |
+| Missing specialization learning / director production-cost effect | Intentional incomplete port | Q1 sets learning to zero; defer long-run parity until modeled or excluded. |
+
+Only when identical canonical inputs actually enter both pipelines should the experiment expand to Q4/Q40 and multiple scenarios.

@@ -70,3 +70,8 @@
 ## Дорожная карта до играбельной версии
 
 Сводка первоначальных идей, реально реализованных систем, оставшихся блокеров и критериев первого playable release находится в [ROADMAP_TO_PLAYABLE_GAME.md](docs/ROADMAP_TO_PLAYABLE_GAME.md). Этот документ следует читать вместе с [PROJECT_STATE.md](docs/PROJECT_STATE.md) перед продолжением разработки в новом чате.
+
+
+## Matched reference comparison (Draft PR #25)
+
+Draft PR #25, branch feature/matched-reference-scenarios stacked over PR #24, adds a controlled Q1 fixture with an explicit post-planning market and player/competitor orders. It normalizes two MASS_MARKET / ECONOMY offers to the pinned reference brand formulas and records production, sales, inventory, COGS, operating profit and cash flow separately. This is not yet a direct pinned SimulationEngine Q1 result: the prototype runner accepts no external world/order inputs and years=1 executes four quarters. See docs/REFERENCE_MODEL_PARITY.md section 17.

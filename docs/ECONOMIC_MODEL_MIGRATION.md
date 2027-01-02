@@ -339,3 +339,14 @@ PR #24 extracts the runtime offer score from `QuarterResolutionEngine` into `Qua
 The prototype also applies specialization maturity. The current game has not persisted that learning state; the formula test therefore fixes specialization experience at zero, where the prototype multiplier is 1.0. Segment allocation is compared by share proportions with a one-buyer tolerance because the prototype truncates each supplier share independently while the game allocates integer remainders deterministically.
 
 No economic coefficients, AI policy, market-cycle logic, production or accounting rules change in this task. This is formula-level coverage, not a multi-year engine parity claim. CI #175 failed at Kotlin compilation because the extracted helper could not see the former private `Money.toMajorUnits()` extension in the resolver. The extension has been moved to shared `QuarterEconomyMath` (commits `0ba3af3` and `077230f`). Corrected code commit `077230fea1e752366a70d3ee5f00a65171bff847` passed [CI #177 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53230838500), including the parity tests, all unit tests, androidTest compilation and debug APK assembly. No economic coefficient changes were made.
+
+
+## Controlled matched-quarter fixture
+
+The initial shared-input fixture is narrow: MASS_MARKET / ECONOMY, player plus one MASS_MARKET competitor, USD, two equal-price offers, reference-aligned brand signals, 3,000 ECONOMY potential buyers, USD 20,000 buyer budget, raw elasticity 1.75, input-cost index 1.0 and demand multiplier 1.0. Both companies receive fixed 1,800-unit production orders. Explicit competitor orders isolate the common offer/demand/settlement path from the game's AI policy.
+
+The internal test seam is MatchedQuarterResolutionInputs plus QuarterResolutionEngine.resolveWithMatchedInputs. It requires the complete post-planning market, all five segment multipliers and a plan for each active competitor. Ordinary resolve() still uses normal advanceMarket, demand surprises and AiCompetitorManagementPolicy.
+
+The pinned prototype cannot consume this same fixture. SimulationEngine.run(config) creates companies, market and Random locally; it accepts no world snapshot, per-company orders or external market state. A one-year run resolves four turns. This PR therefore verifies common formulas and the game's full ledger, not direct engine-output parity. A reference-side adapter is a prerequisite.
+
+Report three accounting views in parallel: prototype-style revenue less full production cash cost and expenses; game operating profit using COGS; and game net cash flow using production cash spend while excluding non-cash write-down. Reconcile differences through inventory carrying value rather than changing unit cost ratios or overhead coefficients.

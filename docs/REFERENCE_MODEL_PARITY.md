@@ -187,8 +187,8 @@ This supports a first separation between fixed-cost absorption and unit contribu
 
 ## 10. Price sensitivity follow-up (Draft PR #23)
 
-The capacity sweep separated positive and negative unit contribution but could not show how the game reacts to a different offer price. Draft PR #23 adds a controlled 30-run / 40-quarter matrix across all six starting profiles and five initial-price adjustments (90%, 95%, 100%, 105%, 110%) at 80% requested production capacity.
+The capacity sweep separated positive and negative unit contribution but could not show the full price/volume response. The first price pass (90–110% price at 80% output, CI #166 SUCCESS) showed that all produced output sold at every price, leaving sales volume and share unchanged; allocated demand did fall. The revised 30-run / 40-quarter matrix uses all six profiles, five price levels (100%, 120%, 140%, 160%, 200%) and 100% requested production capacity to test where high prices begin to reduce realized sales.
 
-The simulation recalculates the adjusted list price from the original initial price in every quarter, retains four AI competitors and the game's own market cycle/PRNG, and records player offer demand, unmet demand, output/sales, actual utilization, inventory, production cash spend, COGS, recognized operating costs, operating profit, final share and cash. It does not change unit-cost ratios or other initial calibration values.
+The simulation recalculates the adjusted list price from the original initial price in every quarter, retains four AI competitors and the game's own market cycle/PRNG, and records player-allocated demand, unserved allocated demand, sales fill rate, output/sales, peak inventory and inventory unit-quarters, production cash spend, COGS, operating costs, operating profit, final share and cash. It does not change unit-cost ratios or other initial calibration values.
 
-This is not prototype parity; it is a game-only price/volume experiment to distinguish a pricing issue from the unit-cost/input-cost issue. CI #166 for code commit `f1669cbb1290342617e70d66e3fc0fdef4b01e26` is pending.
+This is not prototype parity; it is a game-only price/volume experiment to distinguish a pricing issue from the unit-cost/input-cost issue. First pass CI #166 passed. Revised code commit `390b3dece72c154f8fb1f096973a371e18b0010c` is being checked by CI #167.

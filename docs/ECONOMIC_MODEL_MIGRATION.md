@@ -170,7 +170,7 @@ The research tier copies the prototype's current forecast accuracy and nominal q
 
 ## 11. Текущая regression baseline игровой версии (2027-01-02)
 
-В ветке \`feature/multi-year-balance\` добавлен \`LongRunEconomicScenarioTest\` (\`app/src/test/java/com/jaroapps/automotivetycoon/feature/quarter/domain/model/LongRunEconomicScenarioTest.kt\`). Его первая матрица:
+В ветке `feature/multi-year-balance` добавлен `LongRunEconomicScenarioTest` (`app/src/test/java/com/jaroapps/automotivetycoon/feature/quarter/domain/model/LongRunEconomicScenarioTest.kt`). Его первая матрица:
 - шесть профилей: MASS_MARKET/ECONOMY, FAMILY/FAMILY, SUV/SUV, SPORT/SPORT, PREMIUM/PREMIUM и NICHE/SPORT;
 - два фиксированных seed на профиль, 40 кварталов (10 игровых лет) на сценарий;
 - ручной режим без директора, маркетинга и Market Research; целевой выпуск — 40% доступной мощности;
@@ -179,6 +179,6 @@ The research tier copies the prototype's current forecast accuracy and nominal q
 
 Для каждого квартала проверяются арифметика operating profit и net cash flow, opening/closing cash reconciliation, производство/мощность/продажи, остатки, доли всех компаний и нормализация предпочтений рынка. Повторный запуск тех же параметров сравнивает полную историю отчётов и GameState, а не только итоговый cash.
 
-Эта матрица — regression harness текущего game resolver, а не окончательная калибровка. В ней нет управляемого инвестирования в заводы, нескольких продуктов, активного R&D и выданных кредитов; будущие сценарии должны добавить эти механики. Не переносить непосредственно в игру банкротства и прибыльность из prototype matrix: у research runner и game resolver разные state contracts, стартовые условия и экономические подсистемы. Сопоставление допустимо после подготовки matched input scenarios против pinned reference commit \`fbab5fd0707ba4cb573ff11b1a3005f37b82be22\` (AutomotiveTycoonMathematicalModel, CI #124).
+Эта матрица — regression harness текущего game resolver, а не окончательная калибровка. В ней нет управляемого инвестирования в заводы, нескольких продуктов, активного R&D и выданных кредитов; будущие сценарии должны добавить эти механики. Не переносить непосредственно в игру банкротства и прибыльность из prototype matrix: у research runner и game resolver разные state contracts, стартовые условия и экономические подсистемы. Сопоставление допустимо после подготовки matched input scenarios против pinned reference commit `fbab5fd0707ba4cb573ff11b1a3005f37b82be22` (AutomotiveTycoonMathematicalModel, CI #124).
 
-CI #157 выполняет Android unit tests, компиляцию androidTest и сборку debug APK для code commit \`5970e0e17675f52a4d8d504bb4923a63db708857\`. Заменить статус ожидания и добавить baseline output только после чтения завершённого CI run и его тестовых логов.
+CI [#157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) проверил code commit `5970e0e17675f52a4d8d504bb4923a63db708857`: прошли Android unit tests, компиляция androidTest и сборка debug APK. Текущий Gradle job logging не выводит captured test println, поэтому численные scenario baseline здесь не утверждаются. Следующий шаг — добавить сохраняемый structured test artifact или отдельный batch-runner output при расширении матрицы.

@@ -1,130 +1,54 @@
-# Prompt for the next Automotive Tycoon development chat
+# Current handoff — Automotive Tycoon, 2027-01-02
 
-Скопируй промт ниже целиком в новый чат.
+## Repositories and pinned source
 
----
+Game: https://github.com/Jaroslav-89/AutomotiveTycoon
+Mathematical prototype: https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel
+Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22`.
 
-Продолжаем hands-on разработку Android-игры **Automotive Tycoon**.
+## Game repository status
 
-## Репозиторий и текущая точка
+- Branch: `feature/matched-reference-scenarios`.
+- Draft PR #25: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/25
+- Base: `feature/reference-offer-attractiveness-parity` / PR #24, base SHA `890b9f251b50c13ef8123349b9dcaf5ded727e91`.
+- Latest code-tested SHA: `173b9d843052cabab2cdcae5000a98c588eace3d`.
+- [Android CI #180 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53237076259) passed `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `assembleDebug` and the full job.
+- PR #15–#25 remain OPEN/Draft, unmerged at the last audit. `main` and `dev` remain at scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`. Recheck heads/status before next work.
 
-Основной репозиторий игры: https://github.com/Jaroslav-89/AutomotiveTycoon
+## Matched Q1 inputs and results
 
-Pinned reference / математический прототип:
-https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel
+Controlled inputs: player + one MASS_MARKET AI; two ECONOMY offers; price USD 17,600; quality .62; cost ratio .89; capacity 8,775 each; opening cash USD 250m / USD 180m; 3,000 buyers; average buyer budget USD 20,000; raw elasticity 1.75 / game sensitivity .875; input-cost index1.0; demand multiplier1.0; explicit production1,800 each; no marketing/research/R&D/loans/contracts; SplitMix64 draws0.
 
-Текущая рабочая ветка: `feature/reference-offer-attractiveness-parity`.
+Game CI #180:
+- Offer score 1.1591179069781818; affordability0.6984652160025387; demand2,095.
+- Largest-remainder allocation1,047/1,048; player production/sales/inventory1,800/1,047/753.
+- Player revenue USD18.4272m; production cash USD28.1952m; COGS USD16.400208m; inventory book value USD11.74781203m; fixed costs USD6.5230875m; storage USD94,359.94; obsolescence USD47,179.97.
+- Game operating profit -USD4.63763541m; net cash flow -USD16.38544744m; prototype-style full-production-expense result -USD16.43262741m.
 
-Текущий Draft PR #24:
-https://github.com/Jaroslav-89/AutomotiveTycoon/pull/24
+## Mathematical-model reference-side adapter
 
-PR #24 направлен в `feature/price-sensitivity-analysis` (Draft PR #23), то есть стек продолжается так:
+- Draft PR #11: https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/pull/11.
+- Review branch `feature/controlled-quarter-reference-fixture`, base pinned SHA `fbab5fd0707ba4cb573ff11b1a3005f37b82be22`.
+- Latest code-tested SHA `fff9a602f2168e93fd7304e4a73238a755e4dd13`; docs-only head advances separately.
+- It extracts production offer score to `MarketEconomy.offerAttractiveness` unchanged and adds a test-only adapter around pinned `MarketEconomy`, `BrandEconomy` and `DirectorEconomy` pure stages.
+- [CI #141 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/actions/runs/53236363339) validates first adapter; [CI #144 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/actions/runs/53236893458) exposes reference stdout; [CI #146 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/actions/runs/53237394951) validates strengthened exact assertions plus all matrices and debug APK on current code SHA.
+- Reference result per company: offer score1.1591179069781818; affordability0.6984652160025387; market demand2,095; truncation1,047 each, one unallocated; produced/sold/inventory1,800/1,047/753; revenueUSD18.4272m; production costUSD28.1952m; fixedUSD6.5230875m; storageUSD94,359.936; obsolescenceUSD47,179.968; prototype operating result and simplified cash change -USD16.432627404m.
+- Zero marketing/research are explicit fixture overrides to match the game no-spend plan, not the full prototype defaults. This adapter does not execute the private full `SimulationEngine.run()`; it bypasses AI, macro, events, refresh and random orchestration. Pinned source commit remains unchanged.
 
-`feature/reference-offer-attractiveness-parity` (#24) → `feature/price-sensitivity-analysis` (#23) → `feature/capacity-break-even-analysis` (#22) → `feature/reference-model-parity` (#21) → дальнейшие родительские feature-ветки.
+## Classification and accounting bridge
 
-Последняя проверенная CI для PR #24:
-https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53230838500
+- One buyer difference: reference truncates each share independently (1047/1047, one unallocated); game largest remainder fully allocates 1047/1048.
+- Game COGS operating profit is ~USD11.794992m higher than full-production-expense result because 753 unsold units remain capitalized.
+- Game net cash flow is ~USD47,179.97 higher than prototype simplified cash change because game inventory write-down is non-cash.
+- Same numeric seed is never treated as paired randomness. No economic coefficients changed.
 
-CI #177 — SUCCESS на code commit `077230fea1e752366a70d3ee5f00a65171bff847`. Успешно прошли два теста `ReferenceOfferAttractivenessParityTest`, весь `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`. После этого в PR #24 добавлялись только documentation commits; всё равно проверь актуальные PR head SHA и diff и подтверди, что Kotlin-файлы не изменились после проверенного commit.
+## Next stage
 
-На дату последней синхронизации PR #15–#24 были OPEN/Draft, `merged=false`; ни один PR не слит. `main` и `dev` оставались на исходном scaffold commit `b609e45af32d53e500c01376e4d06ff503edeed7`. Это нужно перепроверить по GitHub, не считать гарантированно актуальным.
+With Q1 controlled on both repositories, design the next isolated horizon fixture:
+1. Q4 and Q40 with explicit inventory, brand and model-age progression.
+2. At least one stock-building low-demand case and one supply-constrained case.
+3. Keep input cost, macro, demand shocks and company orders explicit; do not use equal seeds as paired events.
+4. Isolate specialization learning and automatic refresh as separate scenarios because game does not yet model them.
+5. Keep prototype full production expense, game COGS operating profit and game net cash flow separate.
 
-Pinned mathematical reference:
-`AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22`.
-
-## Обязательное чтение перед работой
-
-Прочитай актуальные версии:
-
-1. `README.md`
-2. `docs/PROJECT_STATE.md`
-3. `docs/ROADMAP_TO_PLAYABLE_GAME.md`
-4. `DEVELOPMENT_WORKFLOW.md` или `docs/DEVELOPMENT_WORKFLOW.md` — проверь фактический путь в репозитории
-5. `docs/ECONOMIC_MODEL_MIGRATION.md`
-6. `docs/REFERENCE_MODEL_PARITY.md`
-7. `docs/GAME_DESIGN.md` и связанные ADR, если они нужны для понимания первоначального замысла.
-
-Затем проверь GitHub: активные branches, PR #15–#24, их base/head, актуальность stacked chain, mergeability, последние CI и точные tested commit SHA. Не полагайся только на этот prompt или предыдущую переписку.
-
-## Что уже реализовано в PR #24
-
-Вынесена формула привлекательности предложения из `QuarterResolutionEngine` в общий helper `QuarterEconomyMath.offerAttractiveness`; resolver вызывает этот helper.
-
-Создан `ReferenceOfferAttractivenessParityTest`, сверяющий формулу с pinned reference:
-
-- шесть игровых профилей;
-- восемь price/reference-price ratios: `0.40`, `0.70`, `0.85`, `1.00`, `1.15`, `1.30`, `1.60`, `2.50`;
-- крайние ratios проверяют обе clamp boundaries;
-- пять model ages: `0`, `12`, `36`, `72`, `100` кварталов;
-- брендовые сигналы задаются по формулам инициализации pinned prototype, чтобы не смешивать проверку формулы с отличающимися seed/default values AI-брендов;
-- отдельный тест сравнивает within-segment market-share allocation двух ECONOMY offers с погрешностью не более одного покупателя.
-
-Ограничения, которые нельзя скрывать:
-
-- specialization learning в игре пока не портирован; формула проверяется при нулевом опыте, когда prototype specialization multiplier равен 1.0;
-- reference prototype усекает долю каждой компании независимо; игра использует deterministic largest-remainder allocation и распределяет всех покупателей;
-- это formula-level parity, а не matched multi-year engine parity;
-- CI #175 выявил Kotlin compile issue с private `Money.toMajorUnits()`; extension перенесён в общий `QuarterEconomyMath`, после чего CI #177 прошёл.
-
-## Результаты предыдущих экономических экспериментов
-
-PR #22 / CI #165: capacity utilization и static break-even sweep — 6 профилей × 4 загрузки (40/60/80/100%) × 40 кварталов. Это game-only diagnostic.
-
-PR #23 / CI #168 и #170: price sensitivity matrix — 6 профилей × 5 цен (100/120/140/160/200%) × 40 кварталов, при 100% requested production capacity. У всех профилей рост цены снижает allocated demand и realized sales. При цене 140% пять профилей заканчивают с запасом; PREMIUM всё ещё продаёт полный объём. С 160% все шесть профилей формируют непроданный склад. CI #169 выявил слишком ранний общий assertion threshold 140% для PREMIUM; порог исправлен на 160%, CI #170 SUCCESS.
-
-Не трактуй максимальную operating profit как оптимальную цену: непроданные автомобили остаются активами в запасах, производство уже требует денежных средств, а storage/obsolescence дополнительно влияют на результат. Учитывай closing cash и inventory value.
-
-## Следующая задача: перейти от формульной parity к matched-сценариям двух движков
-
-Не начинай сразу с большой десятилетней матрицы. Сначала исследуй оба движка и спроектируй честный общий fixture.
-
-Игра:
-- `NewGameFactory`
-- `QuarterResolutionEngine`
-- `QuarterEconomyMath`
-- AI policy и management plan executor
-- production capacity, inventory, COGS, operating costs, market evolution, random state.
-
-Pinned prototype (строго на commit `fbab5fd0707ba4cb573ff11b1a3005f37b82be22`):
-- `SimulationEngine.kt`
-- `SimulationModels.kt`
-- `MarketEconomy.kt`
-- `BrandEconomy.kt`
-- конфигурация симуляции, создание initial companies и allocation logic.
-
-Сначала документируй фактические различия initial company roster, сегментов, цен, качества, брендов, capacity, стартового капитала, buyers/budgets, макроэкономики, AI-поведения, производственного порядка, учета запасов/COGS и random streams.
-
-После аудита создай первый matched fixture, выравнивающий только параметры, которые реально поддерживаются обоими движками. Не делай вид, что текущие NewGameFactory defaults автоматически совпадают с prototype.
-
-Рекомендуемая последовательность:
-
-1. Описать таблицу matched variables и intentional differences.
-2. Выбрать минимальный контролируемый сценарий с одинаковыми компаниями/сегментами/offer inputs и сопоставимыми исходными market signals.
-3. Для первого этапа по возможности отключить или фиксировать случайные внешние события; если это невозможно — сделать явный adapter/seam для подачи одинаковых exogenous inputs, не ломая production random behavior.
-4. Сравнить последовательно: offer scores, segment shares, allocated demand, production/sales, revenue, inventory movement, COGS, operating costs, operating profit и cash movement.
-5. Нормализовать accounting semantics перед сравнением итоговой прибыли. Не сравнивать показатели с разным смыслом.
-6. Добавить deterministic tests с диагностикой по каждой компании/сегменту/кварталу.
-7. Только после прохождения one-quarter fixture расширять сравнение на 4 и 40 кварталов и несколько seeds.
-8. Для случайных процессов учитывать различия PRNG и порядок consumption. Одинаковый integer seed в двух разных движках НЕ означает paired randomness.
-9. Категоризировать расхождения: formula mismatch, initialization mismatch, accounting mismatch, AI policy difference, random/exogenous difference или intentional game design difference.
-10. Не менять economic coefficients, чтобы просто подогнать результаты. Сначала локализуй источник расхождения и обнови parity contract.
-
-Если полная унификация требует существенного изменения обоих движков, сначала предложи минимальный adapter/test seam, не вводя тестовые hooks в production API без необходимости.
-
-## GitHub и development workflow — обязательно соблюдать
-
-- Продолжать от `feature/reference-offer-attractiveness-parity`.
-- Следующую независимую задачу оформлять отдельной веткой, ориентировочно `feature/matched-reference-scenarios`, от текущего head PR #24.
-- Создать stacked Draft PR #25 с base на PR #24. Перед созданием обязательно проверь, нет ли уже такой ветки/PR.
-- Не переключать базу на `main` или `dev` и не rebase всю stacked chain без необходимости и объяснения.
-- Никогда не сливать PR без моего прямого указания.
-- После каждой завершённой задачи обновлять README, PROJECT_STATE, ROADMAP и затронутые технические документы.
-- Обновлять handoff в PROJECT_STATE и DEVELOPMENT_WORKFLOW, чтобы разработка могла продолжаться в новом чате.
-- Запускать и проверять точные GitHub Actions run/job logs. Не объявлять CI успешным только по queued/in_progress или подготовительным шагам.
-- При неудаче CI читать точный лог, исправлять причину и повторять проверку.
-- Не выдавать documentation-only commits за заново протестированный code commit; явно указывай tested code SHA и текущий PR head SHA.
-- Не завершать работу на общих советах: изучай репозиторий, вноси конкретные изменения, запускай проверки и обновляй GitHub PR.
-
-## Как начать в новом чате
-
-Сначала отправь краткий план, затем самостоятельно прочитай документы и перепроверь GitHub. Не задавай вопросы, ответы на которые уже есть в документации или истории. После аудита приступай к проектированию минимального matched fixture и реализации следующего небольшого вертикального шага.
+Keep PR #25 and PR #11 Draft; do not merge. Update both repositories and report code-tested SHA separately from docs-only PR heads.

@@ -246,3 +246,30 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 - Record player-allocated demand, unserved allocated demand, sales fill rate, produced/sold units, actual utilization, peak inventory, inventory unit-quarters, closing stock/book value, operating profit, market share and cash.
 - Do not infer demand at a changed price from static break-even price; the resolver recomputes affordability and competitive allocation.
 - Final corrected matrix requires CI #168 to pass unit tests, androidTest Kotlin compilation and debug APK assembly before publishing price/volume conclusions.
+
+
+## Matched-reference fixture workflow
+
+- Keep the pinned prototype immutable. Pin its SHA and distinguish copied-formula tests from actual reference-engine execution.
+- A controlled game quarter may use an internal seam for explicit post-planning market state, per-segment demand multipliers and approved AI plans. The normal resolver must retain its existing market evolution, random consumption and AI policy.
+- Record a per-company/segment ledger: offer score/share, allocated demand, requested/actual production, sales, revenue, opening/closing inventory and book value, production cash spend, COGS, storage/write-down, operating profit and net cash flow.
+- Before a direct engine comparison, prove that both engines consumed identical explicit values. Equal numeric seeds are not paired events. If the reference engine cannot accept state/orders, record that API limitation and add a reference-side test adapter.
+- Keep prototype-style production-expense result, game COGS operating profit and actual cash flow as separate metrics. Never tune coefficients just to make these figures equal.
+
+
+### Матched Q1 fixture — проверенный результат
+
+- Code SHA: e257973abe9e7f8ee786c87f48467de67dc52cb0; Android CI #179 SUCCESS.
+- Контролируемая пара: MASS_MARKET / ECONOMY, цена USD 17,600, качество 0.62, cost ratio 0.89, мощность 8,775, стартовая ликвидность USD 250m / USD 180m, фиксированный выпуск 1,800 единиц.
+- Спрос 2,095; игра распределила 1,047/1,048, reference per-company truncation даёт 1,047/1,047 и оставляет одного покупателя нераспределённым. Это различие integer allocation, не mismatch формулы спроса/привлекательности.
+- Хранить отдельно prototype-style full-production-expense result, game COGS operating profit и game net cash flow.
+
+
+### Матched Q1 — оба адаптера проверены
+
+- Game code SHA `173b9d843052cabab2cdcae5000a98c588eace3d`; [Android CI #180 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53237076259).
+- Reference code SHA `fff9a602f2168e93fd7304e4a73238a755e4dd13`; [reference CI #146 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/actions/runs/53237394951). [CI #144 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel/actions/runs/53236893458) made the reference Q1 stdout ledger visible.
+- Offer score and affordability match to floating-point tolerance. Demand is 2,095. Reference truncates to 1,047 / 1,047, leaving one buyer; game largest-remainder allocates 1,047 / 1,048.
+- Game player breakdown (USD): revenue 18,427,200; production cash spend 28,195,200; COGS 16,400,208; fixed costs 6,523,087.50; storage 94,359.94; obsolescence 47,179.97; game operating profit -4,637,635.41; net cash flow -16,385,447.44; prototype-style full-production-expense result -16,432,627.41.
+- Reference player/competitor rows (USD each): revenue 18,427,200; production cash 28,195,200; fixed costs 6,523,087.50; storage 94,359.936; obsolescence 47,179.968; simplified prototype result and cash change -16,432,627.404.
+- Test adapter sets marketing/research to zero as explicit overrides; full prototype defaults include recurring values and are not matched here. Never label this as full SimulationEngine parity.

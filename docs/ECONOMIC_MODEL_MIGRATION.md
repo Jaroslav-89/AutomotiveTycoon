@@ -339,3 +339,42 @@ PR #24 extracts the runtime offer score from `QuarterResolutionEngine` into `Qua
 The prototype also applies specialization maturity. The current game has not persisted that learning state; the formula test therefore fixes specialization experience at zero, where the prototype multiplier is 1.0. Segment allocation is compared by share proportions with a one-buyer tolerance because the prototype truncates each supplier share independently while the game allocates integer remainders deterministically.
 
 No economic coefficients, AI policy, market-cycle logic, production or accounting rules change in this task. This is formula-level coverage, not a multi-year engine parity claim. CI #175 failed at Kotlin compilation because the extracted helper could not see the former private `Money.toMajorUnits()` extension in the resolver. The extension has been moved to shared `QuarterEconomyMath` (commits `0ba3af3` and `077230f`). Corrected code commit `077230fea1e752366a70d3ee5f00a65171bff847` passed [CI #177 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53230838500), including the parity tests, all unit tests, androidTest compilation and debug APK assembly. No economic coefficient changes were made.
+
+
+## Controlled matched-quarter fixture
+
+The initial shared-input fixture is narrow: MASS_MARKET / ECONOMY, player plus one MASS_MARKET competitor, USD, two equal-price offers, reference-aligned brand signals, 3,000 ECONOMY potential buyers, USD 20,000 buyer budget, raw elasticity 1.75, input-cost index 1.0 and demand multiplier 1.0. Both companies have 8,775 capacity, opening cash USD 250m / USD 180m and receive fixed 1,800-unit production orders. Factory line fixed costs are normalized to capacity × 165 so both companies share the same fixed-cost basis. Explicit competitor orders isolate the common offer/demand/settlement path from the game's AI policy.
+
+The internal test seam is MatchedQuarterResolutionInputs plus QuarterResolutionEngine.resolveWithMatchedInputs. It requires the complete post-planning market, all five segment multipliers and a plan for each active competitor. Ordinary resolve() still uses normal advanceMarket, demand surprises and AiCompetitorManagementPolicy.
+
+The pinned prototype cannot consume this same fixture. SimulationEngine.run(config) creates companies, market and Random locally; it accepts no world snapshot, per-company orders or external market state. A one-year run resolves four turns. This PR therefore verifies common formulas and the game's full ledger, not direct engine-output parity. A reference-side adapter is a prerequisite.
+
+Report three accounting views in parallel: prototype-style revenue less full production cash cost and expenses; game operating profit using COGS; and game net cash flow using production cash spend while excluding non-cash write-down. Reconcile differences through inventory carrying value rather than changing unit cost ratios or overhead coefficients.
+
+
+The refined game fixture passed Android CI #179 SUCCESS on code SHA e257973abe9e7f8ee786c87f48467de67dc52cb0. It records demand 2,095; allocation 1,047/1,048; player production cash spend USD 28.1952m versus COGS USD 16.400208m. Do not equate game operating profit (-USD 4.63763541m) with game net cash flow (-USD 16.38544744m).
+
+
+## Verified matched Q1: game and reference-stage adapter
+
+Game CI #180 SUCCESS on code SHA `173b9d843052cabab2cdcae5000a98c588eace3d`; reference CI #146 SUCCESS on code SHA `fff9a602f2168e93fd7304e4a73238a755e4dd13`. Reference CI #144 SUCCESS on `6cc886a...` published the Q1 diagnostic lines.
+
+| Metric (USD per player company) | Reference pure-stage adapter | Game fixture |
+|---|---:|---:|
+| Offer score | 1.1591179069781818 | 1.1591179069781818 |
+| Affordability | 0.6984652160025387 | 0.6984652160025387 |
+| Market demand | 2,095 | 2,095 |
+| Allocated demand | 1,047 | 1,047 |
+| Produced / sold / ending units | 1,800 / 1,047 / 753 | 1,800 / 1,047 / 753 |
+| Revenue | 18,427,200 | 18,427,200 |
+| Production cash cost | 28,195,200 | 28,195,200 |
+| Fixed overhead | 6,523,087.50 | 6,523,087.50 |
+| Storage | 94,359.936 | 94,359.94 |
+| Obsolescence | 47,179.968 | 47,179.97 |
+| Prototype-style/full-production-expense result | -16,432,627.404 | -16,432,627.41 |
+| COGS-based operating profit | not part of reference accounting | -4,637,635.41 |
+| Actual cash movement | -16,432,627.404 | net cash flow -16,385,447.44 |
+
+The reference uses independent integer truncation (1,047 per company, one buyer unallocated); game largest remainder allocates 1,047/1,048. For the player, full-production-expense result agrees after currency rounding. Game COGS-based operating profit is higher by USD 11,794,992 because the 753 unsold units are capitalized rather than fully expensed. Game cash flow is higher than prototype simplified cash movement by USD 47,179.97 because inventory write-down is non-cash in the game.
+
+Explicit override: marketing and research are zero in the matched adapter. The full prototype runner applies recurring base marketing and AI research costs; those management defaults are classified as an intentional AI/management/accounting difference, not as matched production overhead. The adapter remains test-only and does not execute the full SimulationEngine runner.

@@ -41,6 +41,7 @@ data class MarketForecastSegmentInsight(
     val playerSalesLowUnits: Long,
     val playerSalesHighUnits: Long,
     val expectedClosingInventoryUnits: Long,
+    val estimatedPlayerRevenue: Money,
     val unservedPlayerDemandUnits: Long,
     val excessPlayerSupplyUnits: Long,
     val estimatedPlayerMarketShare: Double
@@ -222,6 +223,7 @@ object MarketResearchForecastFactory {
                 playerSalesLowUnits = playerSalesLow,
                 playerSalesHighUnits = playerSalesHigh,
                 expectedClosingInventoryUnits = expectedClosingInventory,
+                estimatedPlayerRevenue = expectedRevenue,
                 unservedPlayerDemandUnits = (playerDemand - availableSupply).coerceAtLeast(0L),
                 excessPlayerSupplyUnits = (availableSupply - playerDemand).coerceAtLeast(0L),
                 estimatedPlayerMarketShare = if (estimatedDemand == 0L) 0.0
@@ -243,7 +245,7 @@ object MarketResearchForecastFactory {
             playerOpeningInventoryUnits = segments.sumOf { it.playerOpeningInventoryUnits },
             expectedClosingInventoryUnits = segments.sumOf { it.expectedClosingInventoryUnits },
             estimatedPlayerRevenue = segments.fold(Money.zero(state.baseCurrency)) { total, item ->
-                total + playerRevenueForSegment(item.segment, playerProducts, producedByProduct, item, projectedProducts)
+                total + item.estimatedPlayerRevenue
             },
             segments = segments
         )
@@ -319,25 +321,4 @@ object MarketResearchForecastFactory {
         return low to high
     }
 
-    private fun playerRevenueForSegment(
-        segment: MarketSegment,
-        playerProducts: List<com.jaroapps.automotivetycoon.core.domain.model.VehicleModel>,
-        producedByProduct: Map<com.jaroapps.automotivetycoon.core.domain.model.ProductId, Long>,
-        insight: MarketForecastSegmentInsight,
-        projectedProducts: Map<com.jaroapps.automotivetycoon.core.domain.model.ProductId, com.jaroapps.automotivetycoon.core.domain.model.VehicleModel>
-    ): Money {
-        val currency = playerProducts.firstOrNull()?.listPrice?.currency
-            ?: projectedProducts.values.first().listPrice.currency
-        return playerProducts.filter { it.targetSegment == segment }.fold(Money.zero(currency)) { total, original ->
-            val product = projectedProducts[original.id] ?: original
-            val available = Math.addExact(original.inventoryUnits, producedByProduct[original.id] ?: 0L)
-            val demand = insight.estimatedPlayerDemandUnits
-            val segmentSupply = insight.playerProductionUnits + insight.playerOpeningInventoryUnits
-            val sold = if (segmentSupply == 0L) 0L else {
-                val productShare = if (segmentSupply == available) 1.0 else available.toDouble() / segmentSupply
-                minOf(available, (demand.toDouble() * productShare).roundToLong())
-            }
-            total + product.listPrice * sold
-        }
-    }
 }

@@ -300,4 +300,4 @@ The revised experiment records player-allocated demand, unserved allocated deman
 
 This test is intentionally distinct from the static break-even calculation in section 14: a higher price can raise revenue per sold vehicle while lowering affordability, total market demand and the player's competitive sales allocation. Likewise, a lower price can increase demand but reduce contribution per vehicle and create production/inventory pressure. Only the new resolver results can show the net effect.
 
-First-pass CI #166 SUCCESS on code commit `f1669cbb1290342617e70d66e3fc0fdef4b01e26`. Revised code commit `390b3dece72c154f8fb1f096973a371e18b0010c` is under Android CI #167. No price recommendation or tuning change is justified until the revised result matrix is reviewed.
+First-pass CI #166 SUCCESS on code commit `f1669cbb1290342617e70d66e3fc0fdef4b01e26`. An initial widened build was sent as CI #167, then its price-range guard was corrected to admit 100–200% multipliers. Final code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd` is under Android CI #168. No price recommendation or tuning change is justified until the corrected result matrix is reviewed.

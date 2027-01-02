@@ -591,3 +591,12 @@ Presentation:
 Новые Room entities/columns и migrations не требуются: analytics — производное представление из существующего GameState и QuarterReport JSON history. `MarketAnalyticsFactoryTest` проверяет fresh-world defaults, aggregation после quarter resolution, segment/total share totals, saveId filtering и chronological eight-quarter window.
 
 Ограничения: Market Research levels ещё не влияют на точность/видимость информации; нет probabilistic demand forecast, historical prices/revenue, awareness/loyalty trajectories и insight explanations. Это baseline UI/aggregation, а не полноценная исследовательская модель.
+
+
+## Market Research forecast domain (Draft PR #26)
+
+`MarketResearchForecastFactory` is a derived planning query, not a state transition. It consumes `GameState` and the optional `ManagementPlanningSession`; selects approved player orders, a still-pending director proposal or a portfolio baseline; asks the existing deterministic AI policy for current competitor orders; then composes the existing affordability, offer-attractiveness and integer-allocation helpers. It outputs an immutable `MarketForecastSnapshot` with segment-level central estimates and uncertainty ranges.
+
+`MarketAnalyticsSnapshot` now includes the optional forecast. `MarketViewModel` combines the game, report history and `ManagementPlanningRepository.currentSession`; Compose renders the read-only section on the Market screen. DI reuses the already registered planning repository. There are no new persistence entities or Room schema migrations.
+
+Research precision affects only the displayed interval. The factory does not mutate `GameState`, advance the market, consume `QuarterRandom`, or call quarter settlement. Known simplifications: current macro/competitor assumptions are held fixed; production is capacity-limited but not cash-limited; uncertainty widths are design heuristics and require future empirical validation. Unit tests cover expected-value invariance across research levels, plan-driven production/sales/inventory and planning-phase availability.

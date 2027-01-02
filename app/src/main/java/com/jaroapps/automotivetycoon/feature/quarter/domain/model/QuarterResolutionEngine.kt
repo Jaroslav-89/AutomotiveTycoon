@@ -369,7 +369,8 @@ object QuarterResolutionEngine {
                         marketShareBySegment = MarketSegment.entries.associateWith { segment ->
                             share(companySalesBySegment.getValue(segment), totalSalesBySegment.getValue(segment))
                         },
-                        status = competitorStatus
+                        status = competitorStatus,
+                        researchAndDevelopmentSpend = settlement.researchAndDevelopmentSpend
                     )
                 }
             }

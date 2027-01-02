@@ -83,3 +83,17 @@ Game CI #180:
 
 
 Keep game PR #25 and PR #26 plus mathematical-model PR #11 Draft; do not merge. Report the exact code-tested SHA separately from later docs-only heads.
+
+
+## Player-first direction and parallel development — authoritative update
+
+The next phase prioritizes features for the player’s own company, not another AI expansion. Planned systems: player production management; small-company growth/start scenarios/licensing/partnerships; vehicle engineering/product lifecycle; motorsport team ownership; expanded finance/corporate development; director and explainable management analytics.
+
+Umbrella integration branch: feature/player-first-integration, Draft PR #31, base feature/ai-competitor-financing. Child workstreams are sibling branches from the current integration branch head and open Draft PRs into feature/player-first-integration.
+
+Wave 1: feature/player-production-management; feature/player-growth-paths; feature/vehicle-engineering-lifecycle; feature/player-motorsport-management.
+Wave 2: feature/player-finance-corporate-development; feature/player-management-analytics.
+
+Each child chat edits only its owned feature packages and unique docs/workstreams/<slug>.md integration note. Shared GameState, Company/Brand/VehicleModel, quarter resolver/report/orders, Room persistence/snapshots, global navigation/Koin and MarketAnalytics are owned by the coordinating integration chat. It includes sibling branches one at a time and consolidates shared docs/handoff after each integration.
+
+Copy-ready prompts, file ownership and exact rules: docs/PARALLEL_DEVELOPMENT_PLAN.md. Never merge umbrella PR #31 into feature/ai-competitor-financing/dev/main without direct user instruction.

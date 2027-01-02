@@ -311,7 +311,7 @@ class LongRunEconomicScenarioTest {
         priceAdjustmentBasisPoints: Long = DEFAULT_PRICE_ADJUSTMENT_BASIS_POINTS
     ): ScenarioRun {
         require(productionTargetBasisPoints in 0L..10_000L)
-        require(priceAdjustmentBasisPoints in 8_000L..12_000L)
+        require(priceAdjustmentBasisPoints in 10_000L..20_000L)
         var state = NewGameFactory().create(
             NewGameConfig(
                 companyName = "Scenario " + scenario.profile.name,

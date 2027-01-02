@@ -67,5 +67,5 @@ val appModule = module {
     viewModel { ProductionAssetsViewModel(get(), get(), get(), get()) }
     viewModel { ProductsViewModel(get(), get(), get(), get()) }
     viewModel { LoansViewModel(get(), get(), get()) }
-    viewModel { MarketViewModel(get(), get()) }
+    viewModel { MarketViewModel(get(), get(), get()) }
 }

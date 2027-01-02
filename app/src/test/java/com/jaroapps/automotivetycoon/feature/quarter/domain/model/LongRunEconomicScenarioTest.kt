@@ -53,6 +53,104 @@ class LongRunEconomicScenarioTest {
     }
 
     @Test
+    fun capacityUtilizationSweepReportsBreakEvenEconomics() {
+        val utilizationLevels = listOf(4_000L, 6_000L, 8_000L, 10_000L)
+        val scenarios = capacitySweepScenarios()
+
+        scenarios.forEach { scenario ->
+            utilizationLevels.forEach { utilizationBasisPoints ->
+                val run = runScenario(
+                    scenario = scenario,
+                    initialCapitalMajorUnits = DIAGNOSTIC_CAPITAL_MAJOR_UNITS,
+                    productionTargetBasisPoints = utilizationBasisPoints
+                )
+                assertEquals(
+                    "Capacity scenario must cover ten complete years: " + scenario +
+                        " at " + utilizationBasisPoints + " bps",
+                    HORIZON_QUARTERS,
+                    run.reports.size
+                )
+                assertEquals(
+                    "Diagnostic-capital capacity scenario should remain active: " + scenario +
+                        " at " + utilizationBasisPoints + " bps",
+                    CompanyStatus.ACTIVE,
+                    run.finalState.companies.getValue(run.finalState.playerCompanyId).status
+                )
+                assertEquals(GameCalendar(2037, 1), run.finalState.calendar)
+
+                val currency = run.finalState.baseCurrency
+                fun total(selector: (QuarterReport) -> Money): Money =
+                    run.reports.fold(Money.zero(currency)) { accumulated, report ->
+                        accumulated + selector(report)
+                    }
+
+                val revenue = total { it.revenue }
+                val productionCashSpend = total { it.productionCashSpend }
+                val cogs = total { it.costOfGoodsSold }
+                val fixedCosts = total { it.fixedOperatingCosts }
+                val marketing = total { it.marketingSpend }
+                val research = total { it.marketResearchSpend }
+                val researchAndDevelopment = total { it.researchAndDevelopmentSpend }
+                val interest = total { it.interestExpense }
+                val storage = total { it.storageCosts }
+                val obsolescence = total { it.obsolescenceCosts }
+                val operatingProfit = total { it.operatingProfit }
+                val operatingCosts = cogs + fixedCosts + marketing + research +
+                    researchAndDevelopment + interest + storage + obsolescence
+                assertEquals("Cumulative operating result must reconcile.", revenue - operatingCosts, operatingProfit)
+
+                val producedUnits = run.reports.sumOf { it.unitsProduced }
+                val soldUnits = run.reports.sumOf { it.unitsSold }
+                val availableCapacity = run.reports.sumOf { it.productionCapacityUnits }
+                val actualUtilizationBasisPoints = if (availableCapacity == 0L) {
+                    0L
+                } else {
+                    producedUnits * 10_000L / availableCapacity
+                }
+                val finalPlayer = run.finalState.companies.getValue(run.finalState.playerCompanyId)
+                val finalProduct = run.finalState.products.getValue(finalPlayer.productIds.single())
+                val averageRealizedPriceMinor = if (soldUnits == 0L) {
+                    0L
+                } else {
+                    revenue.minorUnits / soldUnits
+                }
+                // Static-volume break-even: total recognized operating costs divided by
+                // the realized sales volume. A different price would change demand and
+                // therefore volume; this is a diagnostic threshold, not a demand forecast.
+                val breakEvenUnitPriceMinor = if (soldUnits == 0L) {
+                    -1L
+                } else {
+                    ceilingDivide(operatingCosts.minorUnits, soldUnits)
+                }
+
+                println(
+                    "CAPACITY_BREAK_EVEN|" + scenario.profile.name +
+                        "|" + scenario.targetSegment.name +
+                        "|seed=" + scenario.seed +
+                        "|targetUtilizationBps=" + utilizationBasisPoints +
+                        "|actualUtilizationBps=" + actualUtilizationBasisPoints +
+                        "|quarters=" + run.reports.size +
+                        "|producedUnits=" + producedUnits +
+                        "|soldUnits=" + soldUnits +
+                        "|closingInventoryUnits=" + finalProduct.inventoryUnits +
+                        "|closingInventoryValueMinor=" + finalProduct.inventoryBookValue.minorUnits +
+                        "|revenueMinor=" + revenue.minorUnits +
+                        "|productionCashSpendMinor=" + productionCashSpend.minorUnits +
+                        "|cogsMinor=" + cogs.minorUnits +
+                        "|fixedCostsMinor=" + fixedCosts.minorUnits +
+                        "|storageMinor=" + storage.minorUnits +
+                        "|obsolescenceMinor=" + obsolescence.minorUnits +
+                        "|operatingCostsMinor=" + operatingCosts.minorUnits +
+                        "|operatingProfitMinor=" + operatingProfit.minorUnits +
+                        "|averageRealizedPriceMinor=" + averageRealizedPriceMinor +
+                        "|breakEvenUnitPriceMinor=" + breakEvenUnitPriceMinor +
+                        "|closingCashMinor=" + finalPlayer.cash.minorUnits
+                )
+            }
+        }
+    }
+
+    @Test
     fun defaultCapitalStressScenarioHasDeterministicSolvencyOutcome() {
         val scenario = Scenario(
             profile = StrategicProfile.MASS_MARKET,
@@ -91,8 +189,10 @@ class LongRunEconomicScenarioTest {
 
     private fun runScenario(
         scenario: Scenario,
-        initialCapitalMajorUnits: Long
+        initialCapitalMajorUnits: Long,
+        productionTargetBasisPoints: Long = DEFAULT_PRODUCTION_TARGET_BASIS_POINTS
     ): ScenarioRun {
+        require(productionTargetBasisPoints in 0L..10_000L)
         var state = NewGameFactory().create(
             NewGameConfig(
                 companyName = "Scenario " + scenario.profile.name,
@@ -114,7 +214,7 @@ class LongRunEconomicScenarioTest {
 
             val product = state.products.getValue(player.productIds.single())
             val capacity = state.productionCapacityFor(player.id, state.calendar).totalCapacityUnits
-            val productionTarget = (capacity * PRODUCTION_TARGET_BASIS_POINTS) / 10_000L
+            val productionTarget = (capacity * productionTargetBasisPoints) / 10_000L
             val orders = QuarterOrders(
                 productOrders = mapOf(
                     product.id to ProductQuarterOrder(
@@ -220,6 +320,20 @@ class LongRunEconomicScenarioTest {
         )
     }
 
+    private fun capacitySweepScenarios(): List<Scenario> = listOf(
+        Scenario(StrategicProfile.MASS_MARKET, MarketSegment.ECONOMY, 9_001L),
+        Scenario(StrategicProfile.FAMILY, MarketSegment.FAMILY, 9_003L),
+        Scenario(StrategicProfile.SUV, MarketSegment.SUV, 9_005L),
+        Scenario(StrategicProfile.SPORT, MarketSegment.SPORT, 9_007L),
+        Scenario(StrategicProfile.PREMIUM, MarketSegment.PREMIUM, 9_009L),
+        Scenario(StrategicProfile.NICHE, MarketSegment.SPORT, 9_011L)
+    )
+
+    private fun ceilingDivide(numerator: Long, denominator: Long): Long {
+        require(numerator >= 0L && denominator > 0L)
+        return if (numerator == 0L) 0L else 1L + (numerator - 1L) / denominator
+    }
+
     private data class Scenario(
         val profile: StrategicProfile,
         val targetSegment: MarketSegment,
@@ -233,7 +347,7 @@ class LongRunEconomicScenarioTest {
 
     private companion object {
         const val HORIZON_QUARTERS = 40
-        const val PRODUCTION_TARGET_BASIS_POINTS = 4_000L
+        const val DEFAULT_PRODUCTION_TARGET_BASIS_POINTS = 4_000L
         const val DIAGNOSTIC_CAPITAL_MAJOR_UNITS = 5_000_000_000L
     }
 }

@@ -304,7 +304,7 @@ object AiCompetitorManagementPolicy {
                 .sumOf { demandByProduct[it.id] ?: 0L }
             brandId.value to if (demand > 0L) demand.toDouble() else 1.0
         }
-        return weightedLongAllocation(marketingTotal.minorUnits, weights).map { (id, amount) ->
+        return weightedLongAllocation(marketingTotal.minorUnits, weights).associate { (id, amount) ->
             BrandId(id) to Money(amount, marketingTotal.currency)
         }
     }
@@ -339,11 +339,9 @@ object AiCompetitorManagementPolicy {
             Long.MAX_VALUE
         }
 
-    private companion object {
-        const val MINIMUM_PRICE_STEP_BASIS_POINTS = 9_850L
-        const val MAXIMUM_PRICE_STEP_BASIS_POINTS = 10_150L
-        const val MAX_DISCRETIONARY_CASH_SHARE = 0.02
-        const val MAX_RESEARCH_CASH_SHARE = 0.012
-        const val MAX_MARKETING_MAJOR_UNITS = 1_500_000L
-    }
+    private const val MINIMUM_PRICE_STEP_BASIS_POINTS = 9_850L
+    private const val MAXIMUM_PRICE_STEP_BASIS_POINTS = 10_150L
+    private const val MAX_DISCRETIONARY_CASH_SHARE = 0.02
+    private const val MAX_RESEARCH_CASH_SHARE = 0.012
+    private const val MAX_MARKETING_MAJOR_UNITS = 1_500_000L
 }

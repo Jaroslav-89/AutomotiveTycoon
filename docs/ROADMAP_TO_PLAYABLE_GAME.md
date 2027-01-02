@@ -345,8 +345,8 @@ All 24 scenarios realized requested output utilization and sold cumulative produ
 
 ## Price sensitivity experiment — Draft PR #23
 
-- Matrix: six profiles × five list-price levels (90%, 95%, 100%, 105%, 110% of initial offer) × 40 quarters.
-- All scenarios use 80% requested production, USD 5bn diagnostic capital, manual player orders, no marketing/Market Research/R&D/new assets and one fixed seed per profile.
-- Price is recomputed from the original starting offer each quarter; it is not multiplied repeatedly from the already-adjusted prior-quarter price.
-- Outputs track player-allocated demand, unmet demand, produced/sold units, capacity utilization, closing inventory/book value, revenue, production cash spend, COGS, storage, obsolescence, operating profit, final market share and cash.
-- Code commit `f1669cbb1290342617e70d66e3fc0fdef4b01e26`; Android CI #166 pending. This tests the dynamic price/volume trade-off and must not be conflated with static-volume break-even prices from PR #22.
+- First pass: CI #166 SUCCESS, but 80% production was below allocated demand at every tested price; all output sold, so this did not expose a sales-volume response.
+- Revised matrix: six profiles × five initial-price levels (100%, 120%, 140%, 160%, 200%) × 40 quarters, at 100% requested production capacity.
+- Controls: USD 5bn diagnostic capital, manual orders, no marketing/Market Research/R&D/new assets, one fixed seed per profile.
+- Price resets from original starting price every quarter, preventing compounding. The test records allocated demand, unserved allocated demand, sales fill rate, actual output/utilization, peak inventory and inventory unit-quarters, costs, operating profit, market share and cash.
+- Updated code commit `390b3dece72c154f8fb1f096973a371e18b0010c`; Android CI #167 pending. This tests dynamic price/volume trade-offs and remains distinct from static-volume break-even prices in PR #22.

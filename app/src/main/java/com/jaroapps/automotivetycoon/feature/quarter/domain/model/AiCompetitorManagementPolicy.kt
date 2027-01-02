@@ -184,6 +184,61 @@ object AiCompetitorManagementPolicy {
         }
     }
 
+    /**
+     * Estimates the gross cash contribution from additional vehicles that the
+     * shared no-surprise demand projection can allocate beyond current capacity.
+     */
+    internal fun projectedContributionForAdditionalCapacity(
+        state: GameState,
+        companyId: CompanyId,
+        additionalCapacityUnits: Long,
+        unitCostMultiplierBasisPoints: Long
+    ): Money {
+        require(additionalCapacityUnits >= 0L)
+        require(unitCostMultiplierBasisPoints in 1_000L..100_000L)
+        val company = requireNotNull(state.companies[companyId])
+        val products = company.productIds.mapNotNull(state.products::get)
+            .filter { it.status == ProductStatus.ACTIVE }
+            .sortedBy { it.id.value }
+        if (products.isEmpty() || additionalCapacityUnits == 0L) {
+            return Money.zero(state.baseCurrency)
+        }
+        val strategy = strategyFor(company.strategicProfile)
+        val capacityByCompany = state.companies.values
+            .filter { it.status == CompanyStatus.ACTIVE }
+            .associate { competitor ->
+                competitor.id to state.productionCapacityFor(competitor.id, state.calendar).totalCapacityUnits
+            }
+        val projection = productionProjection(
+            state = state,
+            company = company,
+            products = products,
+            strategy = strategy,
+            capacityByCompany = capacityByCompany
+        )
+        val currentCapacity = capacityByCompany[companyId] ?: 0L
+        val expandedCapacity = saturatingAdd(currentCapacity, additionalCapacityUnits)
+        val currentAllocation = allocateProduction(projection.desiredProductionByProduct, currentCapacity)
+        val expandedAllocation = allocateProduction(projection.desiredProductionByProduct, expandedCapacity)
+        var contribution = Money.zero(state.baseCurrency)
+        products.forEach { product ->
+            val incrementalUnits = (
+                (expandedAllocation[product.id] ?: 0L) -
+                    (currentAllocation[product.id] ?: 0L)
+                ).coerceAtLeast(0L)
+            if (incrementalUnits == 0L) return@forEach
+            val plannedProduct = product.copy(listPrice = plannedPrice(product, state, strategy))
+            val variableUnitCost = plannedProduct.unitProductionCost
+                .scaleByFactor(state.market.macroEconomy.inputCostIndex)
+                .scaleByBasisPoints(unitCostMultiplierBasisPoints)
+            val contributionPerUnit = (
+                plannedProduct.listPrice.minorUnits - variableUnitCost.minorUnits
+                ).coerceAtLeast(0L)
+            contribution += Money(contributionPerUnit, state.baseCurrency) * incrementalUnits
+        }
+        return contribution
+    }
+
     private data class ProductionProjection(
         val expectedDemandByProduct: Map<ProductId, Long>,
         val desiredProductionByProduct: Map<ProductId, Long>

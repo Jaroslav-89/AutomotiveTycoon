@@ -107,7 +107,11 @@ internal data class CompetitorQuarterResultSnapshot(
     val unitsProducedInOwnedFacilities: Long = unitsProduced,
     val unitsProducedByContractors: Long = 0L,
     val researchAndDevelopmentSpend: MoneySnapshot? = null,
-    val capitalInvestmentSpend: MoneySnapshot? = null
+    val capitalInvestmentSpend: MoneySnapshot? = null,
+    val loanProceeds: MoneySnapshot? = null,
+    val loanPrincipalRepaid: MoneySnapshot? = null,
+    val interestExpense: MoneySnapshot? = null,
+    val closingDebt: MoneySnapshot? = null
 )
 
 internal fun QuarterReport.toSnapshot() = QuarterReportSnapshot(
@@ -270,7 +274,11 @@ private fun CompetitorQuarterResult.toSnapshot() = CompetitorQuarterResultSnapsh
     unitsProducedInOwnedFacilities = unitsProducedInOwnedFacilities,
     unitsProducedByContractors = unitsProducedByContractors,
     researchAndDevelopmentSpend = researchAndDevelopmentSpend.toSnapshot(),
-    capitalInvestmentSpend = capitalInvestmentSpend.toSnapshot()
+    capitalInvestmentSpend = capitalInvestmentSpend.toSnapshot(),
+    loanProceeds = loanProceeds.toSnapshot(),
+    loanPrincipalRepaid = loanPrincipalRepaid.toSnapshot(),
+    interestExpense = interestExpense.toSnapshot(),
+    closingDebt = closingDebt.toSnapshot()
 )
 
 private fun CompetitorQuarterResultSnapshot.toDomain() = CompetitorQuarterResult(
@@ -298,6 +306,14 @@ private fun CompetitorQuarterResultSnapshot.toDomain() = CompetitorQuarterResult
     researchAndDevelopmentSpend = researchAndDevelopmentSpend?.toDomain()
         ?: Money.zero(openingCash.toDomain().currency),
     capitalInvestmentSpend = capitalInvestmentSpend?.toDomain()
+        ?: Money.zero(openingCash.toDomain().currency),
+    loanProceeds = loanProceeds?.toDomain()
+        ?: Money.zero(openingCash.toDomain().currency),
+    loanPrincipalRepaid = loanPrincipalRepaid?.toDomain()
+        ?: Money.zero(openingCash.toDomain().currency),
+    interestExpense = interestExpense?.toDomain()
+        ?: Money.zero(openingCash.toDomain().currency),
+    closingDebt = closingDebt?.toDomain()
         ?: Money.zero(openingCash.toDomain().currency)
 )
 

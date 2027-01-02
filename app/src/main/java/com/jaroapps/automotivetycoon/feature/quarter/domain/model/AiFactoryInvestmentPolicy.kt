@@ -29,7 +29,11 @@ object AiFactoryInvestmentPolicy {
     const val CONTRACT_CAPACITY_UNITS = 3_000L
     const val MAX_OWNED_FACTORIES = 3
 
-    fun investmentDecision(state: GameState, companyId: CompanyId): AiFactoryInvestmentDecision? {
+    fun investmentDecision(
+        state: GameState,
+        companyId: CompanyId,
+        cashOverride: Money? = null
+    ): AiFactoryInvestmentDecision? {
         require(state.phase == GamePhase.PLANNING) {
             "AI factory investment decisions can only be made during planning."
         }
@@ -43,6 +47,10 @@ object AiFactoryInvestmentPolicy {
             "Only active AI companies can invest in production capacity."
         }
 
+        val availableCash = cashOverride ?: company.cash
+        require(availableCash.currency == state.baseCurrency && !availableCash.isNegative()) {
+            "AI investment cash must be non-negative and use the world currency."
+        }
         val capacity = state.productionCapacityFor(companyId, state.calendar)
         val projectedNeed = AiCompetitorManagementPolicy.projectedProductionNeed(state, companyId)
         val gap = (projectedNeed - capacity.totalCapacityUnits).coerceAtLeast(0L)
@@ -63,7 +71,7 @@ object AiFactoryInvestmentPolicy {
         }
         val ownedFactoryCount = facilities.count { it.status != FactoryFacilityStatus.CLOSED }
         val cashReserve = requiredCashReserve(
-            cash = company.cash,
+            cash = availableCash,
             currentProductionFixedCosts = capacity.fixedOperatingCosts,
             currency = state.baseCurrency
         )
@@ -81,7 +89,7 @@ object AiFactoryInvestmentPolicy {
                     LINE_QUARTERLY_FIXED_COST_MAJOR_UNITS, state.baseCurrency
                 ) * 4L
                 if (lineId !in state.productionLines && canFund(
-                        company.cash, investment, cashReserve, addedAnnualReserve
+                        availableCash, investment, cashReserve, addedAnnualReserve
                     )
                 ) {
                     return AiFactoryInvestmentDecision.ExpandLine(
@@ -101,13 +109,13 @@ object AiFactoryInvestmentPolicy {
                     )
                 }
             }
-            return contractDecision(state, companyId, cashReserve, activeContract)
+            return contractDecision(state, companyId, availableCash, cashReserve, activeContract)
         }
 
         val canBuildFactory = !hasConstructionInProgress &&
             ownedFactoryCount < MAX_OWNED_FACTORIES &&
             canFund(
-                company.cash,
+                availableCash,
                 Money.fromMajorUnits(FACTORY_INVESTMENT_MAJOR_UNITS, state.baseCurrency),
                 cashReserve,
                 Money.fromMajorUnits(FACTORY_QUARTERLY_FIXED_COST_MAJOR_UNITS, state.baseCurrency) * 4L
@@ -118,12 +126,12 @@ object AiFactoryInvestmentPolicy {
         }
 
         if (!activeContract && gap <= CONTRACT_CAPACITY_UNITS) {
-            return contractDecision(state, companyId, cashReserve, activeContract)
+            return contractDecision(state, companyId, availableCash, cashReserve, activeContract)
         }
 
         if (canBuildFactory) return buildFactory(state, companyId)
 
-        return contractDecision(state, companyId, cashReserve, activeContract)
+        return contractDecision(state, companyId, availableCash, cashReserve, activeContract)
     }
 
     private fun buildFactory(
@@ -161,6 +169,7 @@ object AiFactoryInvestmentPolicy {
     private fun contractDecision(
         state: GameState,
         companyId: CompanyId,
+        availableCash: Money,
         cashReserve: Money,
         activeContract: Boolean
     ): AiFactoryInvestmentDecision.SignContract? {
@@ -172,7 +181,7 @@ object AiFactoryInvestmentPolicy {
         val signingFee = Money.fromMajorUnits(CONTRACT_SIGNING_FEE_MAJOR_UNITS, state.baseCurrency)
         val quarterlyFee = Money.fromMajorUnits(CONTRACT_QUARTERLY_FEE_MAJOR_UNITS, state.baseCurrency)
         val twoQuarterFeeReserve = quarterlyFee * 2L
-        if (!canFund(companyCash(state, companyId), signingFee, cashReserve, twoQuarterFeeReserve)) {
+        if (!canFund(availableCash, signingFee, cashReserve, twoQuarterFeeReserve)) {
             return null
         }
         return AiFactoryInvestmentDecision.SignContract(
@@ -191,10 +200,7 @@ object AiFactoryInvestmentPolicy {
         )
     }
 
-    private fun companyCash(state: GameState, companyId: CompanyId): Money =
-        requireNotNull(state.companies[companyId]).cash
-
-    private fun requiredCashReserve(
+    internal fun requiredCashReserve(
         cash: Money,
         currentProductionFixedCosts: Money,
         currency: com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode

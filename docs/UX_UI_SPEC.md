@@ -344,3 +344,12 @@ Room persistence реализована в PR #15. Следующие hardening-
 Each company card now distinguishes actual last-quarter AI capital investment from R&D and shows current owned and contracted capacity. Where relevant, it also shows the number of factories under construction and active manufacturing contracts. These are current asset-state values, whereas capex is historical actual spend from the latest QuarterReport; the UI must not conflate the two.
 
 The separate section «Строительство заводов конкурентами» shows only live AI construction projects: company, factory name, location, planned capacity and quarters remaining. A new plant does not contribute active capacity while under construction. Line expansions and short manufacturing contracts appear in each company’s owned/contracted capacity, rather than as fake factory construction cards. When there are no AI factory projects, show an explanatory empty state.
+
+
+## Market screen — AI credit profile and debt activity (Draft PR #30)
+
+Each company row/card shows current outstanding debt, current credit rating and score, and the number of active loan contracts. These values are derived from the current GameState and therefore reflect the latest company position, not a forecast.
+
+For AI competitors the same card also shows the latest completed quarter's actual loan proceeds, principal repaid and interest/early-repayment fees from the saved QuarterReport. For the player, show the latest report's debt servicing (principal and interest/fees) separately; player loan origination is performed by the existing pre-quarter finance use case and is not represented as an AI resolver loan-proceeds transaction. Do not display a misleading zero origination amount for the player.
+
+The screen does not expose bank-offer strategy internals, forecast debt schedules, covenants or the full AI P&L. Existing Finance screen and player loan acceptance/early repayment actions remain unchanged.

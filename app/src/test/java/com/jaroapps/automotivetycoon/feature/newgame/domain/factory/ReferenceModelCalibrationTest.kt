@@ -47,6 +47,30 @@ class ReferenceModelCalibrationTest {
     }
 
     @Test
+    fun everyStartingAiProductUsesItsOfferPriceAsTheProductionCostRatioBase() {
+        val state = NewGameFactory().create(
+            NewGameConfig(
+                companyName = "Calibration Motors",
+                brandName = "Calibration",
+                strategicProfile = StrategicProfile.MASS_MARKET,
+                targetSegment = MarketSegment.ECONOMY,
+                worldSeed = 31_050L
+            )
+        )
+        val fixtures = PROFILE_FIXTURES.associateBy { it.profile }
+
+        state.companies.values.filter { it.id != state.playerCompanyId }.forEach { company ->
+            val fixture = fixtures.getValue(company.strategicProfile)
+            val product = state.products.getValue(company.productIds.single())
+            assertEquals(
+                "AI unit production cost for ${company.strategicProfile}",
+                scaled(product.listPrice, fixture.productionCostRatio),
+                product.unitProductionCost
+            )
+        }
+    }
+
+    @Test
     fun initialSegmentBuyersBudgetsPreferencesAndSensitivityMatchPinnedReference() {
         val state = NewGameFactory().create(
             NewGameConfig(

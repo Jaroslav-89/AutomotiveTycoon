@@ -296,6 +296,19 @@ The first pass tested 90%, 95%, 100%, 105% and 110% prices at 80% requested prod
 
 The revised matrix uses 100%, 120%, 140%, 160% and 200% of initial list price, requests 100% of active capacity, and runs all six profiles for 40 quarters (30 scenarios). Every quarter derives the planned offer from the original starting price to prevent compounding.
 
+First-pass quantitative results (all at 80% requested output):
+
+| Profile | Demand allocation change (100% → 110% price) | Demand at 110% | Output / sales | Profit at 100% price (USD m) | Profit at 110% price (USD m) |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET | -13.9% | 364,866 | 280,800 | +121.887 | +616.095 |
+| FAMILY | -13.1% | 305,185 | 208,000 | +39.344 | +671.248 |
+| SUV | -12.3% | 256,236 | 197,600 | -123.106 | +642.792 |
+| SPORT | -16.5% | 216,840 | 114,400 | -383.912 | +397.668 |
+| PREMIUM | -10.5% | 267,088 | 120,640 | -744.387 | +367.431 |
+| NICHE | -21.9% | 170,450 | 62,400 | -13.758 | +468.469 |
+
+These are 40-quarter totals at 80% requested production from the first-pass CI #166. At 110% price the allocated demand still exceeded player production for every profile, and every produced unit sold. The profit improvement therefore comes from higher realized price on the same sold volume; it is not evidence that a 10% price increase maximizes long-run demand-adjusted profit.
+
 The revised experiment records player-allocated demand, unserved allocated demand, sales fill rate, output/sales, actual utilization, peak inventory, inventory unit-quarters, ending inventory/book value, revenue, production cash spend, COGS, fixed/storage/obsolescence costs, operating profit, final market share, static-volume break-even price and closing cash. It keeps manual management, USD 5bn diagnostic capital, no marketing/Market Research/R&D and no new assets.
 
 This test is intentionally distinct from the static break-even calculation in section 14: a higher price can raise revenue per sold vehicle while lowering affordability, total market demand and the player's competitive sales allocation. Likewise, a lower price can increase demand but reduce contribution per vehicle and create production/inventory pressure. Only the new resolver results can show the net effect.

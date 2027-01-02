@@ -155,10 +155,17 @@ class LongRunEconomicScenarioTest {
 
     @Test
     fun priceSensitivitySweepTracksDemandInventoryAndProfit() {
+        data class PriceObservation(
+            val allocatedDemandUnits: Long,
+            val producedUnits: Long,
+            val soldUnits: Long
+        )
+
         val priceLevels = listOf(10_000L, 12_000L, 14_000L, 16_000L, 20_000L)
         val scenarios = capacitySweepScenarios()
 
         scenarios.forEach { scenario ->
+            val observations = mutableMapOf<Long, PriceObservation>()
             priceLevels.forEach { priceAdjustmentBasisPoints ->
                 val run = runScenario(
                     scenario = scenario,
@@ -233,6 +240,34 @@ class LongRunEconomicScenarioTest {
                     ceilingDivide(operatingCosts.minorUnits, soldUnits)
                 }
 
+                assertTrue(
+                    "Player sales cannot exceed its allocated demand: " + scenario +
+                        " at " + priceAdjustmentBasisPoints + " bps",
+                    soldUnits <= demandUnits
+                )
+                assertTrue(
+                    "Sales fill rate must remain between zero and one: " + scenario +
+                        " at " + priceAdjustmentBasisPoints + " bps",
+                    salesFillRate in 0.0..1.0
+                )
+                if (priceAdjustmentBasisPoints >= 14_000L) {
+                    assertTrue(
+                        "Higher prices must reduce sales below full requested output in this fixed-seed sweep: " +
+                            scenario + " at " + priceAdjustmentBasisPoints + " bps",
+                        soldUnits < producedUnits
+                    )
+                    assertTrue(
+                        "Unsold output must be represented by closing inventory: " + scenario +
+                            " at " + priceAdjustmentBasisPoints + " bps",
+                        finalProduct.inventoryUnits > 0L
+                    )
+                }
+                observations[priceAdjustmentBasisPoints] = PriceObservation(
+                    allocatedDemandUnits = demandUnits,
+                    producedUnits = producedUnits,
+                    soldUnits = soldUnits
+                )
+
                 println(
                     "PRICE_SENSITIVITY|" + scenario.profile.name +
                         "|" + scenario.targetSegment.name +
@@ -264,6 +299,17 @@ class LongRunEconomicScenarioTest {
                         "|closingCashMinor=" + finalPlayer.cash.minorUnits
                 )
             }
+
+            val baseline = observations.getValue(10_000L)
+            val doubledPrice = observations.getValue(20_000L)
+            assertTrue(
+                "Doubling the initial list price must reduce player-allocated demand: " + scenario,
+                doubledPrice.allocatedDemandUnits < baseline.allocatedDemandUnits
+            )
+            assertTrue(
+                "Doubling the initial list price must reduce realized sales: " + scenario,
+                doubledPrice.soldUnits < baseline.soldUnits
+            )
         }
     }
 

@@ -161,6 +161,37 @@ class ProductionAssetManagementUseCasesTest {
     }
 
     @Test
+    fun sellingLastFactoryClearsLegacyCapacityFallback() = runBlocking {
+        val repository = InMemoryGameRepository()
+        val initialState = world()
+        val company = initialState.companies.getValue(initialState.playerCompanyId)
+        val legacyCapacity = 1_800L
+        val state = initialState.copy(
+            companies = initialState.companies + (
+                company.id to company.copy(productionCapacityUnitsPerQuarter = legacyCapacity)
+            )
+        )
+        repository.save(state)
+        val facility = state.factoryFacilities.values.single { it.companyId == company.id }
+
+        SetFactoryFacilityOperatingStateUseCase(repository).invoke(
+            facility.id, operational = false, recommissioningCost = Money.zero(state.baseCurrency)
+        )
+        val sold = SellFactoryFacilityUseCase(repository).invoke(
+            facilityId = facility.id,
+            saleProceeds = Money.fromMajorUnits(5_000_000L, state.baseCurrency)
+        )
+
+        assertEquals(0L, sold.companies.getValue(company.id).productionCapacityUnitsPerQuarter)
+        assertEquals(0L, sold.productionCapacityFor(company.id).ownedCapacityUnits)
+        assertTrue(
+            sold.productionCapacityFor(company.id).sources.none {
+                it.kind == ProductionSourceKind.LEGACY_CAPACITY
+            }
+        )
+    }
+
+    @Test
     fun operationsAreRejectedOutsidePlanningOrForUnaffordableRestart() = runBlocking {
         val repository = InMemoryGameRepository()
         val state = world()

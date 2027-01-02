@@ -16,6 +16,8 @@ Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005
 - This task shifts focus from calibration to gameplay: Market Research forecast uses the existing research tiers as a planning-information tool.
 
 
+### Parent branch / PR #25 — matched reference Q1 history
+
 - Branch: `feature/matched-reference-scenarios`.
 - Draft PR #25: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/25
 - Base: `feature/reference-offer-attractiveness-parity` / PR #24, base SHA `890b9f251b50c13ef8123349b9dcaf5ded727e91`.
@@ -59,4 +61,4 @@ Game CI #180:
 5. Keep PR #26 stacked on PR #25 and Draft; no merging without explicit approval.
 
 
-Keep PR #25 and PR #11 Draft; do not merge. Update both repositories and report code-tested SHA separately from docs-only PR heads.
+Keep game PR #25 and PR #26 plus mathematical-model PR #11 Draft; do not merge. Report the exact code-tested SHA separately from later docs-only heads.

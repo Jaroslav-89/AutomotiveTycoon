@@ -11,6 +11,9 @@ import kotlin.math.floor
 import kotlin.math.roundToLong
 
 /** Exact integer money helpers used at explicit economic rounding boundaries. */
+internal fun Money.toMajorUnits(): Double =
+    minorUnits.toDouble() / currency.minorUnitsPerMajorUnit
+
 internal fun Money.scaleByBasisPoints(basisPoints: Long): Money {
     require(basisPoints >= 0L) { "A money multiplier cannot be negative." }
     val numerator = BigInteger.valueOf(minorUnits)

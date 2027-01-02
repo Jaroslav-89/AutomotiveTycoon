@@ -170,7 +170,7 @@ fun ProductionAssetsScreen(
                                             moneyDialog = MoneyActionDialogSpec(
                                                 title = "Возобновить линию",
                                                 description = "Единовременные расходы на запуск будут списаны сейчас. После запуска вернутся мощность ${formatUnits(line.capacityUnits)} авто/квартал и фиксированные расходы ${line.quarterlyFixedCostText} за квартал.",
-                                                fieldLabel = "Расходы на запуск, ${currencyLabel(state.cashText)}",
+                                                fieldLabel = "Расходы на запуск, ${currencyLabel(state.currencyCode)}",
                                                 confirmLabel = "Запустить линию",
                                                 onConfirm = { cost ->
                                                     viewModel.setLineOperatingState(
@@ -185,7 +185,7 @@ fun ProductionAssetsScreen(
                                             moneyDialog = MoneyActionDialogSpec(
                                                 title = "Продать линию",
                                                 description = "Линия будет окончательно удалена из активов. Укажите согласованную цену продажи. Автоматическая оценка рыночной стоимости пока не моделируется.",
-                                                fieldLabel = "Поступление от продажи, ${currencyLabel(state.cashText)}",
+                                                fieldLabel = "Поступление от продажи, ${currencyLabel(state.currencyCode)}",
                                                 confirmLabel = "Продать линию",
                                                 onConfirm = { proceeds -> viewModel.sellLine(line.id, proceeds) }
                                             )
@@ -217,7 +217,7 @@ fun ProductionAssetsScreen(
                                             moneyDialog = MoneyActionDialogSpec(
                                                 title = "Возобновить завод",
                                                 description = "После списания разовых расходов все активные линии вернут свою мощность и квартальные фиксированные расходы.",
-                                                fieldLabel = "Расходы на расконсервацию, ${currencyLabel(state.cashText)}",
+                                                fieldLabel = "Расходы на расконсервацию, ${currencyLabel(state.currencyCode)}",
                                                 confirmLabel = "Возобновить",
                                                 onConfirm = { cost ->
                                                     viewModel.setFacilityOperatingState(
@@ -238,7 +238,7 @@ fun ProductionAssetsScreen(
                                             moneyDialog = MoneyActionDialogSpec(
                                                 title = "Продать завод",
                                                 description = "Завод и все принадлежащие ему линии будут удалены из активов. Укажите согласованную цену пакета. Автоматическая оценка и будущие обязательства после продажи пока не моделируются.",
-                                                fieldLabel = "Поступление от продажи, ${currencyLabel(state.cashText)}",
+                                                fieldLabel = "Поступление от продажи, ${currencyLabel(state.currencyCode)}",
                                                 confirmLabel = "Продать завод",
                                                 onConfirm = { proceeds -> viewModel.sellFacility(facility.id, proceeds) }
                                             )
@@ -679,5 +679,5 @@ private fun StatusPill(value: String) {
 private fun formatUnits(value: Long): String =
     NumberFormat.getIntegerInstance().format(value)
 
-private fun currencyLabel(cashText: String): String =
-    cashText.filter { it.isLetter() }.takeLast(3).ifBlank { "валюта мира" }
+private fun currencyLabel(currencyCode: String): String =
+    currencyCode.ifBlank { "валюта мира" }

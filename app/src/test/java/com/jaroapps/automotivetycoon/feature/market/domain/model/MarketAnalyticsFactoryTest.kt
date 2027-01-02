@@ -6,6 +6,9 @@ import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.AnnualManagementPlan
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ApprovedManagementPlan
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanApproval
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementDecisionReview
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanSource
+import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanningSession
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.MarketResearchLevel
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementSpending
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ProductQuarterOrder
@@ -86,6 +89,103 @@ class MarketAnalyticsFactoryTest {
             left.period.year < right.period.year ||
                 (left.period.year == right.period.year && left.period.quarter < right.period.quarter)
         })
+    }
+
+    @Test
+    fun higherMarketResearchAccuracyNarrowsRangeWithoutChangingCentralForecast() {
+        val state = world()
+        val company = state.companies.getValue(state.playerCompanyId)
+        val product = state.products.getValue(company.productIds.single())
+        val production = state.productionCapacityFor(company.id).totalCapacityUnits / 2L
+
+        val none = requireNotNull(
+            MarketResearchForecastFactory.create(
+                state,
+                planningSession(state, product.id, product.listPrice, production, MarketResearchLevel.NONE)
+            )
+        )
+        val premium = requireNotNull(
+            MarketResearchForecastFactory.create(
+                state,
+                planningSession(state, product.id, product.listPrice, production, MarketResearchLevel.PREMIUM)
+            )
+        )
+
+        assertEquals(none.estimatedMarketDemandUnits, premium.estimatedMarketDemandUnits)
+        assertEquals(none.estimatedPlayerDemandUnits, premium.estimatedPlayerDemandUnits)
+        assertEquals(none.estimatedPlayerSalesUnits, premium.estimatedPlayerSalesUnits)
+        assertTrue(none.uncertaintyFraction > premium.uncertaintyFraction)
+        assertEquals(MarketResearchLevel.PREMIUM, premium.researchLevel)
+        assertEquals(Money.fromMajorUnits(1_800_000L, state.baseCurrency), premium.researchCost)
+        assertEquals(MarketForecastBasis.APPROVED_PLAN, premium.basis)
+        assertTrue(premium.segments.any { it.estimatedMarketDemandUnits > 0L })
+    }
+
+    @Test
+    fun forecastUsesApprovedProductionPlanToEstimateSalesAndInventory() {
+        val state = world()
+        val company = state.companies.getValue(state.playerCompanyId)
+        val product = state.products.getValue(company.productIds.single())
+        val price = product.listPrice
+        val noProduction = requireNotNull(
+            MarketResearchForecastFactory.create(
+                state,
+                planningSession(state, product.id, price, 0L, MarketResearchLevel.ADVANCED)
+            )
+        )
+        val plannedProduction = requireNotNull(
+            MarketResearchForecastFactory.create(
+                state,
+                planningSession(state, product.id, price, 2_000L, MarketResearchLevel.ADVANCED)
+            )
+        )
+
+        assertEquals(MarketForecastBasis.APPROVED_PLAN, plannedProduction.basis)
+        assertEquals(2_000L, plannedProduction.playerProductionUnits)
+        assertEquals(0L, noProduction.estimatedPlayerSalesUnits)
+        assertTrue(plannedProduction.estimatedPlayerSalesUnits > noProduction.estimatedPlayerSalesUnits)
+        assertTrue(plannedProduction.expectedClosingInventoryUnits > noProduction.expectedClosingInventoryUnits)
+        assertTrue(plannedProduction.estimatedPlayerRevenue.minorUnits > 0L)
+    }
+
+    @Test
+    fun forecastIsUnavailableOutsidePlanningPhaseAndIsIncludedInMarketSnapshot() {
+        val state = world()
+        val company = state.companies.getValue(state.playerCompanyId)
+        val product = state.products.getValue(company.productIds.single())
+        val session = planningSession(
+            state, product.id, product.listPrice,
+            state.productionCapacityFor(company.id).totalCapacityUnits / 2L,
+            MarketResearchLevel.BASIC
+        )
+
+        val analytics = MarketAnalyticsFactory.create(state, emptyList(), session)
+
+        assertEquals(MarketResearchLevel.BASIC, analytics.forecast?.researchLevel)
+        assertEquals(Money.fromMajorUnits(250_000L, state.baseCurrency), analytics.forecast?.researchCost)
+        assertEquals(null, MarketResearchForecastFactory.create(state.copy(phase = GamePhase.REPORT), session))
+    }
+
+    private fun planningSession(
+        state: GameState,
+        productId: ProductId,
+        price: Money,
+        productionUnits: Long,
+        researchLevel: MarketResearchLevel
+    ): ManagementPlanningSession {
+        val orders = QuarterOrders(
+            productOrders = mapOf(productId to ProductQuarterOrder(price, productionUnits)),
+            marketResearchLevel = researchLevel
+        )
+        return ManagementPlanningSession(
+            gameSaveId = state.saveId,
+            period = state.calendar,
+            quarterly = ManagementDecisionReview(
+                approvedDecisions = orders,
+                source = ManagementPlanSource.PLAYER_MANUAL
+            ),
+            yearToDateSpending = ManagementSpending.zero(state.baseCurrency)
+        )
     }
 
     private fun approvedPlan(state: GameState): ApprovedManagementPlan {

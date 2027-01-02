@@ -3,6 +3,7 @@ package com.jaroapps.automotivetycoon.feature.quarter.domain.model
 import com.jaroapps.automotivetycoon.core.domain.model.*
 import com.jaroapps.automotivetycoon.feature.newgame.domain.factory.NewGameFactory
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
+import com.jaroapps.automotivetycoon.feature.market.domain.model.MarketAnalyticsFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,6 +34,19 @@ class AiFinancialManagementResolutionTest {
         assertEquals(state.calendar, loan.originatedAt)
         assertEquals(report.loanProceeds, loan.originalPrincipal)
         assertEquals(competitor.debt + report.loanProceeds, report.closingDebt)
+
+        val analytics = MarketAnalyticsFactory.create(
+            state = resolution.nextState,
+            reportHistory = listOf(resolution.report)
+        )
+        val insight = analytics.companies.single { it.companyId == competitor.id }
+        assertEquals(report.loanProceeds, insight.loanProceeds)
+        assertEquals(report.loanPrincipalRepaid, insight.loanPrincipalRepaid)
+        assertEquals(report.interestExpense, insight.loanInterestExpense)
+        assertEquals(resolution.nextState.companies.getValue(competitor.id).debt, insight.debtOutstanding)
+        assertEquals(1, insight.activeLoans)
+        assertTrue(insight.creditScore in 300..850)
+        assertTrue(insight.creditRating.isNotBlank())
     }
 
     @Test

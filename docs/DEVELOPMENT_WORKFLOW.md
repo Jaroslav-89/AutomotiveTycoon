@@ -1,5 +1,23 @@
 # Development Workflow
 
+## Player-first parallel development addendum — authoritative from 2027-01-02
+
+Текущая проверенная основа — feature/ai-competitor-financing / Draft PR #30. Новая umbrella integration branch — feature/player-first-integration, Draft PR #31, base feature/ai-competitor-financing.
+
+Все workstream branches — sibling branches от актуального HEAD feature/player-first-integration. Их Draft PR направляются обратно в эту integration branch. Не использовать dev/main: эти ветки пока содержат только scaffold commit. Не направлять sibling PR друг в друга.
+
+Workstreams:
+- W1 feature/player-production-management — feature/operations/**, feature/production/**.
+- W2 feature/player-growth-paths — feature/newgame/**, feature/growth/**.
+- W3 feature/vehicle-engineering-lifecycle — feature/products/**, feature/engineering/**.
+- W4 feature/player-motorsport-management — feature/motorsport/**.
+- W5 feature/player-finance-corporate-development — feature/finance/**, feature/corporate/**.
+- W6 feature/player-management-analytics — feature/management/**, feature/reports/**.
+
+Shared kernel exclusive owner: core GameState/Company/Brand/VehicleModel; quarter resolver/reports/orders/management contracts; persistence/Room/snapshots/schema; app navigation/Koin; global MarketAnalytics; shared world initialization and regression fixtures. Child chats implement only their owned feature package and a unique docs/workstreams/<slug>.md integration note. The coordinator alone changes shared kernel and consolidates README/PROJECT_STATE/ROADMAP/WORKFLOW/NEXT_CHAT_PROMPT after each integration.
+
+Full details and six copy-ready prompts: docs/PARALLEL_DEVELOPMENT_PLAN.md. This addendum has priority over older historical branch instructions below.
+
 ## 1. Ветки
 
 - `main` — стабильная ветка.
@@ -341,3 +359,10 @@ The initial AI R&D code SHA `cc67ab5fa41c105aed7418ec37c3c1bb4da2b989` introduce
 - Tests must cover bank selection/cost, minimum draw, no borrowing for contracts, unprofitable expansion rejection, high-rate early repayment, reserve protection, resolver cash/debt reconciliation, MarketAnalytics report-to-screen mapping and persistence.
 - Core AI finance policy/resolver tests passed full Android CI #230 on SHA `14ce2fa065fa8cf1f004eaeb0d6a870d63e85b26`; final MarketAnalytics assertion passed full Android CI #231 on SHA `7a8c9d70ec957694fc91451d4f2454c68c3fe200`.
 - Normal QuarterResolutionEngine.resolve() enables AI financing; matched-reference and fixed-roster historical regressions explicitly suppress it along with AI product development and factory investment.
+
+
+## Parallel sibling PR validation and integration rules
+
+A child workstream must inspect current integration base SHA, open PRs, sibling changes and CI state; create only its own branch from current integration HEAD; keep changes within the assigned feature package; avoid shared-kernel changes; add deterministic tests; create a Draft PR into feature/player-first-integration; report exact base/tested SHAs; never merge its PR or push directly to the shared integration branch.
+
+The coordinator integrates W1 → W2 → W3 → W4 → W5 → W6 one at a time, connects shared GameState/quarter/Room/navigation contracts, runs the full Gradle pipeline and inspects completed CI logs. Internal inclusion into feature/player-first-integration does not authorize merging umbrella PR #31 into feature/ai-competitor-financing, dev or main.

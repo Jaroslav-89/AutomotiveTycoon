@@ -269,4 +269,22 @@ The structured log separates:
 
 The reported static-volume break-even realized unit price is `ceil(cumulative recognized operating costs / cumulative units sold)` in minor currency units. It answers: “What average realized price would have covered these same recognized costs at this exact sales volume?” It does **not** answer what would happen after changing list price, because affordability, demand, competitive allocation and sales volume would also change. A separate price sensitivity sweep is still required.
 
-Code commit `c8d9416e050726975e31c310d4056489d7238445` is under Android CI validation. No balance conclusion should be drawn until logs and CI have been reviewed.
+Validation: [Android CI #165 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53224325062), code commit `c8d9416e050726975e31c310d4056489d7238445`; tests, androidTest compilation and APK assembly passed.
+
+
+### 14.1. Results and interpretation
+
+| Profile | 40% | 60% | 80% | 100% |
+|---|---:|---:|---:|---:|
+| MASS_MARKET | -$69.518m | +$26.184m | +$121.887m | +$217.589m |
+| FAMILY | -$117.778m | -$39.217m | +$39.344m | +$117.905m |
+| SUV | -$211.568m | -$167.337m | -$123.106m | -$79.165m |
+| SPORT | -$358.093m | -$371.003m | -$383.912m | -$396.822m |
+| PREMIUM | -$571.277m | -$657.832m | -$744.387m | -$830.942m |
+| NICHE | -$166.045m | -$89.902m | -$13.758m | +$62.385m |
+
+All scenarios fully utilized the requested production level and sold all cumulative output by quarter 40; closing inventory was zero. SUV/100% registered temporary storage and obsolescence charges during the run, which were included in operating costs. The pattern distinguishes positive contribution (Mass, Family, SUV, Niche) from negative contribution at current price under the realized input-cost trajectory (Sport, Premium). Increased output amortizes fixed costs for the first group but increases losses for Sport/Premium. The SUV segment needs a modestly higher realized average price or lower costs; the Sport/Premium gap is materially larger.
+
+The static-volume break-even threshold at 100% utilization was $16,980.09 (Mass; current $17,600), $29,926.52 (Family; current $30,380), $39,080.51 (SUV; current $38,760), $71,094.99 (Sport; current $68,320), $97,670.23 (Premium; current $92,160), and $76,480.20 (Niche; current $77,280). These thresholds hold realized unit volume fixed and are not forecasts of price elasticity or new-market equilibrium.
+
+Next experiment: at 80% requested utilization, vary list price by −10%, −5%, 0%, +5%, and +10% and measure demand, sold volume, inventory and profit over the same 40-quarter horizon. Do not alter source cost ratios until this response is measured.

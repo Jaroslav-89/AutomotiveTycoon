@@ -334,7 +334,7 @@ The sweep confirms that higher prices reduce allocated demand and realized sales
 
 ## 16. Offer-attractiveness formula parity (Draft PR #24)
 
-PR #24 extracts the runtime offer score from `QuarterResolutionEngine` into `QuarterEconomyMath.offerAttractiveness` and adds a comparison against the pinned prototype's `calculateSegmentShares` score. The test spans all six strategy profiles, six price/reference ratios and five model ages. Brand awareness/reputation/satisfaction/loyalty are normalized to the prototype's initial-brand formulas in the test fixture, so the comparison isolates the scoring equation from default AI-brand initialization differences.
+PR #24 extracts the runtime offer score from `QuarterResolutionEngine` into `QuarterEconomyMath.offerAttractiveness` and adds a comparison against the pinned prototype's `calculateSegmentShares` score. The test spans all six strategy profiles, eight price/reference ratios (including both price-fit clamp boundaries) and five model ages. Brand awareness/reputation/satisfaction/loyalty are normalized to the prototype's initial-brand formulas in the test fixture, so the comparison isolates the scoring equation from default AI-brand initialization differences.
 
 The prototype also applies specialization maturity. The current game has not persisted that learning state; the formula test therefore fixes specialization experience at zero, where the prototype multiplier is 1.0. Segment allocation is compared by share proportions with a one-buyer tolerance because the prototype truncates each supplier share independently while the game allocates integer remainders deterministically.
 

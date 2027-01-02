@@ -2,8 +2,10 @@ package com.jaroapps.automotivetycoon.feature.quarter.domain.model
 
 import com.jaroapps.automotivetycoon.core.domain.model.Brand
 import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
+import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleModel
 import java.math.BigInteger
 import kotlin.math.floor
 import kotlin.math.roundToLong
@@ -86,6 +88,33 @@ internal fun brandAppealMultiplier(brand: Brand, segment: MarketSegment): Double
     0.82 + brand.awareness * 0.08 + brand.reputation * 0.08 +
         brand.satisfaction * 0.08 + brand.loyaltyBySegment.getValue(segment) * 0.13
     ).coerceIn(0.75, 1.20)
+
+/**
+ * Initial-state offer score shared with the pinned reference model.
+ *
+ * The prototype multiplies this score by a specialization-learning factor.
+ * The current game has no persisted specialization experience, so the factor
+ * is exactly 1.0 here; this is formula parity at zero specialization experience,
+ * not a claim that the learning curve has been ported.
+ */
+internal fun offerAttractiveness(
+    product: VehicleModel,
+    state: GameState,
+    segment: MarketSegment
+): Double {
+    val brand = requireNotNull(state.brands[product.brandId]) {
+        "Product ${product.id.value} references a missing brand."
+    }
+    val referencePrice = segment.economyParameters().referencePriceMajorUnits.toDouble()
+    val price = product.listPrice.toMajorUnits().coerceAtLeast(1.0)
+    val priceFit = (referencePrice / price).coerceIn(0.42, 1.75)
+    val qualityFit = 0.68 + product.qualityIndex * 0.58
+    val brandFit = brandAppealMultiplier(brand, segment)
+    val ageFit = modelAgeAppealMultiplier(segment, product.modelAgeQuarters)
+    val specializationFit = 1.0
+    return (priceFit * qualityFit * brandFit * ageFit * specializationFit)
+        .coerceAtLeast(0.015)
+}
 
 internal fun weightedLongAllocation(
     total: Long,

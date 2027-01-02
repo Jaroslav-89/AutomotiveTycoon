@@ -72,6 +72,7 @@ data class ProductionAssetsUiState(
     val companyName: String? = null,
     val periodLabel: String? = null,
     val cashText: String = "—",
+    val currencyCode: String = "",
     val currentFixedOperatingCostsText: String = "—",
     val ownedCapacityUnits: Long = 0L,
     val contractedCapacityUnits: Long = 0L,
@@ -87,11 +88,11 @@ class ProductionAssetsViewModel(
     private val addProductionLine: AddProductionLineUseCase,
     private val signManufacturingContract: SignManufacturingContractUseCase
 ) : ViewModel() {
-    private val setLineOperatingState = SetProductionLineOperatingStateUseCase(gameRepository)
-    private val setFacilityOperatingState = SetFactoryFacilityOperatingStateUseCase(gameRepository)
-    private val upgradeLine = UpgradeProductionLineUseCase(gameRepository)
-    private val sellLine = SellProductionLineUseCase(gameRepository)
-    private val sellFacility = SellFactoryFacilityUseCase(gameRepository)
+    private val setLineOperatingStateUseCase = SetProductionLineOperatingStateUseCase(gameRepository)
+    private val setFacilityOperatingStateUseCase = SetFactoryFacilityOperatingStateUseCase(gameRepository)
+    private val upgradeLineUseCase = UpgradeProductionLineUseCase(gameRepository)
+    private val sellLineUseCase = SellProductionLineUseCase(gameRepository)
+    private val sellFacilityUseCase = SellFactoryFacilityUseCase(gameRepository)
 
     private val _uiState = MutableStateFlow(ProductionAssetsUiState())
     val uiState = _uiState.asStateFlow()
@@ -203,7 +204,7 @@ class ProductionAssetsViewModel(
     ) = launchAction {
         val game = currentPlanningGame()
         require(recommissioningCostMajorUnits >= 0L) { "Расходы на запуск не могут быть отрицательными." }
-        setLineOperatingState(
+        setLineOperatingStateUseCase(
             lineId = ProductionLineId(lineId),
             active = active,
             recommissioningCost = Money.fromMajorUnits(
@@ -220,7 +221,7 @@ class ProductionAssetsViewModel(
     ) = launchAction {
         val game = currentPlanningGame()
         require(recommissioningCostMajorUnits >= 0L) { "Расходы на запуск не могут быть отрицательными." }
-        setFacilityOperatingState(
+        setFacilityOperatingStateUseCase(
             facilityId = FactoryFacilityId(facilityId),
             operational = operational,
             recommissioningCost = Money.fromMajorUnits(
@@ -240,7 +241,7 @@ class ProductionAssetsViewModel(
         val game = currentPlanningGame()
         require(investmentMajorUnits > 0L) { "Инвестиция должна быть положительной." }
         require(additionalFixedCostMajorUnits >= 0L) { "Постоянные расходы не могут быть отрицательными." }
-        upgradeLine(
+        upgradeLineUseCase(
             lineId = ProductionLineId(lineId),
             addedCapacityUnits = addedCapacityUnits,
             unitCostReductionBasisPoints = unitCostReductionBasisPoints,
@@ -255,7 +256,7 @@ class ProductionAssetsViewModel(
     fun sellLine(lineId: String, saleProceedsMajorUnits: Long) = launchAction {
         val game = currentPlanningGame()
         require(saleProceedsMajorUnits >= 0L) { "Цена продажи не может быть отрицательной." }
-        sellLine(
+        sellLineUseCase(
             lineId = ProductionLineId(lineId),
             saleProceeds = Money.fromMajorUnits(saleProceedsMajorUnits, game.baseCurrency)
         )
@@ -264,7 +265,7 @@ class ProductionAssetsViewModel(
     fun sellFacility(facilityId: String, saleProceedsMajorUnits: Long) = launchAction {
         val game = currentPlanningGame()
         require(saleProceedsMajorUnits >= 0L) { "Цена продажи не может быть отрицательной." }
-        sellFacility(
+        sellFacilityUseCase(
             facilityId = FactoryFacilityId(facilityId),
             saleProceeds = Money.fromMajorUnits(saleProceedsMajorUnits, game.baseCurrency)
         )
@@ -381,6 +382,7 @@ class ProductionAssetsViewModel(
             companyName = company.name,
             periodLabel = "${calendar.year} · Q${calendar.quarter}",
             cashText = company.cash.formatForDashboard(),
+            currencyCode = baseCurrency.name,
             currentFixedOperatingCostsText = capacity.fixedOperatingCosts.formatForDashboard(),
             ownedCapacityUnits = capacity.ownedCapacityUnits,
             contractedCapacityUnits = capacity.contractedCapacityUnits,

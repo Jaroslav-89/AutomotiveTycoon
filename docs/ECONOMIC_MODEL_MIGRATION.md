@@ -187,4 +187,25 @@ The research tier currently carries the prototype's forecast-accuracy and nomina
 
 Эта матрица — regression harness текущего game resolver, а не окончательная калибровка. В ней нет управляемого инвестирования в заводы, нескольких продуктов, активного R&D и выданных кредитов; будущие сценарии должны добавить эти механики. Не переносить непосредственно в игру банкротства и прибыльность из prototype matrix: у research runner и game resolver разные state contracts, стартовые условия и экономические подсистемы. Сопоставление допустимо после подготовки matched input scenarios против pinned reference commit `fbab5fd0707ba4cb573ff11b1a3005f37b82be22` (AutomotiveTycoonMathematicalModel, CI #124).
 
-CI [#157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) проверил code commit `5970e0e17675f52a4d8d504bb4923a63db708857`: прошли Android unit tests, компиляция androidTest и сборка debug APK. Текущий Gradle job logging не выводит captured test println, поэтому численные scenario baseline здесь не утверждаются. Следующий шаг — добавить сохраняемый structured test artifact или отдельный batch-runner output при расширении матрицы.
+CI [#157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) подтвердил тестовую матрицу. В `app/build.gradle.kts` включён вывод `standardOut`/`standardError`; [CI #158 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53221322710) подтвердил настройку. Оба запуска прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`.
+
+Контролируемый baseline, 40 кварталов, USD, стартовый капитал 5 млрд, manual, без marketing/Market Research, production order 40% мощности (суммы накоплены за 40 кварталов; final share — доля в последнем квартале):
+
+| Profile / segment | Seed | Revenue (USD bn) | Cumulative operating profit (USD m) | Closing cash (USD bn) | Final player share |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET / ECONOMY | 9001 | 2.471 | -380.378 | 4.620 | 36.51% |
+| MASS_MARKET / ECONOMY | 9002 | 2.471 | -351.169 | 4.649 | 32.01% |
+| FAMILY / FAMILY | 9003 | 3.160 | -179.052 | 4.821 | 28.14% |
+| FAMILY / FAMILY | 9004 | 3.160 | -167.009 | 4.833 | 27.87% |
+| SUV / SUV | 9005 | 3.829 | -138.215 | 4.862 | 30.17% |
+| SUV / SUV | 9006 | 3.829 | -108.923 | 4.891 | 26.85% |
+| SPORT / SPORT | 9007 | 3.908 | 351.267 | 5.351 | 17.53% |
+| SPORT / SPORT | 9008 | 3.908 | 322.057 | 5.322 | 18.86% |
+| PREMIUM / PREMIUM | 9009 | 5.559 | 682.642 | 5.683 | 18.31% |
+| PREMIUM / PREMIUM | 9010 | 5.559 | 659.906 | 5.660 | 19.70% |
+| NICHE / SPORT | 9011 | 2.411 | 455.957 | 5.456 | 10.39% |
+| NICHE / SPORT | 9012 | 2.411 | 437.005 | 5.437 | 12.46% |
+
+В двух seed каждого профиля накопленная operating profit отрицательна в MASS_MARKET/FAMILY/SUV и положительна в SPORT/PREMIUM/NICHE. Это наблюдение относится только к зафиксированному тестовому сценарию: оно не доказывает превосходство одного профиля и не учитывает активное развитие компании.
+
+При default capital 250 млн, MASS_MARKET/ECONOMY, seed 8401, с теми же manual/no marketing/no research/40%-capacity правилами игрок банкротится в Q31. Данный результат фиксирует текущую стресс-точку, но не является целевым порогом: необходимо отдельно проверять причины cash burn и matched reference model.

@@ -191,4 +191,4 @@ The capacity sweep separated positive and negative unit contribution but could n
 
 The simulation recalculates the adjusted list price from the original initial price in every quarter, retains four AI competitors and the game's own market cycle/PRNG, and records player-allocated demand, unserved allocated demand, sales fill rate, output/sales, peak inventory and inventory unit-quarters, production cash spend, COGS, operating costs, operating profit, final share and cash. It does not change unit-cost ratios or other initial calibration values.
 
-This is not prototype parity; it is a game-only price/volume experiment to distinguish a pricing issue from the unit-cost/input-cost issue. First pass CI #166 passed. Revised code commit `390b3dece72c154f8fb1f096973a371e18b0010c` is being checked by CI #167.
+This is not prototype parity; it is a game-only price/volume experiment to distinguish a pricing issue from the unit-cost/input-cost issue. First pass CI #166 passed. The first widened code commit was corrected to allow price adjustment multipliers through 200%; final code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd` is being checked by CI #168.

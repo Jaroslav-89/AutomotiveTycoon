@@ -10,17 +10,17 @@
 
 Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже.
 
-- **Текущая feature-ветка:** `feature/multi-year-balance`, stacked поверх `feature/market-analytics`. Коммит сценарных тестов: `5970e0e17675f52a4d8d504bb4923a63db708857`; коммит Gradle test logging: `eb0280330b13ed59d71ca4bbe03b80526ef0548c`; последний PR head (после документации): `1d7c1c034ccba129c280ffa559b2e3778e88f08a`.
-- **Стек:** `feature/multi-year-balance` (Draft PR #20, base `feature/market-analytics`) → `feature/market-analytics` (Draft PR #19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) → `feature/ai-competitor-market` (#14) → `docs/playable-game-roadmap` (#13).
-- **Статус PR:** PR #15–#20 проверены в GitHub и остаются OPEN/Draft, `merged=false`; PR #20 (#19 parent) направлен из `feature/multi-year-balance` в `feature/market-analytics`. Слияние не выполнялось.
-- **Последний проверенный market analytics CI:** [run #156 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53218673052) на code commit `cd1284502ba185a2aaa12f27fb8485022a6e6c0e`.
-- **Multi-year CI:** [run #157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) проверил сценарные тесты; [run #158 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53221322710) подтвердил и видимый вывод baseline, и `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `assembleDebug`.
+- **Текущая feature-ветка:** `feature/reference-model-parity`, stacked поверх `feature/multi-year-balance` (Draft PR #20). Ветка содержит два parity fixes, golden tests и `docs/REFERENCE_MODEL_PARITY.md`; новая CI-проверка ожидает подтверждения.
+- **Стек:** `feature/reference-model-parity` (планируемый Draft PR #21, base `feature/multi-year-balance`) → `feature/multi-year-balance` (Draft PR #20, base `feature/market-analytics`) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) → `feature/ai-competitor-market` (#14) → `docs/playable-game-roadmap` (#13).
+- **Статус PR:** PR #15–#20 остаются OPEN/Draft, `merged=false`; #21 будет создан как Draft поверх #20 после проверки кода и документации. Слияние не выполнялось.
+- **Pinned reference:** `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22`; подробное соответствие формул и границы сопоставления — `docs/REFERENCE_MODEL_PARITY.md`.
+- **Последний успешный multi-year CI до formula correction:** [run #158 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53221322710) для исходной матрицы PR #20. Это pre-correction baseline, не текущий результат.
 - **`main` и `dev`:** остаются на исходном scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка не интегрирована в `dev`.
-- **Уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots и атомарное сохранение квартала; собственные заводы/линии, строительство и расширение, временные контракты; базовые проекты разработки моделей с R&D-траншами и отдельным запуском; динамические предложения трёх банков, фиксированные кредитные договоры, квартальная амортизация и досрочное погашение; Market screen с макроэкономикой, сегментами, конкурентами, модельными предложениями и историей долей за восемь кварталов.
-- **Новая диагностическая основа:** PR #20 добавляет десятилетнюю матрицу повторяемости для шести стратегических профилей и двух seed на каждый профиль, квартальные финансовые/производственные/рыночные инварианты и стресс-сценарий стандартного стартового капитала.
-- **Что ещё блокирует playable release:** matched сравнение игрового resolver с математической моделью, многолетние сценарии расширения производства/R&D/кредитования/кризисов и балансировка стартового капитала, полноценные Market Research/AI прогнозы, объяснимость plan-vs-actual, instrumented/UI tests ключевого пути и проверка Room recovery на эмуляторе.
-- **Границы текущих систем:** разработка использует preset сроков/бюджетов/рисков; кредиты — fixed-rate, без просрочки/default/refinancing/partial repayment; Market Research пока не открывает прогнозы/диапазоны точности; компоненты, поставщики, логистика, payroll и обслуживание заводов не моделируются.
-- **Сверка с первоначальными идеями:** директор/ручной режим, контрактное производство, разные сроки разработки, базовые кредиты и базовая аналитика рынка реализованы; быстрое развитие малой компании требует дальнейшего баланса; гоночная команда остаётся этапом после MVP.
+- **Уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots и атомарное сохранение квартала; собственные заводы/линии, строительство и временные контракты; проекты разработки моделей с R&D-траншами и отдельным запуском; динамические предложения трёх банков, фиксированные кредитные договоры, поквартальная амортизация и досрочное погашение; Market screen с макроэкономикой, сегментами, конкурентами, модельными предложениями и историей долей.
+- **Новый parity slice:** production unit cost теперь вычисляется как фактическая `listPrice × productionCostRatio` для player и стартовых AI; affordability curve восстанавливает исходную price elasticity из нормализованной sensitivity коэффициентом 8 вместо 4. Добавлены golden tests для шести стратегий, пяти сегментов, начальных brand signals и кривой affordability.
+- **Что ещё блокирует playable release:** повторный десятилетний прогон после formula correction; matched сравнение игрового resolver с prototype с нормализацией учета запасов/COGS, competitor count, AI, cycles и случайных событий; сценарии роста, кризисов, expansion, R&D и кредитов; полноценные Market Research/AI прогнозы, объяснимость plan-vs-actual, instrumented/UI tests и Room recovery на эмуляторе.
+- **Важное ограничение:** исправления PR #21 приводят в соответствие две общие формулы и стартовые параметры, но не делают два quarter engines идентичными. Одинаковый integer seed не задаёт парную случайность между разными PRNG и разным порядком потребления random values.
+- **Сверка с первоначальными идеями:** директор/ручной режим, контрактное производство, разные сроки разработки, базовые кредиты и базовая аналитика рынка реализованы; быстрое развитие небольшой компании требует новой долгосрочной проверки; гоночная команда остаётся этапом после MVP.
 ## 2. Репозиторий и ветки
 
 - Репозиторий: https://github.com/Jaroslav-89/AutomotiveTycoon
@@ -181,16 +181,15 @@
 
 Для нового чата использовать следующий handoff:
 
-1. Репозиторий: https://github.com/Jaroslav-89/AutomotiveTycoon. Референсная математическая модель: https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel — источник формул и сценариев, не репозиторий игровых изменений.
-2. Сначала прочитать `README.md`, этот файл, `docs/ROADMAP_TO_PLAYABLE_GAME.md` и `docs/DEVELOPMENT_WORKFLOW.md`.
-3. Проверить GitHub: актуальные ветки, PR #15–#20, head/base SHA и завершённые CI runs. Не полагаться только на сохранённые здесь SHA, если репозиторий изменился.
-4. Текущая feature-ветка — `feature/multi-year-balance`, stacked от `feature/market-analytics`. Проверить head/CI #157 перед продолжением.
-5. В PR #20 уже есть детерминированная 10-летняя regression matrix: 6 стратегий/сегментов × 2 seed, 40 кварталов; manual policy, 40% мощностей, диагностический капитал 5 млрд. Отдельный MASS_MARKET/ECONOMY stress run использует 250 млн и seed 8401. Не путать диагностическую матрицу с завершённой балансировкой.
-6. Следующая задача внутри этого направления — pinned matched scenarios с `AutomotiveTycoonMathematicalModel`, затем прогоны развития малой компании, кризиса, ценовой войны, инвестиций/R&D и кредитов. Не менять коэффициенты без анализа причинных расхождений.
-7. После balance — Market Research/forecasting и AI policy; далее plan-vs-actual report explainability и release hardening (Room reopen/force-stop, emulator UI/instrumented tests, onboarding).
-8. Продолжать stacked PR, если feature зависит от ещё не интегрированного родителя. Оставлять PR Draft.
-9. После каждой задачи обновлять README, PROJECT_STATE, ROADMAP и затронутые технические/UI-спецификации. Проверять diff, тесты, сборку и exact CI result; не отмечать проверки успешными до фактического завершения.
-10. Не сливать PR без прямого указания пользователя.
+1. Репозиторий: https://github.com/Jaroslav-89/AutomotiveTycoon. Pinned reference: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22`.
+2. Прочитать `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP_TO_PLAYABLE_GAME.md`, `docs/DEVELOPMENT_WORKFLOW.md`, `docs/ECONOMIC_MODEL_MIGRATION.md` и `docs/REFERENCE_MODEL_PARITY.md`.
+3. Проверить GitHub branches, PR #15–#21, их head/base SHA и завершённые CI runs.
+4. Текущая ветка — `feature/reference-model-parity`, stacked поверх `feature/multi-year-balance` (Draft PR #20). Проверить parity CI и точный текущий HEAD.
+5. Два исправления формул уже внесены: unit production cost = actual list price × production-cost ratio; affordability exponent использует `8 × normalized priceSensitivity`, потому что game sensitivity = raw prototype elasticity / 2.
+6. PR #20 decade table — pre-correction data. Перезапустить `LongRunEconomicScenarioTest` на исправленном code head, сохранить новые числа, проверить Mass Market/Family/SUV/SPORT/PREMIUM/NICHE и stress capital.
+7. Затем проектировать matched scenarios с учетом разницы accounting (production cash cost vs capitalized inventory/COGS), числа и roster конкурентов, AI, macro cycles, events, PRNG и capacity system. Не сравнивать totals напрямую, если входы не совпадают.
+8. После calibration — growth/expansion, contraction/crisis, price war, factory/contract capacity, R&D и loans; далее Market Research/AI, plan-vs-actual explainability и release hardening.
+9. Каждый slice вести отдельной stacked feature branch и Draft PR, обновлять README, state, roadmap, workflow и связанные спецификации. PR не сливать без прямого указания пользователя.
 
 ## 10. Текущие Pull Requests
 
@@ -411,3 +410,14 @@ CI [#157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/5
 Default-capital stress: MASS_MARKET / ECONOMY, seed 8401, USD 250 млн, manual mode, выпуск 40% мощности, без маркетинга/исследований. Результат — BANKRUPT в 31-м квартале, closing cash 0.
 
 Это regression harness, а не balance sign-off. В нём нет активного многопродуктового портфеля, расширения фабрик, R&D и кредитного портфеля; дальнейшая калибровка требует matched reference scenarios и отдельных expansion/crisis/R&D/loan сценариев.
+
+
+## Reference model parity correction (feature/reference-model-parity)
+
+Pinned source: \`AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22\`.
+
+- Production unit cost now applies the strategy production-cost ratio to actual list price for the player and initial AI products. MASS_MARKET at $17,600 list price now has $15,664 unit cost (0.89 × list price), rather than $17,800 (0.89 × $20,000 segment reference price).
+- The game stores price sensitivity as raw prototype elasticity / 2. The affordability exponent now uses 8 × normalized sensitivity, restoring the prototype's 4 × raw elasticity curve.
+- Golden tests cover all six profile parameter sets, all five starting market segments, initial player brand signals, all initial AI cost ratios and eight affordability price/budget ratios.
+- The previous PR #20 10-year numeric table is explicitly pre-correction and must be rerun before tuning conclusions.
+- Structural differences and the matched-comparison protocol are documented in \`docs/REFERENCE_MODEL_PARITY.md\`.

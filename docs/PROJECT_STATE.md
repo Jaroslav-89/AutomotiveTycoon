@@ -10,7 +10,7 @@
 
 Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже.
 
-- **Текущая feature-ветка:** `feature/capacity-break-even-analysis`, Draft PR #22 stacked поверх `feature/reference-model-parity` (Draft PR #21). Code commit `c8d9416e050726975e31c310d4056489d7238445`; новая Android CI run ожидает результата. Предыдущий проверенный базовый code commit — `6f82eb47bbca152a387ca958dced5b00b517eaee` (CI #164 SUCCESS).
+- **Текущая feature-ветка:** `feature/capacity-break-even-analysis`, Draft PR #22 stacked поверх `feature/reference-model-parity` (Draft PR #21). Code commit `c8d9416e050726975e31c310d4056489d7238445` проверен Android CI #165 SUCCESS; предыдущая parity база проверена CI #164.
 - **Стек:** `feature/capacity-break-even-analysis` (Draft PR #22, base `feature/reference-model-parity`) → `feature/reference-model-parity` (Draft PR #21, base `feature/multi-year-balance`) → `feature/multi-year-balance` (Draft PR #20, base `feature/market-analytics`) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) → `feature/ai-competitor-market` (#14) → `docs/playable-game-roadmap` (#13).
 - **Статус PR:** PR #15–#22 остаются OPEN/Draft, `merged=false`; PR #22 направлен в #21. PR #15–#21 остаются частью незамёрженной stacked-цепочки. Слияние не выполнялось.
 - **Pinned reference:** `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22`; detailed parity contract — `docs/REFERENCE_MODEL_PARITY.md`.
@@ -20,7 +20,7 @@
 - **Уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots и атомарное сохранение квартала; собственные заводы/линии, строительство и временные контракты; проекты разработки моделей с R&D-траншами и отдельным запуском; динамические предложения трёх банков, фиксированные кредитные договоры, поквартальная амортизация и досрочное погашение; Market screen с макроэкономикой, сегментами, конкурентами, модельными предложениями и историей долей.
 - **Parity correction:** unit production cost для player и стартовых AI теперь равна actual `listPrice × productionCostRatio`; affordability использует `8 × normalized priceSensitivity`. Golden tests закрепляют все шесть profile calibrations, пять сегментов, брендовые сигналы, AI cost ratios и восемь price/budget ratios.
 - **Post-correction long-run baseline:** при 40% capacity и 5 млрд USD cumulative operating profit отрицательна у всех шести профилей; default-capital MASS_MARKET stress run остаётся ACTIVE после 40 кварталов с $179.4 млн cash. Это только один режим загрузки, не итоговая оценка стратегий.
-- **Что ещё блокирует playable release:** интерпретация capacity utilization/break-even sweep из PR #22 (CI pending), последующий price sensitivity sweep, matched сравнение игрового resolver с prototype с нормализацией учета запасов/COGS, competitor count, AI, cycles и случайных событий; сценарии роста, кризисов, expansion, R&D и кредитов; полноценные Market Research/AI прогнозы, объяснимость plan-vs-actual, instrumented/UI tests и Room recovery на эмуляторе.
+- **Что ещё блокирует playable release:** price sensitivity sweep по результатам PR #22, matched сравнение игрового resolver с prototype с нормализацией учета запасов/COGS, competitor count, AI, cycles и случайных событий; сценарии роста, кризисов, expansion, R&D и кредитов; полноценные Market Research/AI прогнозы, объяснимость plan-vs-actual, instrumented/UI tests и Room recovery на эмуляторе.
 - **Важное ограничение:** parity исправляет две общие формулы и стартовые параметры, но не делает два quarter engines идентичными. Одинаковый integer seed не задаёт парную случайность между разными PRNG и разным порядком потребления random values.
 - **Сверка с первоначальными идеями:** директор/ручной режим, контрактное производство, разные сроки разработки, базовые кредиты и базовая аналитика рынка реализованы; быстрое развитие небольшой компании требует дальнейшей проверки на разных загрузках; гоночная команда остаётся после MVP.
 ## 2. Репозиторий и ветки
@@ -462,4 +462,20 @@ Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005
 - Условия сохраняют corrected baseline: USD 5 млрд diagnostic capital, manual management, без marketing/Market Research/R&D, без покупки новых активов и проектов; player AI competition and quarter resolver остаются включёнными.
 - Логи `CAPACITY_BREAK_EVEN` содержат requested/actual utilization, produced/sold units, closing inventory, revenue, production cash spend, COGS, fixed costs, storage, obsolescence, operating profit, static-volume break-even realized unit price и closing cash.
 - Break-even unit price = округлённая вверх величина (cumulative recognized operating costs / cumulative units sold). Это бухгалтерский порог при неизменном фактическом объёме продаж; изменение цены меняет affordability, спрос и sales allocation, поэтому не является demand forecast.
-- Текущий code commit: `c8d9416e050726975e31c310d4056489d7238445`. Android CI pending; численные выводы и ссылки на успешный run добавляются после завершения проверки.
+- Проверка: [Android CI #165 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53224325062), code commit `c8d9416e050726975e31c310d4056489d7238445`; прошли unit tests, `compileDebugAndroidTestKotlin` и `assembleDebug`.
+
+
+### Capacity sweep results (CI #165)
+
+**Conditions:** USD 5bn diagnostic capital, manual management, no marketing/Market Research/R&D, one fixed seed per profile, 40 quarters, unchanged list prices. Requested and realized utilization were equal in all 24 scenarios; every unit produced was sold by the end of the horizon and closing inventory was zero. One SUV/100% run nevertheless recognized temporary storage ($290,182.35) and obsolescence ($145,091.18) costs during the horizon.
+
+| Profile | Operating profit at 40% (USD m) | 60% | 80% | 100% | Static break-even price at 100% | Current list price |
+|---|---:|---:|---:|---:|---:|---:|
+| MASS_MARKET | -69.518 | +26.184 | +121.887 | +217.589 | $16,980.09 | $17,600 |
+| FAMILY | -117.778 | -39.217 | +39.344 | +117.905 | $29,926.52 | $30,380 |
+| SUV | -211.568 | -167.337 | -123.106 | -79.165 | $39,080.51 | $38,760 |
+| SPORT | -358.093 | -371.003 | -383.912 | -396.822 | $71,094.99 | $68,320 |
+| PREMIUM | -571.277 | -657.832 | -744.387 | -830.942 | $97,670.23 | $92,160 |
+| NICHE | -166.045 | -89.902 | -13.758 | +62.385 | $76,480.20 | $77,280 |
+
+**Interpretation:** Mass Market becomes profitable by 60% utilization; Family by 80%; Niche is close to break-even at 80% and positive at 100%. SUV improves with scale but does not break even. Sport and Premium lose more as output rises, indicating negative average variable contribution at current prices under the evolving input-cost index; simply increasing utilization is not a solution for those profiles. Break-even price at fixed realized volume is an accounting diagnostic, not a price-change forecast. The next controlled step is a 90/95/100/105/110% price sensitivity sweep at 80% requested utilization.

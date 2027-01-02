@@ -105,7 +105,7 @@ Workflow: `.github/workflows/android-ci.yml`.
 
 ## 10.1. Текущий вертикальный срез
 
-На 2027-01-02 stacked feature-chain включает `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. PR #15–#21 остаются OPEN/Draft и не слиты. PR #21 направлен в `feature/multi-year-balance`.
+На 2027-01-02 stacked feature-chain включает `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. PR #15–#22 остаются OPEN/Draft и не слиты. PR #21 направлен в `feature/multi-year-balance`; PR #22 направлен в `feature/reference-model-parity`.
 
 `main` и `dev` остаются на исходном scaffold commit; не считать реализацию интегрированной в `dev` только потому, что существует stacked-цепочка. Следующую зависимую работу вести от актуальной родительской feature-ветки. Не выполнять merge автоматически.
 
@@ -211,5 +211,16 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 - Pinned reference commit: `fbab5fd0707ba4cb573ff11b1a3005f37b82be22`.
 - CI #164 SUCCESS passed 158 unit tests, `compileDebugAndroidTestKotlin` and `assembleDebug`.
 - At 40% capacity/no marketing/no research, all profile strategies show negative cumulative operating profit over 10 years; default $250m Mass Market stress remains active through Q40 with about $179.4m cash.
-- Do not adjust initial strategy coefficients based only on this run. Add a capacity utilization sweep (40/60/80/100%), price sensitivity sweep and break-even decomposition first.
+- Draft PR #22 adds the capacity utilization sweep (40/60/80/100%) and static-volume accounting break-even output; code commit `c8d9416e050726975e31c310d4056489d7238445` is awaiting Android CI.
+- Review every `CAPACITY_BREAK_EVEN` log row before changing coefficients. Separate recognized COGS and fixed/holding/write-down expense from production cash spend and closing inventory. Static break-even unit price assumes actual units sold remain unchanged; a real price change modifies affordability and demand.
+- Follow with a price sensitivity sweep, then matched prototype scenarios. Same-seed outcomes are not paired across engines.
 - Compare ledgers after isolating production cash cost, COGS, inventory capitalization, fixed operating costs, storage and obsolescence. Only then add a matched prototype harness for common player + competitor inputs.
+
+## Capacity utilization / break-even sweep requirements
+
+- Cover all six strategy profiles at requested output levels 40%, 60%, 80% and 100% of current active capacity; use fixed seeds and a 40-quarter horizon.
+- Keep the comparison controls explicit: player manual management, no marketing/research/R&D, no new assets, fixed starting capital, and the same market/AI resolver.
+- Report requested target separately from realized utilization, because cash affordability and active production sources may reduce actual output.
+- Keep production cash spend separate from COGS: unsold production remains inventory and changes cash conversion and inventory book value without immediately entering operating profit.
+- Calculate static-volume break-even only as a transparent accounting diagnostic (recognized operating costs / actual sales). Do not present it as a new price recommendation or a demand forecast.
+- CI must pass unit tests, androidTest Kotlin compilation and debug APK assembly. Record the exact tested code commit and CI run before publishing conclusions.

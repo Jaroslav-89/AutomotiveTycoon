@@ -116,9 +116,9 @@ RoomGameRepository сохраняет GameState, AI-компании, randomStat
 Перед началом следующей задачи:
 
 1. Прочитать `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP_TO_PLAYABLE_GAME.md`, `docs/ECONOMIC_MODEL_MIGRATION.md`, `docs/REFERENCE_MODEL_PARITY.md` и этот workflow.
-2. Повторно проверить GitHub branches, PR #15–#21, head/base SHA и завершённые CI runs.
+2. Повторно проверить GitHub branches, PR #15–#23, head/base SHA и завершённые/текущие CI runs; особенно сверить PR #23 head и CI #169.
 3. Проверить исходный код родительской ветки и актуальный head, не полагаться только на текст предыдущего чата.
-4. CI #164 SUCCESS подтвердил corrected parity branch и повторную десятилетнюю матрицу. PR #20 таблица относится к состоянию до formula correction.
+4. CI #168 SUCCESS подтвердил 30-сценарную price sweep на code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd`. Текущий PR #23 head `73d82af7eaedff0791717ed1c1b0b4c7b25536b2` добавляет assertions на demand/sales/inventory response; проверить CI #169 до заявления о полном прохождении. CI #167 был отменён concurrency при следующем push. CI #164 ранее подтвердил corrected parity branch; PR #20 таблица относится к состоянию до formula correction.
 5. После нового baseline проектировать matched scenarios с pinned prototype, отдельно выравнивая competitor roster, unit economics, exogenous cycles и accounting. Одинаковый seed между разными PRNG не является парной случайностью.
 6. Далее — рост/кризисы/ценовые войны/заводы/R&D/кредиты; после этого Market Research/AI, plan-vs-actual explainability и release hardening.
 7. После каждой задачи обновлять состояние, roadmap и технические/UI-документы, если они затронуты; PR оставлять Draft, merge не выполнять без прямого указания пользователя.

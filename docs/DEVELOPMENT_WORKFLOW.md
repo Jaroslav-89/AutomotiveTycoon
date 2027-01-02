@@ -105,25 +105,23 @@ Workflow: `.github/workflows/android-ci.yml`.
 
 ## 10.1. Текущий вертикальный срез
 
-На 2027-01-02 текущая feature-цепочка заканчивается на `feature/product-development` (Draft PR #17), stacked поверх `feature/production-assets` (Draft PR #16), `feature/room-persistence` (Draft PR #15) и `feature/ai-competitor-market` (Draft PR #14). PR #15–#17 остаются открытыми Draft и не слиты; PR #17 направлен в PR #16.
+На 2027-01-02 stacked feature-chain включает `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (Draft PR #19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. Все PR #15–#20 остаются OPEN/Draft и не слиты. PR #20 должен быть направлен в `feature/market-analytics`.
 
-`main` и `dev` пока содержат исходный scaffold commit; не считать реализацию интегрированной в `dev` только потому, что существует stacked-цепочка. Следующую зависимую работу вести от актуальной родительской feature-ветки. Не выполнять merge автоматически.
+`main` и `dev` остаются на исходном scaffold commit; не считать реализацию интегрированной в `dev` только потому, что существует stacked-цепочка. Следующую зависимую работу вести от актуальной родительской feature-ветки. Не выполнять merge автоматически.
 
-RoomGameRepository является production adapter; InMemoryGameRepository оставлен для unit tests. Room сохраняет полный GameState (включая AI-компании/randomState), planning session/review, YTD spending и report history. Quarter commit должен атомарно сохранять новое состояние, updated session и QuarterReport одной Room transaction. Schema v1 — первая durable schema; destructive migrations запрещены, будущие версии требуют явных migration и migration tests.
+RoomGameRepository сохраняет GameState, AI-компании, randomState, planning session/review, YTD spending и report history. Quarter commit должен атомарно сохранять новое GameState, updated session и QuarterReport одной Room transaction. Schema v1 — первая durable schema; destructive migrations запрещены, будущие версии требуют явных migration и migration tests.
 
 ## 10.2. Передача контекста в новый чат
 
 Перед началом следующей задачи:
 
 1. Прочитать `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP_TO_PLAYABLE_GAME.md` и этот workflow.
-2. Повторно проверить GitHub branches, PR #1–#14, head/base SHA и завершённые CI runs.
-3. Проверить исходный код родительской ветки; не полагаться только на текст предыдущего чата.
-4. Следующий рекомендуемый feature slice — dynamic loans: кредитные предложения, договоры с датами/ставками/сроками, график процентов и погашения основного долга, а также проверка платёжеспособности.
-5. Затем завершить market/finance UI, долгосрочный баланс и release hardening; после этого расширять поставщиков, компоненты и экономику эксплуатации заводов.
-6. Сохранять единый command contract и validator/executor для player/director/AI; pending предложения не должны исполняться.
-7. После задачи обновить состояние, дорожную карту и затронутые технические/UI документы; PR оставить Draft, merge не выполнять без прямого запроса пользователя.
-
-
+2. Повторно проверить GitHub branches, PR #15–#20, head/base SHA и завершённые CI runs.
+3. Проверить исходный код родительской ветки и актуальный head, не полагаться только на текст предыдущего чата.
+4. Продолжить multi-year balance: зафиксировать результат текущей сценарной матрицы и построить matched сравнения с pinned reference model; добавить рост, кризис, ценовую войну, инвестиции/R&D и кредитные сценарии.
+5. Далее развивать Market Research/AI, объяснимость plan-vs-actual отчётов и release hardening (эмулятор, Room reopen/force-stop, UI tests, onboarding). Не начинать поставщиков/комплектующие до стабилизации playable loop.
+6. Сохранять единый QuarterOrders command contract и общий validator/executor для player/director/AI; pending предложения не должны исполняться.
+7. После каждой задачи обновлять состояние, roadmap и технические/UI-документы, если они затронуты; PR оставлять Draft, merge не выполнять без прямого указания пользователя.
 
 ## Management plan and director succession checks
 
@@ -187,3 +185,14 @@ PR #18 (branch `feature/dynamic-loans`) is stacked on PR #17 / `feature/product-
 ## Market analytics vertical
 
 PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynamic-loans`. Keep it Draft and do not merge until the user explicitly requests integration. The analytics aggregation must filter persisted QuarterReport data by active `saveId`, preserve chronological ordering, and distinguish current `MarketState` values from realized last-quarter sales. Tests cover new-world empty state, quarter result aggregation, competitor/segment shares and the eight-quarter history window.
+
+
+## Multi-year scenario regression requirements
+
+- Long-run tests use explicit fixed seeds and record the full report sequence plus final GameState; identical state/order/seed inputs must replay identically.
+- Every resolved quarter must reconcile revenue, COGS, operating profit, production cash spend, interest, principal repayment and closing cash. Bankruptcy is an explicit terminal transition.
+- Production cannot exceed requests, active asset capacity or affordable cash; sales cannot exceed demand or opening inventory plus actual output.
+- Player and AI sales must reconcile to industry sales; market shares must remain finite/in-range and sum to 1 when industry sales are positive. Segment preference weights must normalize to 1.
+- Scenario baselines must state horizon, starting capital, profile, target segment, director/manual mode, market-research/marketing policy, production target and seed. Never compare two scenario outputs without checking these inputs.
+- Reference-model metrics are not balance targets unless starting conditions and modeled mechanics are matched. Explain structural differences before tuning coefficients; preserve a pinned prototype commit and cite it in the scenario report.
+- Android CI must complete \`testDebugUnitTest\`, \`compileDebugAndroidTestKotlin\` and \`assembleDebug\`; a pending run is not successful validation.

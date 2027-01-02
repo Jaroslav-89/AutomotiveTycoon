@@ -64,7 +64,7 @@ Game CI #180:
 
 1. Market Research parent PR #26 is validated by Android CI #191 on SHA `f1daa6a481e14f50016cf25153400039443e1ec3`.
 2. Review the forecast UX and assumptions. Next, add explanations of the factors behind segment demand and compare forecast vs actual QuarterReport; store per-quarter forecast snapshots only if they add durable gameplay value.
-3. Verify Android CI #195 for PR #27 on code SHA `0060e75c5546c1f9ca1ec3189e2a82887c285fa9`; then extend AI with R&D/new model launch, factory/capacity investment and credit decisions.
+3. Verify Android CI #196 for PR #27 on corrected code SHA `324b96c1c5f2db17bb1c6d9ab8b9570a7462140d`; then extend AI with R&D/new model launch, factory/capacity investment and credit decisions.
 4. Continue report explainability and onboarding/release hardening.
 5. Keep PR #27 stacked on PR #26 / PR #25 and Draft; no merging without explicit approval.
 

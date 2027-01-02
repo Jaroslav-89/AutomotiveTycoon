@@ -42,13 +42,13 @@ class VehicleArchitectureTest {
     fun sharedPlatformPowertrainTransmissionAndComponentsReduceThreeModelEngineeringCost() {
         val quote = VehicleArchitectureReuseEstimator.estimate(architecture(), modelCount = 3)
 
-        assertEquals(Money.fromMajorUnits(180_000_000L, CurrencyCode.USD),
+        assertEquals(Money.fromMajorUnits(540_000_000L, CurrencyCode.USD),
             quote.independentProgrammeCost)
-        assertEquals(Money.fromMajorUnits(89_800_000L, CurrencyCode.USD),
+        assertEquals(Money.fromMajorUnits(269_600_000L, CurrencyCode.USD),
             quote.sharedArchitectureCost)
-        assertEquals(Money.fromMajorUnits(90_200_000L, CurrencyCode.USD),
+        assertEquals(Money.fromMajorUnits(270_400_000L, CurrencyCode.USD),
             quote.estimatedSavings)
-        assertEquals(Money.fromMajorUnits(29_933_333L, CurrencyCode.USD),
+        assertEquals(Money.fromMajorUnits(89_866_667L, CurrencyCode.USD),
             quote.averageSharedCostPerModel)
     }
 

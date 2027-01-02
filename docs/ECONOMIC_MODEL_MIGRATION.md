@@ -189,6 +189,8 @@ The research tier currently carries the prototype's forecast-accuracy and nomina
 
 CI [#157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) подтвердил тестовую матрицу. В `app/build.gradle.kts` включён вывод `standardOut`/`standardError`; [CI #158 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53221322710) подтвердил настройку. Оба запуска прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`.
 
+**Historical pre-correction baseline from PR #20.** These figures were generated before the production-cost and affordability fixes in `feature/reference-model-parity`. Keep them only as a historical comparison; rerun the matrix before drawing current balance conclusions.
+
 Контролируемый baseline, 40 кварталов, USD, стартовый капитал 5 млрд, manual, без marketing/Market Research, production order 40% мощности (суммы накоплены за 40 кварталов; final share — доля в последнем квартале):
 
 | Profile / segment | Seed | Revenue (USD bn) | Cumulative operating profit (USD m) | Closing cash (USD bn) | Final player share |
@@ -209,3 +211,18 @@ CI [#157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/5
 В двух seed каждого профиля накопленная operating profit отрицательна в MASS_MARKET/FAMILY/SUV и положительна в SPORT/PREMIUM/NICHE. Это наблюдение относится только к зафиксированному тестовому сценарию: оно не доказывает превосходство одного профиля и не учитывает активное развитие компании.
 
 При default capital 250 млн, MASS_MARKET/ECONOMY, seed 8401, с теми же manual/no marketing/no research/40%-capacity правилами игрок банкротится в Q31. Данный результат фиксирует текущую стресс-точку, но не является целевым порогом: необходимо отдельно проверять причины cash burn и matched reference model.
+
+
+## 12. Reference-model parity audit and formula corrections (Draft PR #21)
+
+Pinned reference commit: \`fbab5fd0707ba4cb573ff11b1a3005f37b82be22\`.
+
+The audit found and fixes two formula translation differences:
+1. Prototype unit production cost is \`actual offer price × productionCostRatio\`. The game initialized cost from segment reference price. The fixed factory now derives player and starting AI cost from their actual \`listPrice\`, rounding once at the currency minor-unit boundary. In MASS_MARKET this changes unit cost from $17,800 to $15,664 for a $17,600 list price.
+2. Prototype affordability uses exponent \`4 × raw priceElasticity × (offerPrice / buyerBudget − 1)\`. The game stores \`priceSensitivity = raw elasticity / 2\`; its equivalent coefficient is therefore \`8 × priceSensitivity\`. The old coefficient 4 reduced sensitivity to half the pinned prototype.
+
+Golden tests now pin all six profile parameter sets, all five starting market segments, initial brand values, player/AI list-price/cost relationships and the affordability response curve. See \`docs/REFERENCE_MODEL_PARITY.md\` for detailed source files and known structural differences.
+
+The previous section's ten-year numeric results are explicitly pre-correction. They remain useful as a record of what CI #158 tested, but they must not be used to judge strategy balance after PR #21. A fresh matrix on the corrected branch is required.
+
+The audit also identifies intentional non-parity: company count and AI roster, deterministic AI policy, market-cycle process, auto refresh/learning, entry/events, physical factories/contracts, and the difference between cash production spending and inventory/COGS accounting. These need aligned scenario adapters and ledger normalization before comparing long-run totals.

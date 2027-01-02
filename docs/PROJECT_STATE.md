@@ -12,9 +12,9 @@
 
 - **Текущая feature-ветка:** `feature/multi-year-balance`, stacked поверх `feature/market-analytics`. Кодовый коммит сценарных тестов: `5970e0e17675f52a4d8d504bb4923a63db708857`.
 - **Стек:** `feature/multi-year-balance` (Draft PR #20, base `feature/market-analytics`) → `feature/market-analytics` (Draft PR #19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) → `feature/ai-competitor-market` (#14) → `docs/playable-game-roadmap` (#13).
-- **Статус PR:** PR #15–#19 проверены в GitHub и остаются OPEN/Draft, `merged=false`; #20 создаётся после CI и документации. Слияние не выполнялось.
+- **Статус PR:** PR #15–#20 проверены в GitHub и остаются OPEN/Draft, `merged=false`; PR #20 (#19 parent) направлен из `feature/multi-year-balance` в `feature/market-analytics`. Слияние не выполнялось.
 - **Последний проверенный market analytics CI:** [run #156 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53218673052) на code commit `cd1284502ba185a2aaa12f27fb8485022a6e6c0e`.
-- **Multi-year CI:** [run #157](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) проверяет commit `5970e0e17675f52a4d8d504bb4923a63db708857`; на момент этого обновления выполняется. Итоговый статус будет записан после завершения.
+- **Multi-year CI:** [run #157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) проверил code commit `5970e0e17675f52a4d8d504bb4923a63db708857`; прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`.
 - **`main` и `dev`:** остаются на исходном scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка не интегрирована в `dev`.
 - **Уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots и атомарное сохранение квартала; собственные заводы/линии, строительство и расширение, временные контракты; базовые проекты разработки моделей с R&D-траншами и отдельным запуском; динамические предложения трёх банков, фиксированные кредитные договоры, квартальная амортизация и досрочное погашение; Market screen с макроэкономикой, сегментами, конкурентами, модельными предложениями и историей долей за восемь кварталов.
 - **Новая диагностическая основа:** PR #20 добавляет десятилетнюю матрицу повторяемости для шести стратегических профилей и двух seed на каждый профиль, квартальные финансовые/производственные/рыночные инварианты и стресс-сценарий стандартного стартового капитала.
@@ -194,7 +194,7 @@
 
 ## 10. Текущие Pull Requests
 
-Последняя проверка GitHub: 2027-01-02. Все указанные PR остаются OPEN и Draft, `merged=false`; merge не выполнялся.
+Последняя проверка GitHub: 2027-01-02. Текущая stacked-цепочка PR #15–#20 остаётся OPEN и Draft, `merged=false`; PR #1–#14 в таблице ниже сохранены как исторические ссылки. Merge не выполнялся.
 
 | PR | Ветка | Base | Содержание |
 |---|---|---|---|
@@ -217,6 +217,7 @@
 | [#17](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/17) | `feature/product-development` | `feature/production-assets` | Проекты разработки моделей и R&D |
 | [#18](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/18) | `feature/dynamic-loans` | `feature/product-development` | Динамическое кредитование и финансовый экран |
 | [#19](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/19) | `feature/market-analytics` | `feature/dynamic-loans` | Аналитика рынка, конкурентов, моделей и история долей |
+| [#20](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/20) | `feature/multi-year-balance` | `feature/market-analytics` | Десятилетняя сценарная матрица и экономические regression checks |
 
 - PR #12 head SHA: `54538fdd2c3c554b2d84bc4b1a44bdfb0b07b487`.
 - CI run #53193812421 — SUCCESS для предыдущего single-company code slice: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53193812421.
@@ -379,3 +380,11 @@ CI [run #156 — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/action
 ### Ограничения
 
 Это первая аналитическая версия на фактических данных модели. Пока нет сценарных прогнозов/диапазонов неопределённости, динамики цен и выручки по истории, влияния уровня Market Research на раскрываемые показатели, трендов узнаваемости/лояльности и углублённой аналитики продуктовых запусков. Следующий приоритет — многолетние economic scenarios и сверка с reference mathematical model.
+
+## Multi-year balance regression baseline (Draft PR #20, 2027-01-02)
+
+`LongRunEconomicScenarioTest` adds a 40-quarter / 10-year reproducibility matrix with six profile/segment pairs and two deterministic seeds per pair. Controlled scenarios use manual management, no marketing or market research, production orders at 40% of current capacity and 5bn diagnostic starting capital. A separate default-capital stress scenario (250m, MASS_MARKET/ECONOMY, seed 8401) checks deterministic solvency termination.
+
+Each quarter checks the P&L/net-cash-flow formulas, closing cash reconciliation, capacity and production constraints, sales/inventory accounting, player/AI industry sales and market shares, normalized preference weights and finite macro indices. The same scenarios are run twice and compare all report snapshots and final states.
+
+CI [#157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) passed unit tests, androidTest compilation and debug APK assembly. The test log confirms a successful build, but Gradle does not print captured test println output in the job log; numeric scenario lines are therefore not recorded here. This is a regression harness only: balance validation still requires matched reference-model cases and explicit expansion/crisis/R&D/loan scenarios.

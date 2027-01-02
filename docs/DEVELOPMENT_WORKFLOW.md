@@ -121,26 +121,32 @@ Workflow: `.github/workflows/android-ci.yml`.
 - Не разбивать проект на Gradle-модули до появления стабильной границы, которую действительно выгодно собирать отдельно.
 
 
-## 10.1. Текущий вертикальный срез
+## 10.1. Текущая интеграционная структура
 
-На 2027-01-02 stacked feature-chain включает `feature/price-sensitivity-analysis` (Draft PR #23) → `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. PR #15–#30 остаются OPEN/Draft и не слиты. PR #21 направлен в `feature/multi-year-balance`; PR #22 направлен в `feature/reference-model-parity`; PR #23 направлен в `feature/capacity-break-even-analysis`; PR #24 направлен в `feature/price-sensitivity-analysis`; PR #28 — в `feature/ai-competitor-strategies`; PR #29 — в `feature/ai-competitor-product-development`; PR #30 — в `feature/ai-competitor-factory-investment`.
+Проверенная основа текущей игры — feature/ai-competitor-financing, Draft PR #30, head SHA cd619b685ed4b16c28410e2cba8d774f64e73d56. PR #15–#30 остаются открытыми Draft и не слиты; main/dev остаются на scaffold commit.
 
-`main` и `dev` остаются на исходном scaffold commit; не считать реализацию интегрированной в `dev` только потому, что существует stacked-цепочка. Следующую зависимую работу вести от актуальной родительской feature-ветки. Не выполнять merge автоматически.
+Новая umbrella integration branch — feature/player-first-integration, Draft PR #31, base feature/ai-competitor-financing. Параллельные feature branches создаются sibling-ветками от актуальной вершины этой integration branch; их Draft PR направляются в feature/player-first-integration.
 
-RoomGameRepository сохраняет GameState, AI-компании, randomState, planning session/review, YTD spending и report history. Quarter commit должен атомарно сохранять новое GameState, updated session и QuarterReport одной Room transaction. Schema v1 — первая durable schema; destructive migrations запрещены, будущие версии требуют явных migration и migration tests.
+Player-first Wave 1: W1 feature/player-production-management; W2 feature/player-growth-paths; W3 feature/vehicle-engineering-lifecycle; W4 feature/player-motorsport-management. Wave 2: W5 feature/player-finance-corporate-development; W6 feature/player-management-analytics. Подробности и prompts — docs/PARALLEL_DEVELOPMENT_PLAN.md.
 
-## 10.2. Передача контекста в новый чат
+Не создавать независимые ветки от dev/main, потому что они не содержат текущую реализацию. Не направлять sibling PR друг в друга.
 
-Перед началом следующей задачи:
+## 10.2. Передача контекста и координация параллельных чатов
 
-1. Прочитать `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP_TO_PLAYABLE_GAME.md`, `docs/ECONOMIC_MODEL_MIGRATION.md`, `docs/REFERENCE_MODEL_PARITY.md`, `docs/NEXT_CHAT_PROMPT.md` и этот workflow.
-2. Повторно проверить GitHub branches, PR #15–#24, head/base SHA и завершённые/текущие CI runs; сверить PR #24 (base PR #23) и [CI #177 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53230838500) на code SHA `077230fea1e752366a70d3ee5f00a65171bff847`, а также родительский [CI #170](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53227470739). В PR #24 после CI добавлялись только документационные коммиты; проверить, что Kotlin diff остался тем же.
-3. Проверить исходный код родительской ветки и актуальный head, не полагаться только на текст предыдущего чата.
-4. CI #168 SUCCESS подтвердил 30-сценарную price sweep на code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd`. Assertion commit `73d82af7eaedff0791717ed1c1b0b4c7b25536b2` не прошёл CI #169: для PREMIUM при цене 140% спрос (178,799) всё ещё превышал выпуск (150,800), поэтому конечного запаса не возникало. Текущий code commit `cff0ce8a7aa3242532a1facac1743bcc29e81eb9` перенёс общий порог inventory assertion на 160%; CI #170 SUCCESS подтвердил price sensitivity test, `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`. CI #167 был отменён concurrency при следующем push. CI #164 ранее подтвердил corrected parity branch; PR #20 таблица относится к состоянию до formula correction.
-5. PR #24 (`feature/reference-offer-attractiveness-parity`) извлёк `offerAttractiveness` из resolver в общий pure helper и добавил reference formula checks: шесть профилей × восемь price/reference ratios (`0.40`, `0.70`, `0.85`, `1.00`, `1.15`, `1.30`, `1.60`, `2.50`, включая обе priceFit clamp boundaries) × пять model ages (`0`, `12`, `36`, `72`, `100` кварталов); отдельная проверка сегментного распределения на двух ECONOMY offers. CI #175 упал на compile error `Unresolved reference toMajorUnits` после выноса helper; private resolver extension перенесён в общий `QuarterEconomyMath` (commits `0ba3af3`/`077230f`). Исправленный code commit `077230fea1e752366a70d3ee5f00a65171bff847` прошёл [CI #177 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53230838500): оба `ReferenceOfferAttractivenessParityTest`, `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug` successful. Сверка ограничена нулевым specialization experience; брендовые сигналы в тесте явно нормализуются по prototype initial-brand formula. Игра распределяет целых покупателей largest-remainder методом, в отличие от prototype per-company truncation, поэтому сравнение допускает до одного покупателя на оффер.
-6. После нового baseline проектировать matched scenarios с pinned prototype, отдельно выравнивая competitor roster, unit economics, exogenous cycles и accounting. Одинаковый seed между разными PRNG не является парной случайностью.
-7. Market Research forecast — первый функциональный срез в Draft PR #26; дальше — объяснение факторов и forecast-vs-actual, затем AI marketing/research/R&D/investments, рост/кризисы/ценовые войны и release hardening.
-8. После каждой задачи обновлять состояние, roadmap и технические/UI-документы, если они затронуты; PR оставлять Draft, merge не выполнять без прямого указания пользователя.
+Перед началом любой задачи перечитать README, PROJECT_STATE, ROADMAP, DEVELOPMENT_WORKFLOW, GAME_DESIGN, TECHNICAL_ARCHITECTURE, ECONOMIC_MODEL_MIGRATION, REFERENCE_MODEL_PARITY, NEXT_CHAT_PROMPT и PARALLEL_DEVELOPMENT_PLAN. Затем проверить GitHub branches, PR, точные head/base SHA и CI jobs.
+
+Для player-first workstreams:
+1. Получить актуальный SHA feature/player-first-integration.
+2. Создать собственную sibling branch от этого SHA; не использовать чужую workstream branch как базу.
+3. Держаться своей зоны файлов, определённой в docs/PARALLEL_DEVELOPMENT_PLAN.md.
+4. Shared kernel не менять: core GameState/Company/Brand/VehicleModel; общие quarter resolver/report/order/management models; persistence/Room/snapshots; app navigation/Koin; global MarketAnalytics.
+5. Не создавать дублирующие состояния, бухгалтерию или quarter resolver. Все необходимые общие изменения записывать в уникальный docs/workstreams/<slug>.md integration note.
+6. Обновить уникальный workstream документ, выполнить unit tests и полный Gradle pipeline, открыть Draft PR в feature/player-first-integration.
+7. Координирующий чат проверяет и последовательно интегрирует PR в общую branch, подключает shared kernel, консолидирует общие документы и повторно запускает pipeline.
+8. Внутреннее включение sibling PR в integration branch не означает разрешение на merge umbrella PR #31 в feature/ai-competitor-financing, dev или main.
+
+Текущие подтверждённые результаты PR #27–#30 и exact tested SHA находятся в docs/NEXT_CHAT_PROMPT.md; при расхождении GitHub имеет приоритет.
+
 ## Management plan and director succession checks
 
 - Keep `QuarterOrders` as the sole quarterly command contract; annual plans add guardrails and do not duplicate product/brand orders.

@@ -105,7 +105,7 @@ Workflow: `.github/workflows/android-ci.yml`.
 
 ## 10.1. Текущий вертикальный срез
 
-На 2027-01-02 stacked feature-chain включает `feature/price-sensitivity-analysis` (Draft PR #23) → `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. PR #15–#24 остаются OPEN/Draft и не слиты. PR #21 направлен в `feature/multi-year-balance`; PR #22 направлен в `feature/reference-model-parity`; PR #23 направлен в `feature/capacity-break-even-analysis`; PR #24 направлен в `feature/price-sensitivity-analysis`.
+На 2027-01-02 stacked feature-chain включает `feature/price-sensitivity-analysis` (Draft PR #23) → `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. PR #15–#29 остаются OPEN/Draft и не слиты. PR #21 направлен в `feature/multi-year-balance`; PR #22 направлен в `feature/reference-model-parity`; PR #23 направлен в `feature/capacity-break-even-analysis`; PR #24 направлен в `feature/price-sensitivity-analysis`; PR #28 — в `feature/ai-competitor-strategies`; PR #29 — в `feature/ai-competitor-product-development`.
 
 `main` и `dev` остаются на исходном scaffold commit; не считать реализацию интегрированной в `dev` только потому, что существует stacked-цепочка. Следующую зависимую работу вести от актуальной родительской feature-ветки. Не выполнять merge автоматически.
 
@@ -148,12 +148,14 @@ RoomGameRepository сохраняет GameState, AI-компании, randomStat
 - Report totals reconcile with product-level totals, operating profit and cash-flow formulas; repeated report insertion for one saveId/period is rejected.
 - The same quarter cannot resolve twice. Calendar advancement requires REPORT plus a saved report and applies due director appointments before new planning starts.
 - Every active non-player company must receive a deterministic policy plan from the same pre-surprise GameState as the player plan; execute it through the shared validator/executor with explicit companyId scope. Bankrupt companies must not create new offers or receive a new settlement.
-- Current limitations (one player-controlled company plus AI competitors, approximate overhead, preset production/project parameters, no detailed suppliers/components/workforce, no loans, Room schema v1 without future migration set, profile-driven price/output/marketing/research AI plus AI R&D/new-product launch (capex, contract expansion and lending still future)) must remain visible in docs and report warnings.
+- AI factory policy must be deterministic and consume no random draws; cash reserves, recurring fixed costs, upfront capex and contract duration must be tested separately.
+- New line/contract capacity may enter current-quarter AI orders; construction capacity must remain unavailable until the existing factory lifecycle activates it. Capex must reduce cash flow but remain outside operating profit.
+- Current limitations (one player-controlled company plus AI competitors, approximate overhead, preset production/project parameters, no detailed suppliers/components/workforce, no AI lending, Room schema v1 without future migration set, profile-driven AI plus AI R&D/new-product launch and AI capex/contract expansion) must remain visible in docs and report warnings.
 ## Room persistence test requirements
 
 - GameState snapshot round-trip preserves all AI companies, brands, products/inventory, market segments, directors/appointments, saveId and exact randomState.
 - Planning-session round-trip preserves pending/accepted/edited/declined proposal responses, approved decisions, source/audit metadata and YTD spending.
-- QuarterReport round-trip preserves player product/segment details, competitor aggregates and market-share reconciliation.
+- QuarterReport round-trip preserves player product/segment details, competitor aggregates and market-share reconciliation, including optional AI R&D and capital investment fields with backward-compatible zero fallbacks.
 - Slot tests cover create/list/load/delete/active-slot fallback and no cross-slot leakage.
 - Instrumented Room tests cover durable reopen, atomic quarter commit and duplicate-commit rejection; emulator execution is required before claiming process-death recovery.
 ## Production assets test requirements
@@ -163,6 +165,8 @@ RoomGameRepository сохраняет GameState, AI-компании, randomStat
 - An active contract contributes capacity and recurring quarterly fee only inside its effective period; its variable production cost uses the configured multiplier.
 - Resolver processes cheaper capacity sources first, caps output by requested units, available source capacity and remaining cash, and reports own/contracted capacity/output separately.
 - Building a factory or adding a line deducts the correct investment and rejects insufficient cash or assets owned by another company.
+- AI capacity policy selects line, short contract or factory from the same no-surprise demand/inventory projection; protects liquidity reserves and creates no overlapping construction commitments.
+- AI line/contract investments increase same-quarter production capacity, while a new factory contributes no capacity until construction completes; competitor capex is reported and round-trips through old/new report JSON.
 - When the first factory is built in a legacy save, convert the old company quota into an operational legacy facility/line so no existing capacity disappears.
 - GameState and QuarterReport snapshot round trips preserve production assets and source breakdown; legacy JSON without production fields must still decode using the quota fallback.
 ## Product development test requirements

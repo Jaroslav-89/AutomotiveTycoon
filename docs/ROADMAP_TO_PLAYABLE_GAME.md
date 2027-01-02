@@ -349,4 +349,4 @@ All 24 scenarios realized requested output utilization and sold cumulative produ
 - Revised matrix: six profiles × five initial-price levels (100%, 120%, 140%, 160%, 200%) × 40 quarters, at 100% requested production capacity.
 - Controls: USD 5bn diagnostic capital, manual orders, no marketing/Market Research/R&D/new assets, one fixed seed per profile.
 - Price resets from original starting price every quarter, preventing compounding. The test records allocated demand, unserved allocated demand, sales fill rate, actual output/utilization, peak inventory and inventory unit-quarters, costs, operating profit, market share and cash.
-- Updated code commit `390b3dece72c154f8fb1f096973a371e18b0010c`; Android CI #167 pending. This tests dynamic price/volume trade-offs and remains distinct from static-volume break-even prices in PR #22.
+- Final code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd`; Android CI #168 pending. CI #167 belonged to the prior test revision, which still restricted the allowed price multiplier to 120%. This tests dynamic price/volume trade-offs and remains distinct from static-volume break-even prices in PR #22.

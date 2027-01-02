@@ -46,8 +46,7 @@ object AiFactoryInvestmentPolicy {
         val capacity = state.productionCapacityFor(companyId, state.calendar)
         val projectedNeed = AiCompetitorManagementPolicy.projectedProductionNeed(state, companyId)
         val gap = (projectedNeed - capacity.totalCapacityUnits).coerceAtLeast(0L)
-        val minimumGap = maxOf(MINIMUM_GAP_UNITS, capacity.totalCapacityUnits / 20L)
-        if (gap < minimumGap) return null
+        if (gap < MINIMUM_GAP_UNITS) return null
 
         val facilities = state.factoryFacilities.values
             .filter { it.companyId == companyId }

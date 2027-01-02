@@ -32,7 +32,14 @@ object AiCompetitorManagementPolicy {
         val preferredResearch: MarketResearchLevel
     )
 
-    fun approvedPlan(state: GameState, companyId: CompanyId): ApprovedManagementPlan {
+    fun approvedPlan(
+        state: GameState,
+        companyId: CompanyId,
+        additionalCapacityUnits: Long = 0L
+    ): ApprovedManagementPlan {
+        require(additionalCapacityUnits >= 0L) {
+            "Additional AI production capacity cannot be negative."
+        }
         require(state.phase == GamePhase.PLANNING) {
             "AI company policies can only create orders during planning."
         }
@@ -59,6 +66,9 @@ object AiCompetitorManagementPolicy {
 
         // Price is anchored to the profile's segment position rather than
         // compounded quarter after quarter. The 1.5% step limit avoids abrupt changes.
+        val plannedPrices = products.associate { product ->
+            product.id to plannedPrice(product, state, strategy)
+        }
         val projection = productionProjection(
             state = state,
             company = company,
@@ -68,7 +78,10 @@ object AiCompetitorManagementPolicy {
         )
         val expectedDemandByProduct = projection.expectedDemandByProduct
         val desiredProductionByProduct = projection.desiredProductionByProduct
-        val availableCapacity = capacityByCompany[companyId] ?: 0L
+        val availableCapacity = saturatingAdd(
+            capacityByCompany[companyId] ?: 0L,
+            additionalCapacityUnits
+        )
         val requestedUnits = allocateProduction(
             desiredProductionByProduct = desiredProductionByProduct,
             capacityUnits = availableCapacity

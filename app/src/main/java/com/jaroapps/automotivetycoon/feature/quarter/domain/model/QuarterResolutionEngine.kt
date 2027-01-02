@@ -131,10 +131,30 @@ object QuarterResolutionEngine {
                 "Every matched competitor plan must target the current quarter."
             }
         }
+        // Capacity commitments and plans are based on the same pre-surprise snapshot.
+        val aiFactoryInvestments = if (matchedInputs == null && aiFactoryInvestmentEnabled) {
+            activeCompetitorIds.mapNotNull { companyId ->
+                AiFactoryInvestmentPolicy.investmentDecision(state, companyId)
+            }
+        } else {
+            emptyList()
+        }
+        val additionalCapacityByCompany = aiFactoryInvestments.associate { decision ->
+            decision.companyId to when (decision) {
+                is AiFactoryInvestmentDecision.ExpandLine -> decision.line.capacityUnitsPerQuarter
+                is AiFactoryInvestmentDecision.SignContract -> decision.contract.capacityUnitsPerQuarter
+                // A new plant is not operational until its construction delay has elapsed.
+                is AiFactoryInvestmentDecision.BuildFactory -> 0L
+            }
+        }
         activeCompetitorIds.forEach { companyId ->
             val aiPlan = matchedInputs?.competitorPlans?.get(companyId)
                 ?: if (matchedInputs == null) {
-                    AiCompetitorManagementPolicy.approvedPlan(state, companyId)
+                    AiCompetitorManagementPolicy.approvedPlan(
+                        state = state,
+                        companyId = companyId,
+                        additionalCapacityUnits = additionalCapacityByCompany[companyId] ?: 0L
+                    )
                 } else {
                     error("Matched fixture is missing competitor plan for " + companyId.value)
                 }
@@ -162,14 +182,6 @@ object QuarterResolutionEngine {
         }
         val aiDevelopmentProjectsByCompany = aiDevelopmentProjects.groupBy { it.companyId }
 
-        // Every AI competitor decides on capacity from the shared pre-surprise snapshot.
-        val aiFactoryInvestments = if (matchedInputs == null && aiFactoryInvestmentEnabled) {
-            activeCompetitorIds.mapNotNull { companyId ->
-                AiFactoryInvestmentPolicy.investmentDecision(state, companyId)
-            }
-        } else {
-            emptyList()
-        }
         val capitalInvestmentByCompany = aiFactoryInvestments.associate {
             it.companyId to it.upfrontSpend
         }

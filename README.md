@@ -26,6 +26,7 @@
 - [Техническая архитектура](docs/TECHNICAL_ARCHITECTURE.md)
 - [Архитектурные решения (ADR)](docs/ARCHITECTURE_DECISIONS.md)
 - [План переноса экономической модели](docs/ECONOMIC_MODEL_MIGRATION.md)
+- [Сверка с pinned reference model](docs/REFERENCE_MODEL_PARITY.md)
 - [Состояние и план проекта](docs/PROJECT_STATE.md)
 - [Процесс разработки](docs/DEVELOPMENT_WORKFLOW.md)
 

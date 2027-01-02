@@ -36,15 +36,15 @@ class VehicleProductLifecyclePolicyTest {
 
     @Test
     fun assessmentExposesExistingGenerationAndFaceliftCountersWithoutMutatingProduct() {
-        val model = product(age = 18, generation = 3, refreshes = 2)
+        val model = product(age = 28, generation = 3, refreshes = 2)
 
         val assessment = VehicleProductLifecyclePolicy.assess(model)
 
-        assertEquals(18, assessment.ageQuarters)
+        assertEquals(28, assessment.ageQuarters)
         assertEquals(3, assessment.generationNumber)
         assertEquals(2, assessment.refreshCount)
         assertTrue(assessment.replacementPlanningRecommended)
-        assertEquals(18, model.modelAgeQuarters)
+        assertEquals(28, model.modelAgeQuarters)
         assertEquals(3, model.generationNumber)
         assertEquals(2, model.refreshCount)
     }

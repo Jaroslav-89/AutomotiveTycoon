@@ -10,17 +10,19 @@
 
 Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже.
 
-- **Текущая feature-ветка:** `feature/reference-model-parity`, stacked поверх `feature/multi-year-balance` (Draft PR #20). Ветка содержит два parity fixes, golden tests и `docs/REFERENCE_MODEL_PARITY.md`; новая CI-проверка ожидает подтверждения.
-- **Стек:** `feature/reference-model-parity` (планируемый Draft PR #21, base `feature/multi-year-balance`) → `feature/multi-year-balance` (Draft PR #20, base `feature/market-analytics`) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) → `feature/ai-competitor-market` (#14) → `docs/playable-game-roadmap` (#13).
-- **Статус PR:** PR #15–#20 остаются OPEN/Draft, `merged=false`; #21 будет создан как Draft поверх #20 после проверки кода и документации. Слияние не выполнялось.
-- **Pinned reference:** `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22`; подробное соответствие формул и границы сопоставления — `docs/REFERENCE_MODEL_PARITY.md`.
-- **Последний успешный multi-year CI до formula correction:** [run #158 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53221322710) для исходной матрицы PR #20. Это pre-correction baseline, не текущий результат.
+- **Текущая feature-ветка:** `feature/reference-model-parity`, Draft PR #21 stacked поверх `feature/multi-year-balance` (Draft PR #20). Code commit `6f82eb47bbca152a387ca958dced5b00b517eaee` проверен CI #164 SUCCESS.
+- **Стек:** `feature/reference-model-parity` (Draft PR #21, base `feature/multi-year-balance`) → `feature/multi-year-balance` (Draft PR #20, base `feature/market-analytics`) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) → `feature/ai-competitor-market` (#14) → `docs/playable-game-roadmap` (#13).
+- **Статус PR:** PR #15–#21 остаются OPEN/Draft, `merged=false`; PR #21 — mergeable и направлен в #20. Слияние не выполнялось.
+- **Pinned reference:** `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22`; detailed parity contract — `docs/REFERENCE_MODEL_PARITY.md`.
+- **Последний parity CI:** [run #164 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53222792570): 158 unit tests, `compileDebugAndroidTestKotlin`, `assembleDebug`.
+- **Предыдущий CI #163:** сценарная матрица и affordability test прошли; общий run не прошёл только capacity fixture test из-за усечения ожидаемого Double. Исправление fixture на `roundToLong()` проверено run #164.
 - **`main` и `dev`:** остаются на исходном scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка не интегрирована в `dev`.
 - **Уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots и атомарное сохранение квартала; собственные заводы/линии, строительство и временные контракты; проекты разработки моделей с R&D-траншами и отдельным запуском; динамические предложения трёх банков, фиксированные кредитные договоры, поквартальная амортизация и досрочное погашение; Market screen с макроэкономикой, сегментами, конкурентами, модельными предложениями и историей долей.
-- **Новый parity slice:** production unit cost теперь вычисляется как фактическая `listPrice × productionCostRatio` для player и стартовых AI; affordability curve восстанавливает исходную price elasticity из нормализованной sensitivity коэффициентом 8 вместо 4. Добавлены golden tests для шести стратегий, пяти сегментов, начальных brand signals и кривой affordability.
-- **Что ещё блокирует playable release:** повторный десятилетний прогон после formula correction; matched сравнение игрового resolver с prototype с нормализацией учета запасов/COGS, competitor count, AI, cycles и случайных событий; сценарии роста, кризисов, expansion, R&D и кредитов; полноценные Market Research/AI прогнозы, объяснимость plan-vs-actual, instrumented/UI tests и Room recovery на эмуляторе.
-- **Важное ограничение:** исправления PR #21 приводят в соответствие две общие формулы и стартовые параметры, но не делают два quarter engines идентичными. Одинаковый integer seed не задаёт парную случайность между разными PRNG и разным порядком потребления random values.
-- **Сверка с первоначальными идеями:** директор/ручной режим, контрактное производство, разные сроки разработки, базовые кредиты и базовая аналитика рынка реализованы; быстрое развитие небольшой компании требует новой долгосрочной проверки; гоночная команда остаётся этапом после MVP.
+- **Parity correction:** unit production cost для player и стартовых AI теперь равна actual `listPrice × productionCostRatio`; affordability использует `8 × normalized priceSensitivity`. Golden tests закрепляют все шесть profile calibrations, пять сегментов, брендовые сигналы, AI cost ratios и восемь price/budget ratios.
+- **Post-correction long-run baseline:** при 40% capacity и 5 млрд USD cumulative operating profit отрицательна у всех шести профилей; default-capital MASS_MARKET stress run остаётся ACTIVE после 40 кварталов с $179.4 млн cash. Это только один режим загрузки, не итоговая оценка стратегий.
+- **Что ещё блокирует playable release:** capacity utilization/price break-even sweep, matched сравнение игрового resolver с prototype с нормализацией учета запасов/COGS, competitor count, AI, cycles и случайных событий; сценарии роста, кризисов, expansion, R&D и кредитов; полноценные Market Research/AI прогнозы, объяснимость plan-vs-actual, instrumented/UI tests и Room recovery на эмуляторе.
+- **Важное ограничение:** parity исправляет две общие формулы и стартовые параметры, но не делает два quarter engines идентичными. Одинаковый integer seed не задаёт парную случайность между разными PRNG и разным порядком потребления random values.
+- **Сверка с первоначальными идеями:** директор/ручной режим, контрактное производство, разные сроки разработки, базовые кредиты и базовая аналитика рынка реализованы; быстрое развитие небольшой компании требует дальнейшей проверки на разных загрузках; гоночная команда остаётся после MVP.
 ## 2. Репозиторий и ветки
 
 - Репозиторий: https://github.com/Jaroslav-89/AutomotiveTycoon
@@ -184,9 +186,9 @@
 1. Репозиторий: https://github.com/Jaroslav-89/AutomotiveTycoon. Pinned reference: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22`.
 2. Прочитать `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP_TO_PLAYABLE_GAME.md`, `docs/DEVELOPMENT_WORKFLOW.md`, `docs/ECONOMIC_MODEL_MIGRATION.md` и `docs/REFERENCE_MODEL_PARITY.md`.
 3. Проверить GitHub branches, PR #15–#21, их head/base SHA и завершённые CI runs.
-4. Текущая ветка — `feature/reference-model-parity`, stacked поверх `feature/multi-year-balance` (Draft PR #20). Проверить parity CI и точный текущий HEAD.
-5. Два исправления формул уже внесены: unit production cost = actual list price × production-cost ratio; affordability exponent использует `8 × normalized priceSensitivity`, потому что game sensitivity = raw prototype elasticity / 2.
-6. PR #20 decade table — pre-correction data. Перезапустить `LongRunEconomicScenarioTest` на исправленном code head, сохранить новые числа, проверить Mass Market/Family/SUV/SPORT/PREMIUM/NICHE и stress capital.
+4. Текущая ветка — `feature/reference-model-parity`, Draft PR #21 поверх `feature/multi-year-balance`. CI #164 SUCCESS, commit `6f82eb47bbca152a387ca958dced5b00b517eaee`.
+5. Два исправления формул внесены и проверены: unit production cost = actual list price × production-cost ratio; affordability exponent использует `8 × normalized priceSensitivity`, потому что game sensitivity = raw prototype elasticity / 2.
+6. PR #20 decade table — pre-correction data. Updated post-correction matrix и default-capital stress results сохранены в `docs/ECONOMIC_MODEL_MIGRATION.md` и `docs/REFERENCE_MODEL_PARITY.md`.
 7. Затем проектировать matched scenarios с учетом разницы accounting (production cash cost vs capitalized inventory/COGS), числа и roster конкурентов, AI, macro cycles, events, PRNG и capacity system. Не сравнивать totals напрямую, если входы не совпадают.
 8. После calibration — growth/expansion, contraction/crisis, price war, factory/contract capacity, R&D и loans; далее Market Research/AI, plan-vs-actual explainability и release hardening.
 9. Каждый slice вести отдельной stacked feature branch и Draft PR, обновлять README, state, roadmap, workflow и связанные спецификации. PR не сливать без прямого указания пользователя.
@@ -217,6 +219,7 @@
 | [#18](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/18) | `feature/dynamic-loans` | `feature/product-development` | Динамическое кредитование и финансовый экран |
 | [#19](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/19) | `feature/market-analytics` | `feature/dynamic-loans` | Аналитика рынка, конкурентов, моделей и история долей |
 | [#20](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/20) | `feature/multi-year-balance` | `feature/market-analytics` | Десятилетняя сценарная матрица и экономические regression checks |
+| [#21](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/21) | `feature/reference-model-parity` | `feature/multi-year-balance` | Калибровка себестоимости и affordability по pinned reference model |
 
 - PR #12 head SHA: `54538fdd2c3c554b2d84bc4b1a44bdfb0b07b487`.
 - CI run #53193812421 — SUCCESS для предыдущего single-company code slice: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53193812421.
@@ -421,3 +424,28 @@ Pinned source: \`AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a300
 - Golden tests cover all six profile parameter sets, all five starting market segments, initial player brand signals, all initial AI cost ratios and eight affordability price/budget ratios.
 - The previous PR #20 10-year numeric table is explicitly pre-correction and must be rerun before tuning conclusions.
 - Structural differences and the matched-comparison protocol are documented in \`docs/REFERENCE_MODEL_PARITY.md\`.
+
+## Post-correction 10-year scenario results (CI #164, Draft PR #21)
+
+**Условия:** USD, стартовый капитал $5 млрд, manual management, без маркетинга и Market Research, заказ выпуска 40% доступной мощности, 40 кварталов. Revenue и operating profit — накопленные показатели игрока; closing cash включает стартовый капитал; market share — доля в последнем квартале.
+
+| Profile / segment | Seed | Revenue (USD bn) | Cumulative operating profit (USD m) | Closing cash (USD bn) | Final share |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET / ECONOMY | 9001 | 2.471 | -69.518 | 4.930 | 39.19% |
+| MASS_MARKET / ECONOMY | 9002 | 2.471 | -43.815 | 4.956 | 29.09% |
+| FAMILY / FAMILY | 9003 | 3.160 | -117.778 | 4.882 | 28.05% |
+| FAMILY / FAMILY | 9004 | 3.160 | -105.977 | 4.894 | 27.02% |
+| SUV / SUV | 9005 | 3.829 | -211.568 | 4.788 | 33.59% |
+| SUV / SUV | 9006 | 3.829 | -181.691 | 4.818 | 26.13% |
+| SPORT / SPORT | 9007 | 3.908 | -358.093 | 4.642 | 15.60% |
+| SPORT / SPORT | 9008 | 3.908 | -393.729 | 4.606 | 19.30% |
+| PREMIUM / PREMIUM | 9009 | 5.559 | -571.277 | 4.429 | 17.57% |
+| PREMIUM / PREMIUM | 9010 | 5.559 | -600.379 | 4.400 | 21.00% |
+| NICHE / SPORT | 9011 | 2.411 | -166.045 | 4.834 | 9.90% |
+| NICHE / SPORT | 9012 | 2.411 | -192.199 | 4.808 | 14.78% |
+
+В этой контролируемой конфигурации cumulative operating profit отрицательна у всех шести профилей. Это не доказывает убыточность стратегий при иных решениях: 40% загрузки не было sweep по загрузке/цене/маркетингу, а factory expansion, multi-product portfolio, R&D и loans не активировались.
+
+**Default-capital stress:** MASS_MARKET / ECONOMY, seed 8401, стартовый капитал $250 млн, manual/no marketing/no research/40% capacity. Компания остаётся ACTIVE все 40 кварталов; closing cash — $179,393,087.50 (примерно $179.4 млн).
+
+Историческая таблица PR #20 относится к формулам до corrections. Следующий эксперимент — загрузка мощности 40/60/80/100%, ценовые точки вокруг break-even и анализ вкладов unit margin/fixed overhead/storage.

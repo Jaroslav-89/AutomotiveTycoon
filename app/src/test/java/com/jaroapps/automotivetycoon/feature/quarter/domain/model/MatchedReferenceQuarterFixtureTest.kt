@@ -27,6 +27,22 @@ class MatchedReferenceQuarterFixtureTest {
         val competitor = state.companies.values.single { it.id != state.playerCompanyId }
         val playerProduct = state.products.getValue(playerCompany.productIds.single())
         val competitorProduct = state.products.getValue(competitor.productIds.single())
+        assertEquals(
+            MATCHED_CAPACITY_UNITS,
+            state.productionCapacityFor(playerCompany.id).totalCapacityUnits
+        )
+        assertEquals(
+            MATCHED_CAPACITY_UNITS,
+            state.productionCapacityFor(competitor.id).totalCapacityUnits
+        )
+        assertEquals(
+            Money.fromMajorUnits(PLAYER_OPENING_CASH_MAJOR_UNITS, CurrencyCode.USD),
+            playerCompany.cash
+        )
+        assertEquals(
+            Money.fromMajorUnits(COMPETITOR_OPENING_CASH_MAJOR_UNITS, CurrencyCode.USD),
+            competitor.cash
+        )
 
         val playerPlan = fixedPlan(state, playerCompany.id, FIXED_OUTPUT_UNITS)
         val competitorPlan = fixedPlan(state, competitor.id, FIXED_OUTPUT_UNITS)
@@ -160,6 +176,14 @@ class MatchedReferenceQuarterFixtureTest {
             report.fixedOperatingCosts - report.marketingSpend - report.marketResearchSpend -
             report.interestExpense - report.storageCosts - report.obsolescenceCosts
         assertEquals(expectedOperatingProfit, report.operatingProfit)
+        val expectedFixedCosts = Money.fromMajorUnits(
+            BASE_FIXED_OVERHEAD_MAJOR_UNITS +
+                MATCHED_CAPACITY_UNITS * FIXED_COST_PER_CAPACITY_UNIT,
+            CurrencyCode.USD
+        ).scaleByFactor(ECONOMY_FIXED_OVERHEAD_MULTIPLIER)
+        assertEquals(expectedFixedCosts, report.fixedOperatingCosts)
+        assertEquals(Money.fromMajorUnits(COMPETITOR_OPENING_CASH_MAJOR_UNITS, CurrencyCode.USD),
+            competitorResult.openingCash)
         val expectedNetCashFlow = report.revenue - report.productionCashSpend -
             report.fixedOperatingCosts - report.marketingSpend - report.marketResearchSpend -
             report.researchAndDevelopmentSpend - report.interestExpense -
@@ -184,6 +208,9 @@ class MatchedReferenceQuarterFixtureTest {
                 "|rawElasticity=" + ECONOMY_RAW_PRICE_ELASTICITY +
                 "|affordability=" + expectedAffordability +
                 "|marketDemand=" + economySegment.marketDemandUnits +
+                "|capacityPerCompany=" + MATCHED_CAPACITY_UNITS +
+                "|playerOpeningCash=" + PLAYER_OPENING_CASH_MAJOR_UNITS +
+                "|competitorOpeningCash=" + COMPETITOR_OPENING_CASH_MAJOR_UNITS +
                 "|productionPerCompany=" + FIXED_OUTPUT_UNITS +
                 "|randomDraws=0|marketMultiplier=1.0"
         )
@@ -241,12 +268,36 @@ class MatchedReferenceQuarterFixtureTest {
         val productIds = companies.values.flatMap { it.productIds }.toSet()
         val facilities = created.factoryFacilities.filterValues { it.companyId in companyIds }
         val facilityIds = facilities.keys
+        // Normalize the selected rival's cash and line capacity to an explicit
+        // reference-compatible fixture value instead of retaining NewGameFactory
+        // AI template defaults.
+        val matchedCompanies = companies.mapValues { (companyId, company) ->
+            company.copy(
+                cash = Money.fromMajorUnits(
+                    if (companyId == player.id) PLAYER_OPENING_CASH_MAJOR_UNITS
+                    else COMPETITOR_OPENING_CASH_MAJOR_UNITS,
+                    CurrencyCode.USD
+                ),
+                productionCapacityUnitsPerQuarter = MATCHED_CAPACITY_UNITS
+            )
+        }
+        val matchedProductionLines = created.productionLines
+            .filterValues { it.facilityId in facilityIds }
+            .mapValues { (_, line) ->
+                line.copy(
+                    capacityUnitsPerQuarter = MATCHED_CAPACITY_UNITS,
+                    fixedOperatingCostPerQuarter = Money.fromMajorUnits(
+                        MATCHED_CAPACITY_UNITS * FIXED_COST_PER_CAPACITY_UNIT,
+                        CurrencyCode.USD
+                    )
+                )
+            }
         val state = created.copy(
-            companies = companies,
+            companies = matchedCompanies,
             brands = created.brands.filterKeys { it in brandIds },
             products = created.products.filterKeys { it in productIds },
             factoryFacilities = facilities,
-            productionLines = created.productionLines.filterValues { it.facilityId in facilityIds },
+            productionLines = matchedProductionLines,
             contractManufacturingAgreements = emptyMap(),
             vehicleDevelopmentProjects = emptyMap(),
             loanContracts = emptyMap(),
@@ -371,6 +422,12 @@ class MatchedReferenceQuarterFixtureTest {
     private companion object {
         const val FIXTURE_SEED = 41_101L
         const val FIXED_OUTPUT_UNITS = 1_800L
+        const val MATCHED_CAPACITY_UNITS = 8_775L
+        const val PLAYER_OPENING_CASH_MAJOR_UNITS = 250_000_000L
+        const val COMPETITOR_OPENING_CASH_MAJOR_UNITS = 180_000_000L
+        const val BASE_FIXED_OVERHEAD_MAJOR_UNITS = 5_800_000L
+        const val FIXED_COST_PER_CAPACITY_UNIT = 165L
+        const val ECONOMY_FIXED_OVERHEAD_MULTIPLIER = 0.90
         const val ECONOMY_POTENTIAL_BUYERS = 3_000L
         const val ECONOMY_BUYER_BUDGET_MAJOR_UNITS = 20_000L
         const val ECONOMY_RAW_PRICE_ELASTICITY = 1.75

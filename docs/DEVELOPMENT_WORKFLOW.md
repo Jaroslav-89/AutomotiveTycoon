@@ -195,4 +195,4 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 - Player and AI sales must reconcile to industry sales; market shares must remain finite/in-range and sum to 1 when industry sales are positive. Segment preference weights must normalize to 1.
 - Scenario baselines must state horizon, starting capital, profile, target segment, director/manual mode, market-research/marketing policy, production target and seed. Never compare two scenario outputs without checking these inputs.
 - Reference-model metrics are not balance targets unless starting conditions and modeled mechanics are matched. Explain structural differences before tuning coefficients; preserve a pinned prototype commit and cite it in the scenario report.
-- Android CI must complete \`testDebugUnitTest\`, \`compileDebugAndroidTestKotlin\` and \`assembleDebug\`; a pending run is not successful validation.
+- Android CI must complete `testDebugUnitTest`, `compileDebugAndroidTestKotlin` and `assembleDebug`; a pending run is not successful validation.

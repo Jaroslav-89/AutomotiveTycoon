@@ -85,15 +85,17 @@ data class CompetitorQuarterResult(
     val contractedProductionCapacityUnits: Long = 0L,
     val unitsProducedInOwnedFacilities: Long = unitsProduced,
     val unitsProducedByContractors: Long = 0L,
-    val researchAndDevelopmentSpend: Money = Money.zero(openingCash.currency)
+    val researchAndDevelopmentSpend: Money = Money.zero(openingCash.currency),
+    val capitalInvestmentSpend: Money = Money.zero(openingCash.currency)
 ) {
     init {
         require(companyName.isNotBlank())
         require(listOf(
             openingCash, closingCash, revenue, operatingProfit, netCashFlow,
-            researchAndDevelopmentSpend
+            researchAndDevelopmentSpend, capitalInvestmentSpend
         ).all { it.currency == openingCash.currency })
         require(!openingCash.isNegative() && !closingCash.isNegative())
+        require(!capitalInvestmentSpend.isNegative())
         require(productionCapacityUnits >= 0L && requestedProductionUnits >= 0L)
         require(ownedProductionCapacityUnits >= 0L && contractedProductionCapacityUnits >= 0L)
         require(productionCapacityUnits == Math.addExact(

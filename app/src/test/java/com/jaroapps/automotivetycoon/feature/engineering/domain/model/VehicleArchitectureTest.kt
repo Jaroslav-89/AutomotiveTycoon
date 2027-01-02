@@ -52,6 +52,21 @@ class VehicleArchitectureTest {
             quote.averageSharedCostPerModel)
     }
 
+    @Test
+    fun rejectsPowertrainFamilyNotSupportedByTheSelectedPlatform() {
+        val base = architecture()
+        val incompatible = base.copy(
+            platform = base.platform.copy(
+                supportedPowertrains = setOf(PowertrainType.INTERNAL_COMBUSTION)
+            )
+        )
+
+        val codes = VehicleArchitectureCompatibility.check(incompatible, compatibleRequest())
+            .map { it.code }
+
+        assertTrue(ArchitectureCompatibilityCode.POWERTRAIN_NOT_SUPPORTED_BY_PLATFORM in codes)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsArchitectureAssetsWithDifferentCurrencies() {
         val base = architecture()
@@ -92,6 +107,7 @@ class VehicleArchitectureTest {
                 name = "P1",
                 supportedSegments = setOf(MarketSegment.FAMILY, MarketSegment.SUV),
                 supportedBodyStyles = setOf(VehicleBodyStyle.SEDAN, VehicleBodyStyle.SUV),
+                supportedPowertrains = setOf(PowertrainType.HYBRID),
                 minimumWheelbaseMm = 2_600,
                 maximumWheelbaseMm = 3_000,
                 maximumVehicleMassKg = 2_400,

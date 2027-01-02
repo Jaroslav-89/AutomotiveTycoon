@@ -304,7 +304,7 @@ object AiCompetitorManagementPolicy {
                 .sumOf { demandByProduct[it.id] ?: 0L }
             brandId.value to if (demand > 0L) demand.toDouble() else 1.0
         }
-        return weightedLongAllocation(marketingTotal.minorUnits, weights).associate { (id, amount) ->
+        return weightedLongAllocation(marketingTotal.minorUnits, weights).entries.associate { (id, amount) ->
             BrandId(id) to Money(amount, marketingTotal.currency)
         }
     }

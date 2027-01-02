@@ -11,6 +11,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
 import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.AiCompetitorManagementPolicy
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanningSession
+import com.jaroapps.automotivetycoon.core.domain.model.ManagementProposalResponse
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.MarketResearchLevel
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterOrders
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.affordabilityMultiplier
@@ -87,11 +88,13 @@ object MarketResearchForecastFactory {
             it.gameSaveId == state.saveId && it.period == state.calendar
         }
         val quarterlyReview = session?.quarterly
-        val selectedOrders = quarterlyReview?.approvedDecisions
-            ?: quarterlyReview?.proposal?.proposedDecisions
+        val pendingProposalOrders = quarterlyReview?.proposal
+            ?.takeIf { it.response == ManagementProposalResponse.PENDING }
+            ?.proposedDecisions
+        val selectedOrders = quarterlyReview?.approvedDecisions ?: pendingProposalOrders
         val basis = when {
             quarterlyReview?.approvedDecisions != null -> MarketForecastBasis.APPROVED_PLAN
-            quarterlyReview?.proposal?.proposedDecisions != null -> MarketForecastBasis.DIRECTOR_PROPOSAL
+            pendingProposalOrders != null -> MarketForecastBasis.DIRECTOR_PROPOSAL
             else -> MarketForecastBasis.CURRENT_PORTFOLIO
         }
         val playerOrders = selectedOrders ?: defaultOrders(state)

@@ -42,7 +42,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 
 ### 2.1. Сверка идей, которые отдельно обсуждались в начале проекта
 
-Ниже — идеи из раннего обсуждения. Статус учитывает текущую stacked-цепочку `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и не означает, что эти изменения уже интегрированы в `dev`.
+Ниже — идеи из раннего обсуждения. Статус учитывает текущую stacked-цепочку `feature/price-sensitivity-analysis` (Draft PR #23) → `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и не означает, что эти изменения уже интегрированы в `dev`.
 
 | Первоначальная идея | Статус в текущей реализации | Что уже есть / чего не хватает | Приоритет |
 |---|---|---|---|
@@ -341,3 +341,12 @@ Draft PR #19 заменяет Market placeholder на рабочий экран.
 | NICHE | -$166.045m | -$89.902m | -$13.758m | +$62.385m | $76,480.20 |
 
 All 24 scenarios realized requested output utilization and sold cumulative produced units by the horizon end. SUV at 100% incurred temporary storage/write-down charges before closing inventory returned to zero. Sport and Premium show worsening cumulative loss as volume rises; investigate unit contribution and input-cost-index interaction rather than raising utilization blindly.
+
+
+## Price sensitivity experiment — Draft PR #23
+
+- Matrix: six profiles × five list-price levels (90%, 95%, 100%, 105%, 110% of initial offer) × 40 quarters.
+- All scenarios use 80% requested production, USD 5bn diagnostic capital, manual player orders, no marketing/Market Research/R&D/new assets and one fixed seed per profile.
+- Price is recomputed from the original starting offer each quarter; it is not multiplied repeatedly from the already-adjusted prior-quarter price.
+- Outputs track player-allocated demand, unmet demand, produced/sold units, capacity utilization, closing inventory/book value, revenue, production cash spend, COGS, storage, obsolescence, operating profit, final market share and cash.
+- Code commit `f1669cbb1290342617e70d66e3fc0fdef4b01e26`; Android CI #166 pending. This tests the dynamic price/volume trade-off and must not be conflated with static-volume break-even prices from PR #22.

@@ -337,3 +337,10 @@ Room persistence реализована в PR #15. Следующие hardening-
 В карточке каждой компании дополнительно показываются фактические расходы на R&D за последний завершённый квартал. Это именно расходы из сохранённого QuarterReport, а не прогноз или текущий резерв. До первого отчёта значение равно нулю. Детальная AI финансовая отчётность, будущие платежи и возможность редактировать планы AI не раскрываются.
 
 Завершённая AI-программа автоматически переводится в запущенный продукт после оплаты последнего транша; новый автомобиль появляется в каталоге и начинает конкурировать за покупателей со следующего квартала. Player R&D flow остаётся прежним: игрок самостоятельно запускает собственную завершённую модель.
+
+
+## Market screen — AI factory investment visibility (Draft PR #29)
+
+Each company card now distinguishes actual last-quarter AI capital investment from R&D and shows current owned and contracted capacity. Where relevant, it also shows the number of factories under construction and active manufacturing contracts. These are current asset-state values, whereas capex is historical actual spend from the latest QuarterReport; the UI must not conflate the two.
+
+The separate section «Строительство заводов конкурентами» shows only live AI construction projects: company, factory name, location, planned capacity and quarters remaining. A new plant does not contribute active capacity while under construction. Line expansions and short manufacturing contracts appear in each company’s owned/contracted capacity, rather than as fake factory construction cards. When there are no AI factory projects, show an explanatory empty state.

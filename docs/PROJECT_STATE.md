@@ -8,18 +8,23 @@
 
 ## Актуальный статус на 2027-01-02
 
-### AI Product Development — автономная разработка новых моделей конкурентами (Draft PR #28)
+### AI Factory Investment — инвестиции AI в производственные мощности (Draft PR #29)
 
-- Current branch: `feature/ai-competitor-product-development`; Draft [PR #28](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/28), based on Draft PR #27 / `feature/ai-competitor-strategies` (base SHA `78a966a420ee67dad9de41f477288e055f322297`). PR #28 is open, Draft and unmerged.
-- Initial feature SHA `cc67ab5fa41c105aed7418ec37c3c1bb4da2b989` passed all new AI policy, engine lifecycle, MarketAnalytics and persistence tests, but Android CI #210 failed one historical price-sensitivity horizon assertion because AI product expansion changed that isolated experiment's competitor roster. Added `resolveWithoutAiProductDevelopmentForRegression` for regression-only runs; normal gameplay `resolve()` continues to enable AI R&D. The price-only sweep uses this explicit freeze while dedicated tests cover AI model development. Current feature code/test SHA: `814d6f4f92d72366a8f66bdaaa594f1484cec11f`; [Android CI #212 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53242892339) completed successfully: `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `assembleDebug` and full job passed.
-- Added deterministic `AiVehicleDevelopmentPolicy`: one unlaunched R&D project per AI company, up to three active portfolio models; selects a not-yet-covered segment using potential buyers, preference, current offer count and StrategicProfile fit.
-- Profiles choose duration/risk/target price/quality progression. Projects are created with the existing `VehicleDevelopmentProjectFactory` and use the same `VehicleDevelopmentProject` lifecycle as player R&D.
-- AI's quarterly R&D commitment ceiling is 2% of current cash. The AI annual plan reserves four quarters of that cash-based limit; the resolver rechecks cash after mandatory costs and pauses projects without losing progress if the next installment cannot be paid. This is not a separate persisted AI annual/YTD spending ledger.
-- On completion, AI projects automatically become LAUNCHED, create a normal `VehicleModel`, and add it to the owning `Company.productIds`. The current quarter's market allocation has already happened, so the new vehicle competes from the following quarter. Player projects still require the existing manual launch action.
-- Competitor `researchAndDevelopmentSpend` is included in `CompetitorQuarterResult` and optional QuarterReport snapshot data (legacy JSON defaults to zero). Market analytics/UI show actual R&D spending and live project progress separately from active market offers.
-- Matched-reference fixtures deliberately suppress AI project creation/auto-launch when `matchedInputs` is provided; prior Q1 comparisons remain reproducible. Historical price-only regression sweep also explicitly freezes AI R&D, while normal gameplay and separate AI lifecycle tests keep it enabled.
-- Added tests for deterministic profile-specific project selection, cash limits, active project/portfolio caps, no uncovered demand, full multi-quarter funding→completion→launch, MarketAnalytics pipeline visibility and report snapshot round-trip.
-- No GameState persistence fields or Room schema version changes were added. Remaining AI work: factory/line and contract-capacity investment, loans, strategic portfolio replacement and entry/exit.
+- Current branch: `feature/ai-competitor-factory-investment`; Draft PR #29 stacked on Draft PR #28 / `feature/ai-competitor-product-development`. Code/test SHA: `c8598789196eacf924256b5169779738d97e5eb8`; CI run is pending at this documentation snapshot. Parent PR #28 remains open/Draft/unmerged and passed Android CI #212 on code SHA `814d6f4f92d72366a8f66bdaaa594f1484cec11f`.
+- `AiFactoryInvestmentPolicy` is deterministic and PLANNING-only. It uses the same uncapped demand/stock projection as the AI production policy and considers only pre-surprise state. It creates at most one capacity commitment per AI company per quarter.
+- Small deficits select a permanent line (+1,200 units/quarter, $12m capex, $250k quarterly fixed cost); temporary medium deficits select a two-quarter contract (3,000 units/quarter, $1.5m signing fee, $200k quarterly fee, 25% unit-cost premium); large/recurrent deficits select a new factory ($35m capex, two-quarter construction, 2,500 units/quarter and $600k fixed cost after activation).
+- Cash reserve is checked before any commitment. Immediate line/contract capacity is included in the same quarter's AI production order; a construction project does not add capacity until it becomes operational. A cap of three non-closed factories and one in-progress build prevents uncontrolled asset accumulation.
+- Resolver uses existing `ProductionLine`, `FactoryFacility`, `ContractManufacturingAgreement` and normal capacity settlement. Capex reduces cash flow, not operating profit. Competitor QuarterReport snapshots add optional `capitalInvestmentSpend` with zero fallback for older reports.
+- Market screen now displays actual capex, owned and contracted capacity, active contract and under-construction counts, and each AI construction project. No GameState or Room schema changes.
+- Added deterministic policy tests for line/contract/factory choices, minimum gap, excess inventory, low cash and player/phase isolation; resolution tests for same-quarter line expansion and delayed factory availability; Market Analytics and report round-trip tests. Await exact CI result before marking validation complete.
+- Not yet implemented: AI credit/borrowing, debt servicing choices, sale/closure/acquisition of assets, exit/entry and long-horizon strategic learning.
+
+### Parent — AI Product Development (Draft PR #28)
+
+- Parent branch: `feature/ai-competitor-product-development`; Draft [PR #28](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/28), based on Draft PR #27 / `feature/ai-competitor-strategies`; open, Draft, unmerged.
+- AI development policies, project financing, automatic launch, Market UI and backward-compatible report field passed [Android CI #212 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53242892339) on code/test SHA `814d6f4f92d72366a8f66bdaaa594f1484cec11f`. Full job passed unit tests, androidTest Kotlin compile and debug APK assemble.
+- One active unlaunched project per AI company, up to three active portfolio vehicles; deterministic profile choice and 2%-of-cash quarterly R&D budget. Pauses without losing progress if not affordable. Player launch flow remains manual.
+- No GameState persistence fields or Room schema migration.
 
 ### Parent — profile-driven AI competitor strategies (Draft PR #27)
 

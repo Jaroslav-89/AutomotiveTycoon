@@ -4,11 +4,13 @@ import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
 import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
+import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacilityStatus
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductId
 import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentStatus
+import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.ManagementPlanningSession
 import com.jaroapps.automotivetycoon.feature.quarter.domain.model.QuarterReport
 
@@ -26,7 +28,8 @@ data class MarketAnalyticsSnapshot(
     val products: List<ProductMarketInsight>,
     val history: List<MarketHistoryPoint>,
     val forecast: MarketForecastSnapshot? = null,
-    val competitorDevelopmentProjects: List<MarketDevelopmentProjectInsight> = emptyList()
+    val competitorDevelopmentProjects: List<MarketDevelopmentProjectInsight> = emptyList(),
+    val competitorFactoryProjects: List<MarketFactoryConstructionInsight> = emptyList()
 )
 
 data class MarketSegmentInsight(
@@ -52,7 +55,12 @@ data class CompanyMarketInsight(
     val revenue: Money,
     val marketShare: Double,
     val marketShareBySegment: Map<MarketSegment, Double>,
-    val researchAndDevelopmentSpend: Money = Money.zero(revenue.currency)
+    val researchAndDevelopmentSpend: Money = Money.zero(revenue.currency),
+    val capitalInvestmentSpend: Money = Money.zero(revenue.currency),
+    val ownedCapacityUnits: Long = 0L,
+    val contractedCapacityUnits: Long = 0L,
+    val factoriesUnderConstruction: Int = 0,
+    val activeManufacturingContracts: Int = 0
 )
 
 data class MarketDevelopmentProjectInsight(
@@ -66,6 +74,15 @@ data class MarketDevelopmentProjectInsight(
     val quartersCompleted: Int,
     val amountPaid: Money,
     val totalBudget: Money
+)
+
+data class MarketFactoryConstructionInsight(
+    val companyId: CompanyId,
+    val companyName: String,
+    val factoryName: String,
+    val location: String,
+    val plannedCapacityUnits: Long,
+    val quartersRemaining: Int
 )
 
 data class ProductMarketInsight(
@@ -128,6 +145,13 @@ object MarketAnalyticsFactory {
                 }.thenBy { it.name }
             )
             .map { company ->
+                val capacity = state.productionCapacityFor(company.id, state.calendar)
+                val factoriesUnderConstruction = state.factoryFacilities.values.count {
+                    it.companyId == company.id && it.status == FactoryFacilityStatus.UNDER_CONSTRUCTION
+                }
+                val activeManufacturingContracts = state.contractManufacturingAgreements.values.count {
+                    it.companyId == company.id && it.isActiveFor(state.calendar)
+                }
                 if (company.id == state.playerCompanyId) {
                     CompanyMarketInsight(
                         companyId = company.id,
@@ -142,7 +166,13 @@ object MarketAnalyticsFactory {
                             segmentResults[segment]?.playerMarketShare ?: 0.0
                         },
                         researchAndDevelopmentSpend = latest?.researchAndDevelopmentSpend
-                            ?: Money.zero(state.baseCurrency)
+                            ?: Money.zero(state.baseCurrency),
+                        capitalInvestmentSpend = latest?.actualManagementSpending?.capitalInvestment
+                            ?: Money.zero(state.baseCurrency),
+                        ownedCapacityUnits = capacity.ownedCapacityUnits,
+                        contractedCapacityUnits = capacity.contractedCapacityUnits,
+                        factoriesUnderConstruction = factoriesUnderConstruction,
+                        activeManufacturingContracts = activeManufacturingContracts
                     )
                 } else {
                     val result = competitorResults[company.id]
@@ -158,7 +188,13 @@ object MarketAnalyticsFactory {
                         marketShareBySegment = result?.marketShareBySegment
                             ?: MarketSegment.entries.associateWith { 0.0 },
                         researchAndDevelopmentSpend = result?.researchAndDevelopmentSpend
-                            ?: Money.zero(state.baseCurrency)
+                            ?: Money.zero(state.baseCurrency),
+                        capitalInvestmentSpend = result?.capitalInvestmentSpend
+                            ?: Money.zero(state.baseCurrency),
+                        ownedCapacityUnits = capacity.ownedCapacityUnits,
+                        contractedCapacityUnits = capacity.contractedCapacityUnits,
+                        factoriesUnderConstruction = factoriesUnderConstruction,
+                        activeManufacturingContracts = activeManufacturingContracts
                     )
                 }
             }
@@ -211,6 +247,27 @@ object MarketAnalyticsFactory {
                 )
             }
             .sortedWith(compareBy<MarketDevelopmentProjectInsight> { it.companyName }.thenBy { it.modelName })
+            .toList()
+
+        val factoryProjects = state.factoryFacilities.values
+            .asSequence()
+            .filter { it.companyId != state.playerCompanyId }
+            .filter { it.status == FactoryFacilityStatus.UNDER_CONSTRUCTION }
+            .mapNotNull { facility ->
+                val company = state.companies[facility.companyId] ?: return@mapNotNull null
+                val plannedCapacity = state.productionLines.values
+                    .filter { it.facilityId == facility.id && it.status.name == "ACTIVE" }
+                    .sumOf { it.capacityUnitsPerQuarter }
+                MarketFactoryConstructionInsight(
+                    companyId = company.id,
+                    companyName = company.name,
+                    factoryName = facility.name,
+                    location = facility.location,
+                    plannedCapacityUnits = plannedCapacity,
+                    quartersRemaining = facility.constructionQuartersRemaining
+                )
+            }
+            .sortedWith(compareBy<MarketFactoryConstructionInsight> { it.companyName }.thenBy { it.factoryName })
             .toList()
 
         val segments = MarketSegment.entries.map { segment ->
@@ -281,7 +338,8 @@ object MarketAnalyticsFactory {
             products = products,
             history = history,
             forecast = MarketResearchForecastFactory.create(state, planningSession),
-            competitorDevelopmentProjects = developmentProjects
+            competitorDevelopmentProjects = developmentProjects,
+            competitorFactoryProjects = factoryProjects
         )
     }
 }

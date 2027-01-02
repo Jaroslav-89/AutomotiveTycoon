@@ -47,7 +47,12 @@ data class MarketCompanyUiItem(
     val marketShare: String,
     val marketShareFraction: Float,
     val segmentShares: List<Pair<String, String>>,
-    val researchAndDevelopmentSpend: String
+    val researchAndDevelopmentSpend: String,
+    val capitalInvestmentSpend: String,
+    val ownedCapacity: String,
+    val contractedCapacity: String,
+    val factoriesUnderConstruction: Int,
+    val activeManufacturingContracts: Int
 )
 
 data class MarketDevelopmentProjectUiItem(
@@ -59,6 +64,14 @@ data class MarketDevelopmentProjectUiItem(
     val progressLabel: String,
     val progressFraction: Float,
     val budgetLabel: String
+)
+
+data class MarketFactoryConstructionUiItem(
+    val companyName: String,
+    val factoryName: String,
+    val location: String,
+    val plannedCapacity: String,
+    val quartersRemaining: Int
 )
 
 data class MarketProductUiItem(
@@ -134,7 +147,8 @@ data class MarketUiState(    val hasActiveGame: Boolean = false,
     val products: List<MarketProductUiItem> = emptyList(),
     val history: List<MarketHistoryUiPoint> = emptyList(),
     val forecast: MarketForecastUi? = null,
-    val competitorDevelopmentProjects: List<MarketDevelopmentProjectUiItem> = emptyList()
+    val competitorDevelopmentProjects: List<MarketDevelopmentProjectUiItem> = emptyList(),
+    val competitorFactoryProjects: List<MarketFactoryConstructionUiItem> = emptyList()
 )
 
 class MarketViewModel(
@@ -201,7 +215,12 @@ class MarketViewModel(
                                 segmentShares = MarketSegment.entries.map { segment ->
                                     segmentLabel(segment) to percent(item.marketShareBySegment[segment] ?: 0.0)
                                 },
-                                researchAndDevelopmentSpend = money(item.researchAndDevelopmentSpend)
+                                researchAndDevelopmentSpend = money(item.researchAndDevelopmentSpend),
+                                capitalInvestmentSpend = money(item.capitalInvestmentSpend),
+                                ownedCapacity = units(item.ownedCapacityUnits),
+                                contractedCapacity = units(item.contractedCapacityUnits),
+                                factoriesUnderConstruction = item.factoriesUnderConstruction,
+                                activeManufacturingContracts = item.activeManufacturingContracts
                             )
                         },
                         products = analytics.products.map { item ->
@@ -298,6 +317,15 @@ class MarketViewModel(
                                 progressFraction = (project.quartersCompleted.toFloat() /
                                     project.durationQuarters.toFloat()).coerceIn(0f, 1f),
                                 budgetLabel = "${money(project.amountPaid)} / ${money(project.totalBudget)}"
+                            )
+                        },
+                        competitorFactoryProjects = analytics.competitorFactoryProjects.map { project ->
+                            MarketFactoryConstructionUiItem(
+                                companyName = project.companyName,
+                                factoryName = project.factoryName,
+                                location = project.location,
+                                plannedCapacity = units(project.plannedCapacityUnits),
+                                quartersRemaining = project.quartersRemaining
                             )
                         }
                     )

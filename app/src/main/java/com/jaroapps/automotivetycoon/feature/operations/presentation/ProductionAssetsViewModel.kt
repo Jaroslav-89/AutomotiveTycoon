@@ -17,7 +17,12 @@ import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
 import com.jaroapps.automotivetycoon.feature.production.domain.usecase.AddProductionLineUseCase
 import com.jaroapps.automotivetycoon.feature.production.domain.usecase.BuildFactoryUseCase
+import com.jaroapps.automotivetycoon.feature.production.domain.usecase.SetFactoryFacilityOperatingStateUseCase
+import com.jaroapps.automotivetycoon.feature.production.domain.usecase.SetProductionLineOperatingStateUseCase
+import com.jaroapps.automotivetycoon.feature.production.domain.usecase.SellFactoryFacilityUseCase
+import com.jaroapps.automotivetycoon.feature.production.domain.usecase.SellProductionLineUseCase
 import com.jaroapps.automotivetycoon.feature.production.domain.usecase.SignManufacturingContractUseCase
+import com.jaroapps.automotivetycoon.feature.production.domain.usecase.UpgradeProductionLineUseCase
 import java.text.NumberFormat
 import java.util.Currency
 import kotlinx.coroutines.CancellationException
@@ -27,15 +32,28 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class ProductionLineUiItem(
+    val id: String,
+    val name: String,
+    val status: String,
+    val capacityUnits: Long,
+    val unitCostMultiplierPercent: Int,
+    val quarterlyFixedCostText: String,
+    val isActive: Boolean
+)
+
 data class FactoryFacilityUiItem(
+    val id: String,
     val name: String,
     val location: String,
     val status: String,
+    val isOperational: Boolean,
     val constructionQuartersRemaining: Int,
     val ratedCapacityUnits: Long,
     val activeCapacityUnits: Long,
     val quarterlyFixedCostText: String,
-    val lineCount: Int
+    val lineCount: Int,
+    val lines: List<ProductionLineUiItem>
 )
 
 data class ManufacturingContractUiItem(
@@ -54,6 +72,7 @@ data class ProductionAssetsUiState(
     val companyName: String? = null,
     val periodLabel: String? = null,
     val cashText: String = "—",
+    val currentFixedOperatingCostsText: String = "—",
     val ownedCapacityUnits: Long = 0L,
     val contractedCapacityUnits: Long = 0L,
     val totalCapacityUnits: Long = 0L,
@@ -68,6 +87,12 @@ class ProductionAssetsViewModel(
     private val addProductionLine: AddProductionLineUseCase,
     private val signManufacturingContract: SignManufacturingContractUseCase
 ) : ViewModel() {
+    private val setLineOperatingState = SetProductionLineOperatingStateUseCase(gameRepository)
+    private val setFacilityOperatingState = SetFactoryFacilityOperatingStateUseCase(gameRepository)
+    private val upgradeLine = UpgradeProductionLineUseCase(gameRepository)
+    private val sellLine = SellProductionLineUseCase(gameRepository)
+    private val sellFacility = SellFactoryFacilityUseCase(gameRepository)
+
     private val _uiState = MutableStateFlow(ProductionAssetsUiState())
     val uiState = _uiState.asStateFlow()
 
@@ -171,6 +196,80 @@ class ProductionAssetsViewModel(
         )
     }
 
+    fun setLineOperatingState(
+        lineId: String,
+        active: Boolean,
+        recommissioningCostMajorUnits: Long = 0L
+    ) = launchAction {
+        val game = currentPlanningGame()
+        require(recommissioningCostMajorUnits >= 0L) { "Расходы на запуск не могут быть отрицательными." }
+        setLineOperatingState(
+            lineId = ProductionLineId(lineId),
+            active = active,
+            recommissioningCost = Money.fromMajorUnits(
+                recommissioningCostMajorUnits,
+                game.baseCurrency
+            )
+        )
+    }
+
+    fun setFacilityOperatingState(
+        facilityId: String,
+        operational: Boolean,
+        recommissioningCostMajorUnits: Long = 0L
+    ) = launchAction {
+        val game = currentPlanningGame()
+        require(recommissioningCostMajorUnits >= 0L) { "Расходы на запуск не могут быть отрицательными." }
+        setFacilityOperatingState(
+            facilityId = FactoryFacilityId(facilityId),
+            operational = operational,
+            recommissioningCost = Money.fromMajorUnits(
+                recommissioningCostMajorUnits,
+                game.baseCurrency
+            )
+        )
+    }
+
+    fun modernizeLine(
+        lineId: String,
+        addedCapacityUnits: Long,
+        unitCostReductionBasisPoints: Long,
+        investmentMajorUnits: Long,
+        additionalFixedCostMajorUnits: Long
+    ) = launchAction {
+        val game = currentPlanningGame()
+        require(investmentMajorUnits > 0L) { "Инвестиция должна быть положительной." }
+        require(additionalFixedCostMajorUnits >= 0L) { "Постоянные расходы не могут быть отрицательными." }
+        upgradeLine(
+            lineId = ProductionLineId(lineId),
+            addedCapacityUnits = addedCapacityUnits,
+            unitCostReductionBasisPoints = unitCostReductionBasisPoints,
+            investment = Money.fromMajorUnits(investmentMajorUnits, game.baseCurrency),
+            additionalFixedOperatingCostPerQuarter = Money.fromMajorUnits(
+                additionalFixedCostMajorUnits,
+                game.baseCurrency
+            )
+        )
+    }
+
+    fun sellLine(lineId: String, saleProceedsMajorUnits: Long) = launchAction {
+        val game = currentPlanningGame()
+        require(saleProceedsMajorUnits >= 0L) { "Цена продажи не может быть отрицательной." }
+        sellLine(
+            lineId = ProductionLineId(lineId),
+            saleProceeds = Money.fromMajorUnits(saleProceedsMajorUnits, game.baseCurrency)
+        )
+    }
+
+    fun sellFacility(facilityId: String, saleProceedsMajorUnits: Long) = launchAction {
+        val game = currentPlanningGame()
+        require(saleProceedsMajorUnits >= 0L) { "Цена продажи не может быть отрицательной." }
+        sellFacility(
+            facilityId = FactoryFacilityId(facilityId),
+            saleProceeds = Money.fromMajorUnits(saleProceedsMajorUnits, game.baseCurrency)
+        )
+    }
+
     private fun currentPlanningGame(): GameState {
         val game = requireNotNull(gameRepository.currentGame.value) {
             "Сначала создайте или загрузите компанию."
@@ -209,7 +308,9 @@ class ProductionAssetsViewModel(
             .filter { it.companyId == company.id }
             .sortedBy { it.id.value }
         val facilityItems = companyFacilities.map { facility ->
-            val lines = productionLines.values.filter { it.facilityId == facility.id }
+            val lines = productionLines.values
+                .filter { it.facilityId == facility.id }
+                .sortedBy { it.id.value }
             val ratedCapacity = lines.sumOf { it.capacityUnitsPerQuarter }
             val activeLines = if (facility.status == FactoryFacilityStatus.OPERATIONAL) {
                 lines.filter { it.status == ProductionLineStatus.ACTIVE }
@@ -217,21 +318,43 @@ class ProductionAssetsViewModel(
                 emptyList()
             }
             val activeCapacity = activeLines.sumOf { it.capacityUnitsPerQuarter }
+            val lineItems = lines.map { line ->
+                val isActive = facility.status == FactoryFacilityStatus.OPERATIONAL &&
+                    line.status == ProductionLineStatus.ACTIVE
+                ProductionLineUiItem(
+                    id = line.id.value,
+                    name = line.name,
+                    status = when {
+                        facility.status == FactoryFacilityStatus.CLOSED -> "Площадка законсервирована"
+                        isActive -> "Работает"
+                        else -> "Остановлена"
+                    },
+                    capacityUnits = line.capacityUnitsPerQuarter,
+                    unitCostMultiplierPercent = (line.unitCostMultiplierBasisPoints / 100L).toInt(),
+                    quarterlyFixedCostText = (
+                        if (isActive) line.fixedOperatingCostPerQuarter else Money.zero(baseCurrency)
+                    ).formatForDashboard(),
+                    isActive = isActive
+                )
+            }
             FactoryFacilityUiItem(
+                id = facility.id.value,
                 name = facility.name,
                 location = facility.location,
                 status = when (facility.status) {
                     FactoryFacilityStatus.UNDER_CONSTRUCTION -> "Строится"
                     FactoryFacilityStatus.OPERATIONAL -> "Работает"
-                    FactoryFacilityStatus.CLOSED -> "Закрыт"
+                    FactoryFacilityStatus.CLOSED -> "Законсервирован"
                 },
+                isOperational = facility.status == FactoryFacilityStatus.OPERATIONAL,
                 constructionQuartersRemaining = facility.constructionQuartersRemaining,
                 ratedCapacityUnits = ratedCapacity,
                 activeCapacityUnits = activeCapacity,
                 quarterlyFixedCostText = activeLines.fold(Money.zero(baseCurrency)) { total, line ->
                     total + line.fixedOperatingCostPerQuarter
                 }.formatForDashboard(),
-                lineCount = lines.size
+                lineCount = lines.size,
+                lines = lineItems
             )
         }
         val contractItems = contractManufacturingAgreements.values
@@ -258,6 +381,7 @@ class ProductionAssetsViewModel(
             companyName = company.name,
             periodLabel = "${calendar.year} · Q${calendar.quarter}",
             cashText = company.cash.formatForDashboard(),
+            currentFixedOperatingCostsText = capacity.fixedOperatingCosts.formatForDashboard(),
             ownedCapacityUnits = capacity.ownedCapacityUnits,
             contractedCapacityUnits = capacity.contractedCapacityUnits,
             totalCapacityUnits = capacity.totalCapacityUnits,

@@ -6,6 +6,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.CompanyStatus
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentStatus
 import com.jaroapps.automotivetycoon.feature.market.domain.model.MarketAnalyticsFactory
 import com.jaroapps.automotivetycoon.feature.market.domain.model.MarketForecastBasis
 import com.jaroapps.automotivetycoon.feature.market.domain.model.MarketHistoryPoint
@@ -45,7 +46,19 @@ data class MarketCompanyUiItem(
     val revenue: String,
     val marketShare: String,
     val marketShareFraction: Float,
-    val segmentShares: List<Pair<String, String>>
+    val segmentShares: List<Pair<String, String>>,
+    val researchAndDevelopmentSpend: String
+)
+
+data class MarketDevelopmentProjectUiItem(
+    val companyName: String,
+    val brandName: String,
+    val modelName: String,
+    val segmentName: String,
+    val status: String,
+    val progressLabel: String,
+    val progressFraction: Float,
+    val budgetLabel: String
 )
 
 data class MarketProductUiItem(
@@ -120,7 +133,8 @@ data class MarketUiState(    val hasActiveGame: Boolean = false,
     val companies: List<MarketCompanyUiItem> = emptyList(),
     val products: List<MarketProductUiItem> = emptyList(),
     val history: List<MarketHistoryUiPoint> = emptyList(),
-    val forecast: MarketForecastUi? = null
+    val forecast: MarketForecastUi? = null,
+    val competitorDevelopmentProjects: List<MarketDevelopmentProjectUiItem> = emptyList()
 )
 
 class MarketViewModel(
@@ -186,7 +200,8 @@ class MarketViewModel(
                                 marketShareFraction = item.marketShare.toFloat().coerceIn(0f, 1f),
                                 segmentShares = MarketSegment.entries.map { segment ->
                                     segmentLabel(segment) to percent(item.marketShareBySegment[segment] ?: 0.0)
-                                }
+                                },
+                                researchAndDevelopmentSpend = money(item.researchAndDevelopmentSpend)
                             )
                         },
                         products = analytics.products.map { item ->
@@ -265,6 +280,24 @@ class MarketViewModel(
                                         alert = alert
                                     )
                                 }
+                            )
+                        },
+                        competitorDevelopmentProjects = analytics.competitorDevelopmentProjects.map { project ->
+                            MarketDevelopmentProjectUiItem(
+                                companyName = project.companyName,
+                                brandName = project.brandName,
+                                modelName = project.modelName,
+                                segmentName = segmentLabel(project.targetSegment),
+                                status = when (project.status) {
+                                    VehicleDevelopmentStatus.IN_PROGRESS -> "Разрабатывается"
+                                    VehicleDevelopmentStatus.PAUSED -> "Приостановлен"
+                                    VehicleDevelopmentStatus.COMPLETED -> "Готов к запуску"
+                                    VehicleDevelopmentStatus.LAUNCHED -> "Запущен"
+                                },
+                                progressLabel = "Этап ${project.quartersCompleted} из ${project.durationQuarters}",
+                                progressFraction = (project.quartersCompleted.toFloat() /
+                                    project.durationQuarters.toFloat()).coerceIn(0f, 1f),
+                                budgetLabel = "${money(project.amountPaid)} / ${money(project.totalBudget)}"
                             )
                         }
                     )

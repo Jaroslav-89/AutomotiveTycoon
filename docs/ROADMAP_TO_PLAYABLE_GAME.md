@@ -42,7 +42,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 
 ### 2.1. Сверка идей, которые отдельно обсуждались в начале проекта
 
-Ниже — идеи из раннего обсуждения. Статус учитывает текущую stacked-цепочку `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и не означает, что эти изменения уже интегрированы в `dev`.
+Ниже — идеи из раннего обсуждения. Статус учитывает текущую stacked-цепочку `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и не означает, что эти изменения уже интегрированы в `dev`.
 
 | Первоначальная идея | Статус в текущей реализации | Что уже есть / чего не хватает | Приоритет |
 |---|---|---|---|
@@ -181,7 +181,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 - [x] Каждый квартал проверяет P&L, net cash flow и cash reconciliation; производство/мощность/продажи/запасы; сверку продаж и market shares игрока/AI; нормализацию segment preference.
 - [x] Отдельный stress-сценарий использует стандартные 250 млн, MASS_MARKET/ECONOMY и seed 8401.
 - [x] CI #157 и #158 SUCCESS: testDebugUnitTest, compileDebugAndroidTestKotlin и assembleDebug прошли; testLogging выводит сценарные значения в Actions logs.
-- [x] Первый результат baseline зафиксирован: при 5 млрд USD операционная прибыль на 40 кварталов отрицательна для MASS_MARKET/FAMILY/SUV и положительна для SPORT/PREMIUM/NICHE; default-capital MASS_MARKET/ECONOMY stress run завершается банкротством в Q31. Это диагностические наблюдения, не завершённая балансировка.
+- [x] Первый **pre-correction** результат baseline зафиксирован в CI #158; он оказался чувствителен к двум ошибкам переноса формул и сохранён как историческая запись. Исправленные post-correction результаты находятся ниже в разделе Reference model parity corrections и в `docs/ECONOMIC_MODEL_MIGRATION.md`.
 - [ ] Построить matched scenarios с математической моделью по одинаковым стартовым деньгам, цене, мощности, спросу и правилам.
 - [ ] Добавить growth/expansion, contraction/crisis, price war, factory/contract capacity, R&D и loan repayment long-run scenarios.
 - [ ] Разобрать источники bankruptcy/drawdown/cash flow и лишь затем пересматривать коэффициенты.

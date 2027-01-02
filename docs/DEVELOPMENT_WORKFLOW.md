@@ -105,7 +105,7 @@ Workflow: `.github/workflows/android-ci.yml`.
 
 ## 10.1. Текущий вертикальный срез
 
-На 2027-01-02 stacked feature-chain включает `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (Draft PR #19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. Все PR #15–#20 остаются OPEN/Draft и не слиты. PR #20 должен быть направлен в `feature/market-analytics`.
+На 2027-01-02 stacked feature-chain включает `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (Draft PR #19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. Все PR #15–#20 остаются OPEN/Draft и не слиты. PR #20 направлен в `feature/market-analytics`.
 
 `main` и `dev` остаются на исходном scaffold commit; не считать реализацию интегрированной в `dev` только потому, что существует stacked-цепочка. Следующую зависимую работу вести от актуальной родительской feature-ветки. Не выполнять merge автоматически.
 

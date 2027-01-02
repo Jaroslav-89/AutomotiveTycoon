@@ -166,4 +166,20 @@ The corrected 40%-capacity ten-year matrix showed negative cumulative operating 
 
 This is a game-engine diagnostic, not a direct prototype comparison. It retains four deterministic AI competitors, the game's market-cycle and PRNG behavior, physical capacity and inventory/COGS accounting. Each row emits actual production utilization, sales, inventory, production cash spend, COGS, fixed costs, storage, obsolescence, operating profit, closing cash and a static-volume break-even average realized price. The price threshold holds realized sales volume constant and therefore must not be interpreted as a prediction for a changed list price.
 
-Code commit `c8d9416e050726975e31c310d4056489d7238445` awaits Android CI. Numerical results and balance interpretation will be added only after the test logs are available.
+Validation: [Android CI #165 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53224325062), code commit `c8d9416e050726975e31c310d4056489d7238445`.
+
+
+### 9.1. Observed result
+
+The 24 ten-year runs showed these cumulative operating-profit trends (USD millions):
+
+| Profile | 40% | 60% | 80% | 100% |
+|---|---:|---:|---:|---:|
+| MASS_MARKET | -69.518 | +26.184 | +121.887 | +217.589 |
+| FAMILY | -117.778 | -39.217 | +39.344 | +117.905 |
+| SUV | -211.568 | -167.337 | -123.106 | -79.165 |
+| SPORT | -358.093 | -371.003 | -383.912 | -396.822 |
+| PREMIUM | -571.277 | -657.832 | -744.387 | -830.942 |
+| NICHE | -166.045 | -89.902 | -13.758 | +62.385 |
+
+This supports a first separation between fixed-cost absorption and unit contribution: Mass Market, Family, SUV and Niche improve with volume; Sport and Premium become more loss-making as volume rises. At the same time, a higher list price may reduce affordability and sold volume, so use the next price sweep to assess price/volume trade-offs rather than directly applying the static break-even threshold.

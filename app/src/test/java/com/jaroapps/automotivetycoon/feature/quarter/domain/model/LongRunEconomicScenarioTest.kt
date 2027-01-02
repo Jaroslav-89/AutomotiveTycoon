@@ -155,6 +155,8 @@ class LongRunEconomicScenarioTest {
 
     @Test
     fun priceSensitivitySweepTracksDemandInventoryAndProfit() {
+        // This historical price-only regression freezes the AI R&D lifecycle so it
+        // isolates the price/demand/inventory response. AI R&D has dedicated tests.
         data class PriceObservation(
             val allocatedDemandUnits: Long,
             val producedUnits: Long,
@@ -171,7 +173,8 @@ class LongRunEconomicScenarioTest {
                     scenario = scenario,
                     initialCapitalMajorUnits = DIAGNOSTIC_CAPITAL_MAJOR_UNITS,
                     productionTargetBasisPoints = PRICE_SWEEP_PRODUCTION_TARGET_BASIS_POINTS,
-                    priceAdjustmentBasisPoints = priceAdjustmentBasisPoints
+                    priceAdjustmentBasisPoints = priceAdjustmentBasisPoints,
+                    aiProductDevelopmentEnabled = false
                 )
                 assertEquals(
                     "Price scenario must cover ten complete years: " + scenario +
@@ -354,7 +357,8 @@ class LongRunEconomicScenarioTest {
         scenario: Scenario,
         initialCapitalMajorUnits: Long,
         productionTargetBasisPoints: Long = DEFAULT_PRODUCTION_TARGET_BASIS_POINTS,
-        priceAdjustmentBasisPoints: Long = DEFAULT_PRICE_ADJUSTMENT_BASIS_POINTS
+        priceAdjustmentBasisPoints: Long = DEFAULT_PRICE_ADJUSTMENT_BASIS_POINTS,
+        aiProductDevelopmentEnabled: Boolean = true
     ): ScenarioRun {
         require(productionTargetBasisPoints in 0L..10_000L)
         require(priceAdjustmentBasisPoints in 10_000L..20_000L)
@@ -406,7 +410,11 @@ class LongRunEconomicScenarioTest {
                 approval = ManagementPlanApproval.manual()
             )
 
-            val resolution = QuarterResolutionEngine.resolve(state, plan)
+            val resolution = if (aiProductDevelopmentEnabled) {
+                QuarterResolutionEngine.resolve(state, plan)
+            } else {
+                QuarterResolutionEngine.resolveWithoutAiProductDevelopmentForRegression(state, plan)
+            }
             assertQuarterInvariants(resolution)
             reports += resolution.report
 

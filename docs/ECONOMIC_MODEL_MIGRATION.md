@@ -313,4 +313,21 @@ The revised experiment records player-allocated demand, unserved allocated deman
 
 This test is intentionally distinct from the static break-even calculation in section 14: a higher price can raise revenue per sold vehicle while lowering affordability, total market demand and the player's competitive sales allocation. Likewise, a lower price can increase demand but reduce contribution per vehicle and create production/inventory pressure. Only the new resolver results can show the net effect.
 
-First-pass CI #166 SUCCESS on code commit `f1669cbb1290342617e70d66e3fc0fdef4b01e26`. An initial widened build was sent as CI #167, then its price-range guard was corrected to admit 100–200% multipliers. Final code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd` is under Android CI #168. No price recommendation or tuning change is justified until the corrected result matrix is reviewed.
+First-pass CI #166 SUCCESS on code commit `f1669cbb1290342617e70d66e3fc0fdef4b01e26`. CI #167 was a cancelled intermediate push after the 100–200% input guard was fixed. The revised sweep passed [Android CI #168 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53226069299) on code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd`. The current head `73d82af7eaedff0791717ed1c1b0b4c7b25536b2` adds behavioral assertions and is checked by [CI #169](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53226972498), currently queued/pending.
+
+**Исправленная матрица — результаты CI #168 (40 кварталов, USD 5 млрд стартового капитала).** Спрос и продажи указаны суммарно за горизонт; прибыль — cumulative operating profit, USD млн. Последние два столбца относятся к сценарию с ценой 200%.
+
+| Profile | Allocated demand, 100% → 200% | Sold, 100% → 200% | Operating profit at 100 / 120 / 140 / 160 / 200% (USD m) | Closing inventory at 200% | Closing cash at 200% (USD bn) |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET | 424,025 → 45,318 | 351,000 → 45,318 | +217.6 / +1,086.5 / +829.1 / +150.7 / -551.4 | 294,010 | 0.037 |
+| FAMILY | 351,412 → 46,918 | 260,000 → 46,918 | +117.9 / +1,653.1 / +1,734.6 / +1,142.0 / -141.5 | 180,567 | 0.081 |
+| SUV | 292,266 → 50,762 | 247,000 → 50,762 | -79.2 / +1,356.8 / +1,605.9 / +1,217.3 / +176.0 | 147,291 | 0.083 |
+| SPORT | 259,784 → 36,903 | 143,000 → 36,903 | -396.8 / +1,555.7 / +1,851.4 / +585.6 / +621.5 | 87,208 | 0.085 |
+| PREMIUM | 298,303 → 64,363 | 150,800 → 64,363 | -830.9 / +1,902.0 / +4,543.5 / +5,784.6 / +3,557.7 | 86,437 | 0.774 |
+| NICHE | 218,154 → 38,235 | 78,000 → 38,235 | +62.4 / +1,268.0 / +1,807.2 / +1,034.2 / +2,214.7 | 39,765 | 4.476 |
+
+At 140% and above, all six fixed-seed profiles sell fewer units than they produce and finish with inventory. At 200%, player-allocated demand has fallen sharply; all that allocated demand is served (sales fill rate = 1), but sales are far below output. The unserved allocated demand metric measures allocated demand left unserved, not unsold production.
+
+**Interpretation limit:** operating profit alone is not a pricing objective. Production cash is spent when vehicles are made, while the cost of unsold vehicles remains in inventory book value and is not all recognized as COGS yet; storage and obsolescence are expensed. This is why high-price scenarios can show substantial operating profit while carrying large stocks and much weaker closing cash. For example, MASS_MARKET at 200% ends with 294,010 vehicles and only about $37m cash from the $5bn diagnostic opening balance. The five-point fixed-price sweep is a diagnostic, not an optimal-price search or a recommendation to raise prices.
+
+The sweep confirms that higher prices reduce allocated demand and realized sales; at 140% or more all six profiles produce more than they sell and end with inventory. The 200% cases expose substantial cash pressure in several profiles. Do not interpret the highest observed operating profit as an optimal price: this is a five-point fixed-price experiment, inventory remains capitalized until sold or written down, and the next step is a matched, accounting-normalized reference comparison.

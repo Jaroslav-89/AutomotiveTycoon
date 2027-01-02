@@ -14,6 +14,9 @@ import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentDuration
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentProjectId
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleDevelopmentRisk
+import com.jaroapps.automotivetycoon.feature.engineering.domain.model.EngineeringPhaseStatus
+import com.jaroapps.automotivetycoon.feature.engineering.domain.model.EngineeringProgrammePlanner
+import com.jaroapps.automotivetycoon.feature.products.domain.model.VehicleProductLifecyclePolicy
 import com.jaroapps.automotivetycoon.core.domain.model.productionCapacityFor
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameRepository
 import com.jaroapps.automotivetycoon.feature.products.domain.model.VehicleDevelopmentProjectFactory
@@ -44,7 +47,10 @@ data class VehiclePortfolioUiItem(
     val qualityPercent: Int,
     val inventoryUnits: Long,
     val ageQuarters: Int,
-    val status: String
+    val status: String,
+    val lifecycleBand: String,
+    val generationNumber: Int,
+    val refreshCount: Int
 )
 
 data class VehicleDevelopmentUiItem(
@@ -61,7 +67,12 @@ data class VehicleDevelopmentUiItem(
     val progressFraction: Float,
     val qualityLabel: String?,
     val statusLabel: String,
-    val canLaunch: Boolean
+    val canLaunch: Boolean,
+    val currentStageLabel: String,
+    val stageTimelineLabel: String,
+    val stageBudgetEstimateText: String?,
+    val completedEngineeringStages: Int,
+    val totalEngineeringStages: Int
 )
 
 data class ProductsUiState(
@@ -217,6 +228,7 @@ class ProductsViewModel(
             .mapNotNull(game.products::get)
             .sortedWith(compareBy({ it.status != ProductStatus.ACTIVE }, { it.name }))
             .map { product ->
+                val lifecycle = VehicleProductLifecyclePolicy.assess(product)
                 VehiclePortfolioUiItem(
                     name = product.name,
                     brandName = brandsById[product.brandId]?.name ?: "—",
@@ -226,7 +238,10 @@ class ProductsViewModel(
                     qualityPercent = (product.qualityIndex * 100.0).roundToInt(),
                     inventoryUnits = product.inventoryUnits,
                     ageQuarters = product.modelAgeQuarters,
-                    status = if (product.status == ProductStatus.ACTIVE) "В продаже" else "Снят с производства"
+                    status = if (product.status == ProductStatus.ACTIVE) "В продаже" else "Снят с производства",
+                    lifecycleBand = lifecycle.band.title,
+                    generationNumber = lifecycle.generationNumber,
+                    refreshCount = lifecycle.refreshCount
                 )
             }
         val projects = game.vehicleDevelopmentProjects.values
@@ -237,6 +252,18 @@ class ProductsViewModel(
                     project.status == VehicleDevelopmentStatus.IN_PROGRESS ||
                     project.status == VehicleDevelopmentStatus.PAUSED
                 ) project.nextInstallment().formatForDashboard() else null
+                val programme = EngineeringProgrammePlanner.plan(project)
+                val currentPhaseProgress = programme.currentPhaseProgress
+                val timeline = programme.phases.joinToString(" · ") { phase ->
+                    val marker = when (phase.status) {
+                        EngineeringPhaseStatus.COMPLETED -> "✓"
+                        EngineeringPhaseStatus.IN_PROGRESS -> "●"
+                        EngineeringPhaseStatus.PAUSED -> "Ⅱ"
+                        EngineeringPhaseStatus.WAITING_FOR_PLAYER -> "▶"
+                        EngineeringPhaseStatus.UPCOMING -> "○"
+                    }
+                    marker + " " + phase.phase.title
+                }
                 VehicleDevelopmentUiItem(
                     id = project.id,
                     modelName = project.modelName,
@@ -258,7 +285,15 @@ class ProductsViewModel(
                         VehicleDevelopmentStatus.COMPLETED -> "Готов к запуску"
                         VehicleDevelopmentStatus.LAUNCHED -> "Запущен"
                     },
-                    canLaunch = project.status == VehicleDevelopmentStatus.COMPLETED
+                    canLaunch = project.status == VehicleDevelopmentStatus.COMPLETED,
+                    currentStageLabel = currentPhaseProgress?.phase?.title ?: "Инженерная программа завершена",
+                    stageTimelineLabel = timeline,
+                    stageBudgetEstimateText = currentPhaseProgress
+                        ?.takeIf { it.phase != com.jaroapps.automotivetycoon.feature.engineering.domain.model.EngineeringProgrammePhase.MANUAL_LAUNCH }
+                        ?.budgetEstimate
+                        ?.formatForDashboard(),
+                    completedEngineeringStages = programme.completedEngineeringPhases,
+                    totalEngineeringStages = programme.engineeringPhaseCount
                 )
             }
         return ProductsUiState(

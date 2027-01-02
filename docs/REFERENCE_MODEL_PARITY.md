@@ -222,7 +222,7 @@ The game previously computed the same factors inline inside `QuarterResolutionEn
 
 The test covers:
 - all six starting profiles (NICHE targets SPORT);
-- six offer/reference-price ratios: 0.70, 0.85, 1.00, 1.15, 1.30 and 1.60;
+- eight offer/reference-price ratios: 0.40, 0.70, 0.85, 1.00, 1.15, 1.30, 1.60 and 2.50. The 0.40 and 2.50 cases explicitly exercise both `priceFit` clamp boundaries;
 - five model ages: 0, 12, 36, 72 and 100 quarters;
 - all fixture brands use the pinned prototype's initial-brand equations with awareness 0.52, rather than the game's intentionally different default AI brand seeds.
 

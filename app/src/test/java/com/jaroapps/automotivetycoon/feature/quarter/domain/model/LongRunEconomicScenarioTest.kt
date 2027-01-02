@@ -155,7 +155,7 @@ class LongRunEconomicScenarioTest {
 
     @Test
     fun priceSensitivitySweepTracksDemandInventoryAndProfit() {
-        val priceLevels = listOf(9_000L, 9_500L, 10_000L, 10_500L, 11_000L)
+        val priceLevels = listOf(10_000L, 12_000L, 14_000L, 16_000L, 20_000L)
         val scenarios = capacitySweepScenarios()
 
         scenarios.forEach { scenario ->
@@ -207,7 +207,13 @@ class LongRunEconomicScenarioTest {
                 val demandUnits = run.reports.sumOf { report ->
                     report.products.sumOf { it.demandUnits }
                 }
-                val unmetDemandUnits = (demandUnits - soldUnits).coerceAtLeast(0L)
+                val unservedAllocatedDemandUnits = (demandUnits - soldUnits).coerceAtLeast(0L)
+                val salesFillRate = if (demandUnits == 0L) 0.0 else soldUnits.toDouble() / demandUnits
+                val peakInventoryUnits = run.reports.flatMap { it.products }
+                    .maxOfOrNull { it.closingInventoryUnits } ?: 0L
+                val inventoryUnitQuarters = run.reports.sumOf { report ->
+                    report.products.sumOf { it.closingInventoryUnits }
+                }
                 val availableCapacity = run.reports.sumOf { it.productionCapacityUnits }
                 val actualUtilizationBasisPoints = if (availableCapacity == 0L) {
                     0L
@@ -235,10 +241,13 @@ class LongRunEconomicScenarioTest {
                         "|targetUtilizationBps=" + PRICE_SWEEP_PRODUCTION_TARGET_BASIS_POINTS +
                         "|actualUtilizationBps=" + actualUtilizationBasisPoints +
                         "|quarters=" + run.reports.size +
-                        "|demandUnits=" + demandUnits +
-                        "|unmetDemandUnits=" + unmetDemandUnits +
+                        "|demandAllocatedUnits=" + demandUnits +
+                        "|unservedAllocatedDemandUnits=" + unservedAllocatedDemandUnits +
+                        "|salesFillRate=" + salesFillRate +
                         "|producedUnits=" + producedUnits +
                         "|soldUnits=" + soldUnits +
+                        "|peakInventoryUnits=" + peakInventoryUnits +
+                        "|inventoryUnitQuarters=" + inventoryUnitQuarters +
                         "|closingInventoryUnits=" + finalProduct.inventoryUnits +
                         "|closingInventoryValueMinor=" + finalProduct.inventoryBookValue.minorUnits +
                         "|revenueMinor=" + revenue.minorUnits +
@@ -469,7 +478,7 @@ class LongRunEconomicScenarioTest {
         const val HORIZON_QUARTERS = 40
         const val DEFAULT_PRODUCTION_TARGET_BASIS_POINTS = 4_000L
         const val DEFAULT_PRICE_ADJUSTMENT_BASIS_POINTS = 10_000L
-        const val PRICE_SWEEP_PRODUCTION_TARGET_BASIS_POINTS = 8_000L
+        const val PRICE_SWEEP_PRODUCTION_TARGET_BASIS_POINTS = 10_000L
         const val DIAGNOSTIC_CAPITAL_MAJOR_UNITS = 5_000_000_000L
     }
 }

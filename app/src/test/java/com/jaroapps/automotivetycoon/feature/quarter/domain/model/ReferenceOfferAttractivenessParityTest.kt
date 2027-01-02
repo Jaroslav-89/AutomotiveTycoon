@@ -179,7 +179,7 @@ class ReferenceOfferAttractivenessParityTest {
 
     private companion object {
         const val INITIAL_REFERENCE_AWARENESS = 0.52
-        val PRICE_TO_REFERENCE_PRICE_RATIOS = listOf(0.70, 0.85, 1.00, 1.15, 1.30, 1.60)
+        val PRICE_TO_REFERENCE_PRICE_RATIOS = listOf(0.40, 0.70, 0.85, 1.00, 1.15, 1.30, 1.60, 2.50)
         val MODEL_AGES_QUARTERS = listOf(0, 12, 36, 72, 100)
         val PROFILE_FIXTURES = listOf(
             ProfileFixture(StrategicProfile.MASS_MARKET, MarketSegment.ECONOMY),

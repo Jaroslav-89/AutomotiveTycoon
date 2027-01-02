@@ -29,7 +29,6 @@ class AiCompetitorManagementPolicyTest {
         assertEquals(competitor.productIds, first.quarterOrders.productOrders.keys)
         assertEquals(competitor.brandIds, first.quarterOrders.marketingBudgetsByBrand.keys)
         assertTrue(first.quarterOrders.marketingBudgetsByBrand.values.any { it.minorUnits > 0L })
-        assertEquals(competitor.strategicProfile, competitorProfileFor(first, competitor))
         assertTrue(execution.validation.errors.toString(), execution.isExecutable)
     }
 
@@ -159,11 +158,6 @@ class AiCompetitorManagementPolicyTest {
             it.code == ManagementPlanIssueCode.INVALID_QUARTER_ORDERS
         })
     }
-
-    private fun competitorProfileFor(
-        plan: ApprovedManagementPlan,
-        company: Company
-    ): StrategicProfile = company.strategicProfile
 
     private fun world() = NewGameFactory().create(
         NewGameConfig(

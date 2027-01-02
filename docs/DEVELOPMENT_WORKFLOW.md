@@ -314,3 +314,8 @@ Android CI #195 on AI code SHA `0060e75c5546c1f9ca1ec3189e2a82887c285fa9` stoppe
 ### AI R&D vs historical economic regression suites (Draft PR #28)
 
 The normal gameplay resolver always enables AI R&D and auto-launch. Matched-reference tests suppress it because they inject controlled competitor plans. The historical price-sensitivity sweep also uses the explicit internal `resolveWithoutAiProductDevelopmentForRegression` path to retain its old fixed-roster price-only purpose; this is not a gameplay toggle. Do not weaken the 40-quarter assertions or tune coefficients to accommodate the new competitor portfolio. AI R&D has separate tests for profile selection, cash-limited quarterly funding, pause/resume-compatible state, completion, launch, market visibility and JSON report persistence.
+
+
+### AI Product Development CI result (Draft PR #28)
+
+The initial AI R&D code SHA `cc67ab5fa41c105aed7418ec37c3c1bb4da2b989` introduced no failed new-feature tests; all new policy, lifecycle, analytics and snapshot tests passed. It changed the fixed-roster assumptions of the historical price-only regression, which failed its 40-quarter horizon. The price sweep now opts into `resolveWithoutAiProductDevelopmentForRegression` to isolate the historical price/demand/inventory question. Normal gameplay `resolve()` still enables AI R&D. The corrected code SHA `814d6f4f92d72366a8f66bdaaa594f1484cec11f` passed [Android CI #212 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53242892339): full unit tests, androidTest Kotlin compilation, debug APK assembly and full job.

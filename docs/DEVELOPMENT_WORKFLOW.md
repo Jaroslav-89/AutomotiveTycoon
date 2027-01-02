@@ -105,7 +105,7 @@ Workflow: `.github/workflows/android-ci.yml`.
 
 ## 10.1. Текущий вертикальный срез
 
-На 2027-01-02 stacked feature-chain включает `feature/reference-model-parity` (планируемый Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. Все текущие PR #15–#20 остаются OPEN/Draft и не слиты. PR #21 должен быть направлен в `feature/multi-year-balance`.
+На 2027-01-02 stacked feature-chain включает `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. PR #15–#21 остаются OPEN/Draft и не слиты. PR #21 направлен в `feature/multi-year-balance`.
 
 `main` и `dev` остаются на исходном scaffold commit; не считать реализацию интегрированной в `dev` только потому, что существует stacked-цепочка. Следующую зависимую работу вести от актуальной родительской feature-ветки. Не выполнять merge автоматически.
 
@@ -118,7 +118,7 @@ RoomGameRepository сохраняет GameState, AI-компании, randomStat
 1. Прочитать `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP_TO_PLAYABLE_GAME.md`, `docs/ECONOMIC_MODEL_MIGRATION.md`, `docs/REFERENCE_MODEL_PARITY.md` и этот workflow.
 2. Повторно проверить GitHub branches, PR #15–#21, head/base SHA и завершённые CI runs.
 3. Проверить исходный код родительской ветки и актуальный head, не полагаться только на текст предыдущего чата.
-4. Проверить CI parity branch; затем повторить десятилетнюю матрицу на исправленных формулах. PR #20 таблица относится к состоянию до formula correction.
+4. CI #164 SUCCESS подтвердил corrected parity branch и повторную десятилетнюю матрицу. PR #20 таблица относится к состоянию до formula correction.
 5. После нового baseline проектировать matched scenarios с pinned prototype, отдельно выравнивая competitor roster, unit economics, exogenous cycles и accounting. Одинаковый seed между разными PRNG не является парной случайностью.
 6. Далее — рост/кризисы/ценовые войны/заводы/R&D/кредиты; после этого Market Research/AI, plan-vs-actual explainability и release hardening.
 7. После каждой задачи обновлять состояние, roadmap и технические/UI-документы, если они затронуты; PR оставлять Draft, merge не выполнять без прямого указания пользователя.
@@ -199,9 +199,17 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 
 ## Reference model calibration rules
 
-- Pin the prototype source commit: \`fbab5fd0707ba4cb573ff11b1a3005f37b82be22\`; do not compare against a moving branch.
-- The prototype's \`productionCostRatio\` multiplies actual offer price. The game must not multiply it by segment reference price.
-- The game's price sensitivity is normalized as reference elasticity / 2. Reconstruct the reference affordability exponent using \`8 × priceSensitivity\`, preserving the clamp and price/budget ratio.
+- Pin the prototype source commit: `fbab5fd0707ba4cb573ff11b1a3005f37b82be22`; do not compare against a moving branch.
+- The prototype's `productionCostRatio` multiplies actual offer price. The game must not multiply it by segment reference price.
+- The game's price sensitivity is normalized as reference elasticity / 2. Reconstruct the reference affordability exponent using `8 × priceSensitivity`, preserving the clamp and price/budget ratio.
 - Starting strategy, buyer budget/count, preference, brand initialization and capacity are golden-fixture inputs. Change them only with explicit source change and test updates.
 - Same integer seed across engines is not paired randomness because PRNG algorithms, consumption order and state transitions differ. Compare distributions over seed sets and align exogenous inputs.
 - Do not compare operating profit directly without normalizing accounting: the reference deducts full quarterly production spending immediately, while the game capitalizes unsold inventory and recognizes COGS on sale.
+
+## Current parity baseline and next experiment
+
+- Pinned reference commit: `fbab5fd0707ba4cb573ff11b1a3005f37b82be22`.
+- CI #164 SUCCESS passed 158 unit tests, `compileDebugAndroidTestKotlin` and `assembleDebug`.
+- At 40% capacity/no marketing/no research, all profile strategies show negative cumulative operating profit over 10 years; default $250m Mass Market stress remains active through Q40 with about $179.4m cash.
+- Do not adjust initial strategy coefficients based only on this run. Add a capacity utilization sweep (40/60/80/100%), price sensitivity sweep and break-even decomposition first.
+- Compare ledgers after isolating production cash cost, COGS, inventory capitalization, fixed operating costs, storage and obsolescence. Only then add a matched prototype harness for common player + competitor inputs.

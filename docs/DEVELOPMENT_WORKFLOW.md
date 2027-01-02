@@ -233,14 +233,15 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 - At 80%: Mass Market +$121.887m; Family +$39.344m; SUV -$123.106m; Sport -$383.912m; Premium -$744.387m; Niche -$13.758m.
 - At 100%: Mass Market +$217.589m; Family +$117.905m; SUV -$79.165m; Sport -$396.822m; Premium -$830.942m; Niche +$62.385m.
 - Interpret the sign and slope separately: Mass/Family/Niche have positive contribution at the tested prices and benefit from spreading fixed costs; SUV has positive but insufficient contribution; Sport/Premium worsen with volume, indicating negative variable contribution after input-cost changes.
-- Draft PR #23 implements the 90/95/100/105/110% list-price sweep at a fixed 80% production request for all six profiles. Code commit `f1669cbb1290342617e70d66e3fc0fdef4b01e26`; Android CI #166 pending. Review demand response, unmet demand, inventory accumulation/write-down, recognized profit and cash before tuning unit cost or strategy presets.
+- CI #166 passed the initial PR #23 matrix, but 80% requested output remained below player-allocated demand at every price; all output sold, so no change in realized market share or sales volume was observed. This was insufficient to estimate the full price/volume trade-off.
+- Revised PR #23 uses 100% requested production and 100/120/140/160/200% of original starting price; updated code commit `390b3dece72c154f8fb1f096973a371e18b0010c`, CI #167 pending. It now records peak inventory and inventory unit-quarters as well as sales fill rate.
 
 
 ## Price sensitivity sweep requirements
 
-- Cover all six strategy profiles at list prices 90%, 95%, 100%, 105% and 110% of the original starting offer; use 80% requested output and a 40-quarter horizon.
-- Recompute every quarter's planned price from the original starting price so adjustments do not compound.
-- Keep diagnostic controls constant (USD 5bn, manual orders, no marketing/Market Research/R&D, no asset expansion, same seed per profile) and preserve quarter-level P&L/cash/inventory/market invariants.
-- Record demand allocated to the player's offer, unmet demand, produced/sold units, realized utilization, ending stock/book value, revenue, production cash spend, COGS, storage, obsolescence, operating profit, final market share and cash.
-- Do not infer demand at a changed price from the static break-even unit price: the resolver recomputes affordability and competitive demand allocation.
-- CI #166 must pass unit tests, androidTest Kotlin compilation and debug APK assembly before publishing price/volume conclusions.
+- Cover all six profiles at 100%, 120%, 140%, 160% and 200% of the original starting list price; request 100% active capacity over 40 quarters. The first 80%-output pass sold every produced unit and was supply-constrained.
+- Recompute the planned price from original starting price each quarter so adjustments do not compound.
+- Keep controls constant (USD 5bn, manual orders, no marketing/Market Research/R&D, no new assets, same seed per profile).
+- Record player-allocated demand, unserved allocated demand, sales fill rate, produced/sold units, actual utilization, peak inventory, inventory unit-quarters, closing stock/book value, operating profit, market share and cash.
+- Do not infer demand at a changed price from static break-even price; the resolver recomputes affordability and competitive allocation.
+- Revised matrix requires CI #167 to pass unit tests, androidTest Kotlin compilation and debug APK assembly before publishing price/volume conclusions.

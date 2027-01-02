@@ -6,6 +6,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.FactoryFacilityStatus
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
+import com.jaroapps.automotivetycoon.core.domain.model.ProductionLineStatus
 import com.jaroapps.automotivetycoon.core.domain.model.Money
 import com.jaroapps.automotivetycoon.core.domain.model.ProductId
 import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
@@ -256,7 +257,7 @@ object MarketAnalyticsFactory {
             .mapNotNull { facility ->
                 val company = state.companies[facility.companyId] ?: return@mapNotNull null
                 val plannedCapacity = state.productionLines.values
-                    .filter { it.facilityId == facility.id && it.status.name == "ACTIVE" }
+                    .filter { it.facilityId == facility.id && it.status == ProductionLineStatus.ACTIVE }
                     .sumOf { it.capacityUnitsPerQuarter }
                 MarketFactoryConstructionInsight(
                     companyId = company.id,

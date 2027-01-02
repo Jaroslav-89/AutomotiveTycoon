@@ -270,6 +270,10 @@ class GamePersistenceCodecTest {
             report.competitors.map { it.researchAndDevelopmentSpend },
             restored.single().competitors.map { it.researchAndDevelopmentSpend }
         )
+        assertEquals(
+            report.competitors.map { it.capitalInvestmentSpend },
+            restored.single().competitors.map { it.capitalInvestmentSpend }
+        )
     }
 
     private fun world() = NewGameFactory().create(

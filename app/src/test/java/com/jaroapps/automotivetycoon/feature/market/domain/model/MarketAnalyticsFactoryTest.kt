@@ -128,6 +128,32 @@ class MarketAnalyticsFactoryTest {
         assertEquals(project.totalBudget, insight.totalBudget)
     }
 
+
+    @Test
+    fun marketShowsCompetitorFactoryConstructionAndCurrentCapacityCommitments() {
+        val state = world()
+        val competitor = state.companies.values.first { it.id != state.playerCompanyId }
+        val facility = state.factoryFacilities.values.single { it.companyId == competitor.id }
+        val underConstruction = facility.copy(
+            status = FactoryFacilityStatus.UNDER_CONSTRUCTION,
+            constructionQuartersRemaining = 2
+        )
+        val withFactoryProject = state.copy(
+            factoryFacilities = state.factoryFacilities + (facility.id to underConstruction)
+        )
+
+        val analytics = MarketAnalyticsFactory.create(withFactoryProject, emptyList())
+
+        val project = analytics.competitorFactoryProjects.single()
+        val companyInsight = analytics.companies.single { it.companyId == competitor.id }
+        assertEquals(competitor.name, project.companyName)
+        assertEquals(underConstruction.name, project.factoryName)
+        assertEquals(2, project.quartersRemaining)
+        assertTrue(project.plannedCapacityUnits > 0L)
+        assertEquals(1, companyInsight.factoriesUnderConstruction)
+        assertEquals(0L, companyInsight.ownedCapacityUnits)
+    }
+
     @Test
     fun higherMarketResearchAccuracyNarrowsRangeWithoutChangingCentralForecast() {
         val state = world()

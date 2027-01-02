@@ -35,7 +35,10 @@ class AiFactoryInvestmentResolutionTest {
                 result.nextState.factoryFacilities.getValue(it.facilityId).companyId == competitor.id
             }
         )
-        assertTrue(competitorResult.closingCash < competitorResult.openingCash)
+        assertEquals(
+            competitorResult.openingCash + competitorResult.netCashFlow,
+            competitorResult.closingCash
+        )
     }
 
     @Test

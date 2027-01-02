@@ -255,3 +255,11 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 - Record a per-company/segment ledger: offer score/share, allocated demand, requested/actual production, sales, revenue, opening/closing inventory and book value, production cash spend, COGS, storage/write-down, operating profit and net cash flow.
 - Before a direct engine comparison, prove that both engines consumed identical explicit values. Equal numeric seeds are not paired events. If the reference engine cannot accept state/orders, record that API limitation and add a reference-side test adapter.
 - Keep prototype-style production-expense result, game COGS operating profit and actual cash flow as separate metrics. Never tune coefficients just to make these figures equal.
+
+
+### Матched Q1 fixture — проверенный результат
+
+- Code SHA: e257973abe9e7f8ee786c87f48467de67dc52cb0; Android CI #179 SUCCESS.
+- Контролируемая пара: MASS_MARKET / ECONOMY, цена USD 17,600, качество 0.62, cost ratio 0.89, мощность 8,775, стартовая ликвидность USD 250m / USD 180m, фиксированный выпуск 1,800 единиц.
+- Спрос 2,095; игра распределила 1,047/1,048, reference per-company truncation даёт 1,047/1,047 и оставляет одного покупателя нераспределённым. Это различие integer allocation, не mismatch формулы спроса/привлекательности.
+- Хранить отдельно prototype-style full-production-expense result, game COGS operating profit и game net cash flow.

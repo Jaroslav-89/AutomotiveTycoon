@@ -261,7 +261,7 @@ This is formula-level validation only. It does not align the complete AI roster,
 
 PR #25 adds internal MatchedQuarterResolutionInputs and QuarterResolutionEngine.resolveWithMatchedInputs. Normal resolve() delegates to the same settlement path with no overrides; it therefore preserves market evolution, random draws and AI policy.
 
-Fixture: player + one MASS_MARKET AI, two ECONOMY offers, both brands normalized to pinned initial equations; 3,000 potential buyers; USD 20,000 average budget; elasticity 1.75 / game sensitivity 0.875; input cost index 1.0; demand multiplier 1.0; fixed list prices and 1,800 output per company; no marketing, research, R&D, contracts or loans. The lower buyer pool creates unsold stock so COGS and production cash spend diverge.
+Fixture: player + one MASS_MARKET AI, two ECONOMY offers, both brands normalized to pinned initial equations; 3,000 potential buyers; USD 20,000 average budget; elasticity 1.75 / game sensitivity 0.875; input cost index 1.0; demand multiplier 1.0; price USD 17,600, quality 0.62 and cost ratio 0.89; capacity 8,775 per company; opening cash USD 250m / USD 180m; fixed list prices and 1,800 output per company; no marketing, research, R&D, contracts or loans. The reference-side test adapter sets neutral operational/financial director traits (0.5) so cost and overhead multipliers are 1.0. The lower buyer pool creates unsold stock so COGS and production cash spend diverge.
 
 The test checks offer scores, reference affordability, share allocation within one buyer, sales, revenue, inventory book value/write-down, COGS, operating profit, net cash flow and unchanged randomState. It emits MATCHED_Q1, MATCHED_Q1_PLAYER and MATCHED_Q1_COMPETITOR lines.
 
@@ -280,3 +280,30 @@ The test checks offer scores, reference affordability, share allocation within o
 | Missing specialization learning / director production-cost effect | Intentional incomplete port | Q1 sets learning to zero; defer long-run parity until modeled or excluded. |
 
 Only when identical canonical inputs actually enter both pipelines should the experiment expand to Q4/Q40 and multiple scenarios.
+
+
+### 17.3. Verified game-side Q1 ledger (CI #179)
+
+The following diagnostics came from the game resolver test; all amounts are USD.
+
+| Metric | Player | Competitor |
+|---|---:|---:|
+| Offer attractiveness | 1.1591179069781818 | 1.1591179069781818 |
+| Allocated demand | 1,047 | 1,048 |
+| Produced / sold | 1,800 / 1,047 | 1,800 / 1,048 |
+| Closing inventory | 753 | 752 |
+| Revenue | 18,427,200 | 18,444,800 |
+| Production cash cost | 28,195,200 | 28,195,200 |
+| COGS | 16,400,208 | 16,415,872 |
+| Closing inventory book value | 11,747,812.03 | 11,732,210.69 |
+| Fixed operating cost | 6,523,087.50 | 6,523,087.50 |
+| Operating profit | -4,637,635.41 | -4,635,511.43 |
+| Net cash flow | -16,385,447.44 | -16,367,722.12 |
+
+Affordability is 0.6984652160 and market demand is 2,095. Reference per-company truncation gives 1,047 to each supplier and leaves one buyer unallocated; game largest-remainder gives the final buyer to the competitor. Both systems therefore produce the same offer score and differ by one buyer in sales/revenue.
+
+### 17.4. Capacity and liquidity normalization
+
+The first Q1 test run retained a smaller fixed AI-template capacity and its default opening cash. The refined fixture explicitly resets both companies to 8,775 capacity, player cash to USD 250m and competitor cash to USD 180m (inside the prototype AI initial range USD 145m–240m). Both production lines use fixed cost capacity × 165. A reference adapter can use these exact values and neutral director traits (operational/financial discipline 0.5) to make cost and overhead multipliers 1.0. No economic coefficient was changed.
+
+A separate branch is being built in the mathematical-model repository from the pinned commit. It extracts the pinned offer-score equation to a pure MarketEconomy helper and provides a test-only adapter around pinned MarketEconomy, BrandEconomy and DirectorEconomy functions. This keeps the original pinned snapshot untouched. It is not the full production quarter loop; label it as a pure-stage fixture adapter and preserve that limitation.

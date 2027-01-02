@@ -343,10 +343,13 @@ No economic coefficients, AI policy, market-cycle logic, production or accountin
 
 ## Controlled matched-quarter fixture
 
-The initial shared-input fixture is narrow: MASS_MARKET / ECONOMY, player plus one MASS_MARKET competitor, USD, two equal-price offers, reference-aligned brand signals, 3,000 ECONOMY potential buyers, USD 20,000 buyer budget, raw elasticity 1.75, input-cost index 1.0 and demand multiplier 1.0. Both companies receive fixed 1,800-unit production orders. Explicit competitor orders isolate the common offer/demand/settlement path from the game's AI policy.
+The initial shared-input fixture is narrow: MASS_MARKET / ECONOMY, player plus one MASS_MARKET competitor, USD, two equal-price offers, reference-aligned brand signals, 3,000 ECONOMY potential buyers, USD 20,000 buyer budget, raw elasticity 1.75, input-cost index 1.0 and demand multiplier 1.0. Both companies have 8,775 capacity, opening cash USD 250m / USD 180m and receive fixed 1,800-unit production orders. Factory line fixed costs are normalized to capacity × 165 so both companies share the same fixed-cost basis. Explicit competitor orders isolate the common offer/demand/settlement path from the game's AI policy.
 
 The internal test seam is MatchedQuarterResolutionInputs plus QuarterResolutionEngine.resolveWithMatchedInputs. It requires the complete post-planning market, all five segment multipliers and a plan for each active competitor. Ordinary resolve() still uses normal advanceMarket, demand surprises and AiCompetitorManagementPolicy.
 
 The pinned prototype cannot consume this same fixture. SimulationEngine.run(config) creates companies, market and Random locally; it accepts no world snapshot, per-company orders or external market state. A one-year run resolves four turns. This PR therefore verifies common formulas and the game's full ledger, not direct engine-output parity. A reference-side adapter is a prerequisite.
 
 Report three accounting views in parallel: prototype-style revenue less full production cash cost and expenses; game operating profit using COGS; and game net cash flow using production cash spend while excluding non-cash write-down. Reconcile differences through inventory carrying value rather than changing unit cost ratios or overhead coefficients.
+
+
+The refined game fixture passed Android CI #179 SUCCESS on code SHA e257973abe9e7f8ee786c87f48467de67dc52cb0. It records demand 2,095; allocation 1,047/1,048; player production cash spend USD 28.1952m versus COGS USD 16.400208m. Do not equate game operating profit (-USD 4.63763541m) with game net cash flow (-USD 16.38544744m).

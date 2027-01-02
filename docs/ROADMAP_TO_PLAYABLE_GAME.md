@@ -326,4 +326,18 @@ Draft PR #19 заменяет Market placeholder на рабочий экран.
 - Controls: USD 5bn diagnostic capital, manual player orders, no marketing, no Market Research, no R&D and no new assets; quarter resolver, market cycle and four AI competitors remain active.
 - Captured ledger: produced/sold units, actual utilization, ending inventory and book value, revenue, production cash spend, COGS, fixed costs, storage, obsolescence, operating profit and closing cash.
 - Static-volume break-even price is recognized operating costs divided by realized sales volume, rounded up to minor currency units. It is not a forecast for a changed price because affordability and demand allocation respond to price.
-- Validation state at this documentation commit: Android CI for code commit `c8d9416e050726975e31c310d4056489d7238445` pending. Do not infer strategy profitability until the 24 scenario results are reviewed.
+- Validation: [Android CI #165 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53224325062), code commit `c8d9416e050726975e31c310d4056489d7238445`; unit tests, androidTest Kotlin compilation and debug APK assembly passed. Results: at 80% utilization Mass Market +$121.887m, Family +$39.344m, SUV -$123.106m, Sport -$383.912m, Premium -$744.387m and Niche -$13.758m cumulative operating profit. At 100%, Niche turns positive (+$62.385m) while SUV/Sport/Premium remain negative. Mass Market and Family cross break-even at 60% and 80% respectively. Do not tune from this utilization sweep alone: next run price sensitivity at fixed 80% requested output.
+
+
+### Capacity sweep results (CI #165)
+
+| Profile | 40% | 60% | 80% | 100% | 100% static break-even unit price |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET | -$69.518m | +$26.184m | +$121.887m | +$217.589m | $16,980.09 |
+| FAMILY | -$117.778m | -$39.217m | +$39.344m | +$117.905m | $29,926.52 |
+| SUV | -$211.568m | -$167.337m | -$123.106m | -$79.165m | $39,080.51 |
+| SPORT | -$358.093m | -$371.003m | -$383.912m | -$396.822m | $71,094.99 |
+| PREMIUM | -$571.277m | -$657.832m | -$744.387m | -$830.942m | $97,670.23 |
+| NICHE | -$166.045m | -$89.902m | -$13.758m | +$62.385m | $76,480.20 |
+
+All 24 scenarios realized requested output utilization and sold cumulative produced units by the horizon end. SUV at 100% incurred temporary storage/write-down charges before closing inventory returned to zero. Sport and Premium show worsening cumulative loss as volume rises; investigate unit contribution and input-cost-index interaction rather than raising utilization blindly.

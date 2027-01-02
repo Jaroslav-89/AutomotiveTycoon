@@ -172,6 +172,17 @@ class MatchedReferenceQuarterFixtureTest {
             nextCompetitorProduct.inventoryBookValue
         )
 
+        val inventoryValueBeforeWriteDown = expectedPlayerProductionCost - expectedPlayerCogs
+        val expectedStorageCosts = inventoryValueBeforeWriteDown.scaleByBasisPoints(80L)
+        val expectedObsolescenceCosts = inventoryValueBeforeWriteDown.scaleByBasisPoints(40L)
+        assertEquals(expectedStorageCosts, report.storageCosts)
+        assertEquals(expectedObsolescenceCosts, report.obsolescenceCosts)
+        assertEquals(Money.zero(CurrencyCode.USD), report.marketingSpend)
+        assertEquals(Money.zero(CurrencyCode.USD), report.marketResearchSpend)
+        assertEquals(Money.zero(CurrencyCode.USD), report.researchAndDevelopmentSpend)
+        assertEquals(Money.zero(CurrencyCode.USD), report.interestExpense)
+        assertEquals(Money.zero(CurrencyCode.USD), report.loanPrincipalRepaid)
+
         val expectedOperatingProfit = report.revenue - report.costOfGoodsSold -
             report.fixedOperatingCosts - report.marketingSpend - report.marketResearchSpend -
             report.interestExpense - report.storageCosts - report.obsolescenceCosts
@@ -198,6 +209,7 @@ class MatchedReferenceQuarterFixtureTest {
             report.marketingSpend - report.marketResearchSpend -
             report.researchAndDevelopmentSpend - report.interestExpense -
             report.storageCosts - report.obsolescenceCosts
+        assertEquals(-1_643_262_741L, prototypeStyleComparableOperatingResult.minorUnits)
 
         println(
             "MATCHED_Q1|referenceCommit=" + REFERENCE_COMMIT +
@@ -226,6 +238,13 @@ class MatchedReferenceQuarterFixtureTest {
                 "|cogsMinor=" + playerProductResult.costOfGoodsSold.minorUnits +
                 "|inventoryBookValueMinor=" + playerProductResult.closingInventoryBookValue.minorUnits +
                 "|fixedCostsMinor=" + report.fixedOperatingCosts.minorUnits +
+                "|storageMinor=" + report.storageCosts.minorUnits +
+                "|obsolescenceMinor=" + report.obsolescenceCosts.minorUnits +
+                "|marketingMinor=" + report.marketingSpend.minorUnits +
+                "|marketResearchMinor=" + report.marketResearchSpend.minorUnits +
+                "|rndMinor=" + report.researchAndDevelopmentSpend.minorUnits +
+                "|interestMinor=" + report.interestExpense.minorUnits +
+                "|loanPrincipalMinor=" + report.loanPrincipalRepaid.minorUnits +
                 "|operatingProfitMinor=" + report.operatingProfit.minorUnits +
                 "|netCashFlowMinor=" + report.netCashFlow.minorUnits +
                 "|prototypeStyleOperatingResultMinor=" + prototypeStyleComparableOperatingResult.minorUnits

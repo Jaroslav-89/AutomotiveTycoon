@@ -44,6 +44,34 @@ object QuarterResolutionEngine {
         state: GameState,
         approvedPlan: ApprovedManagementPlan,
         yearToDateSpending: ManagementSpending = ManagementSpending.zero(state.baseCurrency)
+    ): QuarterResolution = resolveInternal(
+        state = state,
+        approvedPlan = approvedPlan,
+        yearToDateSpending = yearToDateSpending,
+        matchedInputs = null
+    )
+
+    /**
+     * Controlled exogenous inputs for matched-scenario tests. The regular
+     * production entry point above keeps the existing market and AI behaviour.
+     */
+    internal fun resolveWithMatchedInputs(
+        state: GameState,
+        approvedPlan: ApprovedManagementPlan,
+        matchedInputs: MatchedQuarterResolutionInputs,
+        yearToDateSpending: ManagementSpending = ManagementSpending.zero(state.baseCurrency)
+    ): QuarterResolution = resolveInternal(
+        state = state,
+        approvedPlan = approvedPlan,
+        yearToDateSpending = yearToDateSpending,
+        matchedInputs = matchedInputs
+    )
+
+    private fun resolveInternal(
+        state: GameState,
+        approvedPlan: ApprovedManagementPlan,
+        yearToDateSpending: ManagementSpending,
+        matchedInputs: MatchedQuarterResolutionInputs?
     ): QuarterResolution {
         require(state.phase == GamePhase.PLANNING) {
             "A quarter can only be resolved from the planning phase."
@@ -72,8 +100,21 @@ object QuarterResolutionEngine {
             .filter { it.id != state.playerCompanyId && it.status == CompanyStatus.ACTIVE }
             .map { it.id }
             .sortedBy { it.value }
+        if (matchedInputs != null) {
+            require(matchedInputs.competitorPlans.keys == activeCompetitorIds.toSet()) {
+                "Matched fixture must provide exactly one approved plan for every active competitor."
+            }
+            require(matchedInputs.competitorPlans.values.all { it.period == state.calendar }) {
+                "Every matched competitor plan must target the current quarter."
+            }
+        }
         activeCompetitorIds.forEach { companyId ->
-            val aiPlan = AiCompetitorManagementPolicy.approvedPlan(state, companyId)
+            val aiPlan = matchedInputs?.competitorPlans?.get(companyId)
+                ?: if (matchedInputs == null) {
+                    AiCompetitorManagementPolicy.approvedPlan(state, companyId)
+                } else {
+                    error("Matched fixture is missing competitor plan for " + companyId.value)
+                }
             val aiPrepared = ManagementPlanExecutor.prepareExecution(
                 state = state,
                 approvedPlan = aiPlan,
@@ -88,7 +129,7 @@ object QuarterResolutionEngine {
         }
 
         val random = QuarterRandom(state.randomState)
-        val nextMarket = advanceMarket(state.market, random)
+        val nextMarket = matchedInputs?.marketAfterPlanning ?: advanceMarket(state.market, random)
         val currency = state.baseCurrency
         val capacityProfiles = state.companies.keys.associateWith { companyId ->
             state.productionCapacityFor(companyId, state.calendar)
@@ -126,8 +167,12 @@ object QuarterResolutionEngine {
                 averageOfferPriceMajorUnits = averageOfferPrice,
                 averageBuyerBudgetMajorUnits = marketSegment.averageBuyerBudget.toMajorUnits()
             )
-            val surpriseAmplitude = 0.01 + nextMarket.macroEconomy.volatilityIndex * 0.08
-            val surprise = 1.0 + random.nextDouble(-surpriseAmplitude, surpriseAmplitude)
+            val surprise = if (matchedInputs == null) {
+                val surpriseAmplitude = 0.01 + nextMarket.macroEconomy.volatilityIndex * 0.08
+                1.0 + random.nextDouble(-surpriseAmplitude, surpriseAmplitude)
+            } else {
+                matchedInputs.demandMultipliersBySegment.getValue(segment)
+            }
             val realizedDemand = (
                 marketSegment.potentialBuyers.toDouble() * affordability * surprise
             ).roundToLong().coerceIn(0L, marketSegment.potentialBuyers)

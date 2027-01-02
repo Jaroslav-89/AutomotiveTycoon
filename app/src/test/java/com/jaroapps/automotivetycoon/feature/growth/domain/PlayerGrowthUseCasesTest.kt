@@ -1,7 +1,6 @@
 package com.jaroapps.automotivetycoon.feature.growth.domain
 
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
-import com.jaroapps.automotivetycoon.core.domain.model.ContractManufacturingAgreement
 import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
 import com.jaroapps.automotivetycoon.core.domain.model.GameCalendar
 import com.jaroapps.automotivetycoon.core.domain.model.ManufacturingContractId
@@ -115,7 +114,7 @@ class PlayerGrowthUseCasesTest {
             effectiveFrom = GameCalendar(2027, 4)
         )
 
-        assertTrue(agreement is ContractManufacturingAgreement)
+        assertEquals(CompanyId("player-company-test"), agreement.companyId)
         assertEquals(3_000L, agreement.capacityUnitsPerQuarter)
         assertEquals(12_500L, agreement.unitCostMultiplierBasisPoints)
         assertEquals(Money.fromMajorUnits(200_000L, CurrencyCode.USD), agreement.quarterlyFee)

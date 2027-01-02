@@ -186,6 +186,15 @@ Automotive Tycoon задумывается как пошаговая эконо�
 - [ ] Добавить growth/expansion, contraction/crisis, price war, factory/contract capacity, R&D и loan repayment long-run scenarios.
 - [ ] Разобрать источники bankruptcy/drawdown/cash flow и лишь затем пересматривать коэффициенты.
 
+### Reference model parity corrections (Draft PR #21)
+
+- [x] Production unit cost now applies the pinned prototype production-cost ratio to actual list price for player and initial AI products.
+- [x] Normalized game price sensitivity now reconstructs the prototype affordability curve exactly.
+- [x] Golden tests cover all six strategy profiles, five initial segment configurations, player brand signals, AI product cost ratios and eight price/budget ratios.
+- [x] Pinned source commit and known structural differences are documented in \`docs/REFERENCE_MODEL_PARITY.md\`.
+- [ ] Re-run the 10-year game matrix after calibration and replace pre-correction figures with the current output.
+- [ ] Create truly matched prototype/game scenarios; keep unmatched competitor roster, AI, cycle, inventory and accounting differences explicit.
+
 ### Критерии готовности первой играбельной версии
 
 - Можно создать несколько независимых сохранений и продолжить каждое после перезапуска приложения.
@@ -214,7 +223,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 
 ## 6. Предлагаемый порядок дальнейшей разработки
 
-1. **Multi-year balancing and reference model.** Первичный regression baseline добавлен в Draft PR #20: шесть профилей × два фиксированных seed, 40 кварталов на сценарий, повторное исполнение и проверки денежных/производственных/рыночных инвариантов. Следующий шаг — matched comparison с pinned reference model и сценарии роста, кризисов, ценовых войн, расширения производства, R&D и кредитов; tuning не делать без причинного анализа.
+1. **Multi-year balancing and reference model.** В PR #21 исправлены два расхождения переноса формул из pinned prototype (стоимость относительно actual list price и normalized elasticity). Сначала повторить десятилетнюю матрицу на исправленном движке, затем строить matched comparison с prototype. После этого добавить рост, кризисы, ценовые войны, расширение производства, R&D и кредитование; tuning выполнять только по причинному анализу.
 2. **Market research and AI.** Прогнозы спроса/продаж, точность оценок, исторические цены и выручка, маркетинг/R&D/инвестиции AI-компаний.
 3. **Reports and decision explainability.** Показывать план/факт, причины отклонений, вклад цены, качества, выпуска, маркетинга и доступной мощности; давать понятные ориентиры для следующего квартала.
 4. **Release hardening.** UX, onboarding/tutorial, обработка ошибок, доступность, instrumented tests и проверки восстановления сохранения.

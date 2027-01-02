@@ -148,7 +148,7 @@ RoomGameRepository сохраняет GameState, AI-компании, randomStat
 - Report totals reconcile with product-level totals, operating profit and cash-flow formulas; repeated report insertion for one saveId/period is rejected.
 - The same quarter cannot resolve twice. Calendar advancement requires REPORT plus a saved report and applies due director appointments before new planning starts.
 - Every active non-player company must receive a deterministic policy plan from the same pre-surprise GameState as the player plan; execute it through the shared validator/executor with explicit companyId scope. Bankrupt companies must not create new offers or receive a new settlement.
-- Current limitations (one player-controlled company plus AI competitors, approximate overhead, preset production/project parameters, no detailed suppliers/components/workforce, no loans, Room schema v1 without future migration set, basic price/output-only AI) must remain visible in docs and report warnings.
+- Current limitations (one player-controlled company plus AI competitors, approximate overhead, preset production/project parameters, no detailed suppliers/components/workforce, no loans, Room schema v1 without future migration set, profile-driven price/output/marketing/research AI (AI R&D, capex and lending still future)) must remain visible in docs and report warnings.
 ## Room persistence test requirements
 
 - GameState snapshot round-trip preserves all AI companies, brands, products/inventory, market segments, directors/appointments, saveId and exact randomState.
@@ -278,3 +278,20 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 ## Market Research forecast — Draft PR #26
 
 Новая исследовательская механика должна оставаться read-only относительно фактического квартального движка. Прогноз использует общие domain helpers там, где поведение должно совпадать, и отдельный `MarketResearchForecastFactory`; не добавляй скрытые random draws или модификацию `GameState`. Любые ограничения/эвристики (фиксированные текущие макроусловия, исключение production cash constraint, модельные диапазоны без статистической калибровки) должны быть видны в UI и тестах. Первый Android CI #189 на SHA `9f9dfcc3c34f572eedf89f8532abd13736471324` выявил неверное тестовое ожидание inventory balance; тест заменён на инвариант `opening inventory + production = sales + closing inventory`. Исправленный code SHA `2443adc8249a1e34c6fb16b61a0a01b10ab0d662` прошёл [Android CI #190 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53239380560), включая 166 unit tests, instrumentation-test Kotlin compile и debug APK. Отдельный UI commit `f1daa6a481e14f50016cf25153400039443e1ec3` исправляет округление ±27.5% и прошёл [Android CI #191 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53239780815) целиком.
+
+
+## AI competitor strategy requirements (Draft PR #27)
+
+- All AI policies must use the shared pre-surprise GameState; never read the just-generated surprise, future events or hidden state.
+- Policies remain deterministic and must not consume or advance `QuarterRandom`.
+- Use the existing company-scoped `ManagementPlanExecutor`; do not introduce a weaker AI-only validation or settlement route.
+- Market calculations should reuse shared affordability, attractiveness and weighted-allocation helpers when estimating demand.
+- Requested production must account for current inventory and available company capacity. Zero demand or stock covering the target supply must not create additional output.
+- Marketing and Market Research commitments must be cash-aware, included in annual spending limits and represented in normal quarter settlement.
+- Add tests for strategic differentiation, stock/demand response, cash constraints, determinism and cross-company ownership.
+- New AI R&D projects, new product launches, factory/capacity investment and lending require their own explicit domain contracts and tests; do not smuggle them into `QuarterOrders`.
+
+
+### AI policy CI note (2027-01-02)
+
+Android CI #195 on AI code SHA `0060e75c5546c1f9ca1ec3189e2a82887c285fa9` stopped at Kotlin compilation: `allocateMarketingByBrand` returned a List where a Map was declared, and the standalone Kotlin `object` incorrectly contained a nested companion object. Those issues were corrected in `324b96c1c5f2db17bb1c6d9ab8b9570a7462140d`; CI #196 then found that `associate` was called on the Map instead of its entries. This is corrected by `entries.associate` in `7185a63b6286b3dbf28bb3cd408c0df9b72e9661`; Android CI #197 is queued. The test/feature status must be tied to the latest code SHA, not documentation-only descendants.

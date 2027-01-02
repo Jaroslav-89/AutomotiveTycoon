@@ -444,7 +444,7 @@ QuarterReport contains opening/closing cash, revenue, operating profit, net cash
 
 AdvanceQuarterUseCase requires both approved annual and quarterly decisions, resolves the period once, posts the new GameState and increments year-to-date actual management spend. ContinueToNextQuarterUseCase requires a report, advances the calendar, changes phase to PLANNING, applies director appointments effective at the new quarter boundary, validates GameState and initializes the next planning session.
 
-Current adapters are in-memory and the multi-repository write is not a Room transaction. Each company still uses one abstract production pool and approximate fixed-overhead formula. The first AI policy adjusts only product prices and requested output; AI marketing, research, investment and strategic product changes are not modelled. Factories/lines, contract manufacturing, suppliers/components, payroll, dealer network, warranty, taxes, financing covenants, active events and seasonal curves remain future systems. A bankrupt player company cannot advance into another planning quarter.
+Current adapters are in-memory and the multi-repository write is not a Room transaction. Each company still uses one abstract production pool and approximate fixed-overhead formula. Draft PR #27 replaces the first price/output-only AI policy with a deterministic StrategicProfile-led planner: segment-relative target pricing, demand/inventory-based output, brand marketing budgets and profile-selected Market Research. AI R&D/product launch, capex/factory expansion, contract expansion and lending remain unimplemented. Factories/lines, contract manufacturing, suppliers/components, payroll, dealer network, warranty, taxes, financing covenants, active events and seasonal curves remain future systems. A bankrupt player company cannot advance into another planning quarter.
 
 ## Текущее состояние реализации и архитектурные ограничения (2027-01-02)
 
@@ -488,7 +488,7 @@ Current adapters are in-memory and the multi-repository write is not a Room tran
 - `AiCompetitorManagementPolicy` — pure deterministic policy; она не получает доступ к рынку после surprise и формирует утверждённый AI plan для конкретной компании.
 - `QuarterResolutionEngine` строит единый пул предложений, единожды развивает рынок и распределяет спрос между всеми продуктами в сегменте. Затем каждый активный владелец отдельно получает ограничение мощности/денег, производство, продажи, себестоимость, денежный поток, обновление запасов и бренда.
 - Отчёт не смешивает P&L игрока с экономикой конкурентов: подробные строки игрока сохраняются отдельно, конкуренты представлены агрегатами и долями рынка.
-- Текущий AI deliberately simple: 4 стартовые компании, одна модель каждая, только цена и выпуск. Базовые заводы и производственные линии есть у всех компаний; AI marketing/R&D, suppliers, компоненты и long-run balancing ещё не реализованы.
+- Текущий AI остаётся deterministic и company-scoped: 4 стартовые компании с одной моделью, профильной ценовой позицией, спросо-/stock-driven выпуском, маркетингом и Market Research (Draft PR #27). AI R&D/new products, capex/линии, контрактная экспансия, suppliers/components и AI loans ещё не реализованы.
 
 ## Room save-slot persistence
 
@@ -600,3 +600,14 @@ Presentation:
 `MarketAnalyticsSnapshot` now includes the optional forecast. `MarketViewModel` combines the game, report history and `ManagementPlanningRepository.currentSession`; Compose renders the read-only section on the Market screen. DI reuses the already registered planning repository. There are no new persistence entities or Room schema migrations.
 
 Research precision affects only the displayed interval. The factory does not mutate `GameState`, advance the market, consume `QuarterRandom`, or call quarter settlement. Known simplifications: current macro/competitor assumptions are held fixed; production is capacity-limited but not cash-limited; uncertainty widths are design heuristics and require future empirical validation. Unit tests cover expected-value invariance across research levels, plan-driven production/sales/inventory and planning-phase availability.
+
+
+## Profile-driven AI competitor policy (Draft PR #27)
+
+`AiCompetitorManagementPolicy` builds an immutable `ApprovedManagementPlan` from the common pre-surprise `GameState`. Its private strategy table is keyed by the already-persisted `Company.strategicProfile`; no new saved fields are introduced.
+
+The planner first computes profile-anchored prices with a ±1.5% quarter step, then builds a priced snapshot and reuses the quarter engine's affordability, offer-attractiveness, and weighted-allocation helpers to estimate each active model's demand. Desired supply equals expected demand plus a profile stock buffer and a research-accuracy uncertainty buffer, less current inventory. Company capacity caps the total request and weighted allocation distributes constrained production across products.
+
+A profile chooses a preferred research tier, inventory buffer and marketing cash share. Research is reduced when it exceeds 1.2% of current cash; total marketing + research commitments are capped at 2% of current cash. Marketing is apportioned by expected demand across the company's brands. Annual spending ceilings are set to the exact quarterly commitments, and the normal company-scoped ManagementPlanExecutor validates the result.
+
+The policy does not access `QuarterRandom`, future market surprises or the market after the shared shock. Existing quarter settlement applies the resulting marketing and research costs and updates brand state. No persistence schema change or separate AI-only settlement path is required.

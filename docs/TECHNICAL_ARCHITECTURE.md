@@ -622,3 +622,22 @@ The policy proposes a project only when its first installment is no greater than
 When an AI project completes, the shared settlement converts it directly to `LAUNCHED`, creates a normal `VehicleModel`, and appends its ID to the owning `Company.productIds`. The current quarter's market allocation already happened, so the new offer is visible for demand allocation from the next quarter. Player projects still transition to `COMPLETED` and retain the existing explicit player launch use case.
 
 `CompetitorQuarterResult` now records R&D spend. Its snapshot field is optional and decodes old quarter-report JSON as zero, so Room schema version remains unchanged. Market analytics expose live AI development projects separately from active offers and show R&D spend per competitor without disclosing full AI P&L. No matched-fixture behavior changes: when `matchedInputs` is used, AI development proposals are intentionally suppressed to preserve Q1/Q4 reference fixtures.
+
+
+## AI factory investment policy and quarter settlement (Draft PR #29)
+
+`AiFactoryInvestmentPolicy` is a deterministic PLANNING-only policy scoped to non-player active companies. It consumes `AiCompetitorManagementPolicy.projectedProductionNeed`, which shares profile pricing, affordability, weighted demand allocation, research-dependent stock buffer and opening inventory with the normal AI order path. It observes the pre-surprise `GameState` and does not draw from `QuarterRandom`.
+
+The policy emits at most one typed `AiFactoryInvestmentDecision` per company and quarter:
+
+- `ExpandLine`: an existing operational facility receives a new `ProductionLine` (1,200 units/quarter, 9,500 bps unit cost, $12m capex and $250k recurring quarterly fixed cost).
+- `SignContract`: an existing `ContractManufacturingAgreement` is created for the current and next quarter (3,000 units/quarter, 12,500 bps unit cost, $1.5m signing fee and $200k quarterly fee).
+- `BuildFactory`: a real `FactoryFacility` plus `ProductionLine` enters `UNDER_CONSTRUCTION` for two quarter resolutions ($35m capex, then 2,500 units/quarter and $600k recurring fixed cost after activation).
+
+The quarter engine computes decisions before AI plans. Immediate line and contract capacity is supplied to the AI order builder; a building factory contributes no current capacity. The engine merges committed assets into a temporary `capacityState`, so the shared production settlement, source ordering, fixed costs and capacity accounting apply without a parallel AI production path. Asset records are persisted into the next immutable GameState; facilities progress through the existing `afterQuarterResolution` lifecycle.
+
+Upfront capex is subtracted before production cash is allocated and appears in cash flow and `ManagementSpending.capitalInvestment`; it is excluded from operating profit. Competitor results add `capitalInvestmentSpend`, encoded as an optional QuarterReport snapshot field that decodes as zero for older saved reports. No GameState or Room schema migration is required.
+
+Liquidity guardrails retain at least the greater of 15% cash or four quarters of baseline/factory fixed costs plus a $5m buffer, then separately reserve incremental recurring costs. A line adds four quarters of line fixed costs to the reserve, a new plant adds four quarters of factory fixed costs, and a short contract reserves two quarterly fees. The first implementation caps each AI to three non-closed factory assets and one active construction project; contracts do not stack while an active contract exists.
+
+Regression-only price sweeps and matched-reference fixtures explicitly suppress AI factory commitments, as they do AI R&D. Normal gameplay `QuarterResolutionEngine.resolve()` enables both autonomous product development and factory investment.

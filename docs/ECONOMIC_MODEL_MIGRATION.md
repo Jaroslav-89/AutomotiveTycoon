@@ -166,3 +166,19 @@ The game now has an initial `VehicleModel` aggregate and product identifiers. Th
 Production targets are requests, not realized output. The future engine must apply actual capacity and supply constraints before calculating sales. Likewise, a list price is a planned offer, not guaranteed realized revenue: buyer affordability, demand, availability and competitors determine sales.
 
 The research tier copies the prototype's current forecast accuracy and nominal quarterly cost baseline. This should remain a configuration source during engine porting, not a hard-coded UI calculation.
+
+
+## 11. Текущая regression baseline игровой версии (2027-01-02)
+
+В ветке \`feature/multi-year-balance\` добавлен \`LongRunEconomicScenarioTest\` (\`app/src/test/java/com/jaroapps/automotivetycoon/feature/quarter/domain/model/LongRunEconomicScenarioTest.kt\`). Его первая матрица:
+- шесть профилей: MASS_MARKET/ECONOMY, FAMILY/FAMILY, SUV/SUV, SPORT/SPORT, PREMIUM/PREMIUM и NICHE/SPORT;
+- два фиксированных seed на профиль, 40 кварталов (10 игровых лет) на сценарий;
+- ручной режим без директора, маркетинга и Market Research; целевой выпуск — 40% доступной мощности;
+- диагностический стартовый капитал 5 млрд major units используется для анализа десятилетней динамики без раннего обрыва сценариев из-за стартовой ликвидности;
+- отдельный MASS_MARKET/ECONOMY стресс-сценарий с дефолтным капиталом 250 млн и seed 8401 проверяет детерминированную границу платежеспособности.
+
+Для каждого квартала проверяются арифметика operating profit и net cash flow, opening/closing cash reconciliation, производство/мощность/продажи, остатки, доли всех компаний и нормализация предпочтений рынка. Повторный запуск тех же параметров сравнивает полную историю отчётов и GameState, а не только итоговый cash.
+
+Эта матрица — regression harness текущего game resolver, а не окончательная калибровка. В ней нет управляемого инвестирования в заводы, нескольких продуктов, активного R&D и выданных кредитов; будущие сценарии должны добавить эти механики. Не переносить непосредственно в игру банкротства и прибыльность из prototype matrix: у research runner и game resolver разные state contracts, стартовые условия и экономические подсистемы. Сопоставление допустимо после подготовки matched input scenarios против pinned reference commit \`fbab5fd0707ba4cb573ff11b1a3005f37b82be22\` (AutomotiveTycoonMathematicalModel, CI #124).
+
+CI #157 выполняет Android unit tests, компиляцию androidTest и сборку debug APK для code commit \`5970e0e17675f52a4d8d504bb4923a63db708857\`. Заменить статус ожидания и добавить baseline output только после чтения завершённого CI run и его тестовых логов.

@@ -11,7 +11,7 @@ Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005
 - Current work branch: `feature/ai-competitor-strategies`.
 - Draft PR #27: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/27
 - Base: `feature/market-research-forecast` / Draft PR #26, base SHA `c696d057c6ba0394bb3103a1b85707203157376b`.
-- Latest AI code SHA: `0060e75c5546c1f9ca1ec3189e2a82887c285fa9`; Android CI #195 was in progress at the last status check. Recheck full job and repair any failures before marking the feature validated.
+- Initial AI code SHA `0060e75c5546c1f9ca1ec3189e2a82887c285fa9` failed CI #195 during Kotlin compilation; both errors were fixed. Current AI code SHA: `324b96c1c5f2db17bb1c6d9ab8b9570a7462140d`; Android CI #196 is in progress. Recheck full job and repair any failures before marking the feature validated.
 - Market Research parent PR #26 passed Android CI #191 on code SHA `f1daa6a481e14f50016cf25153400039443e1ec3`. PR #26 and PR #27 remain Draft and unmerged.
 - This feature adds profile-based competitor pricing, demand/inventory-driven production, marketing and Market Research, without new persistence fields or economic coefficient changes.
 

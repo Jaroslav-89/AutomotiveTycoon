@@ -123,6 +123,11 @@ fun ProductsScreen(modifier: Modifier = Modifier) {
                                 "Качество: ${product.qualityPercent}% · Запасы: ${product.inventoryUnits} · Возраст модели: ${product.ageQuarters} кв.",
                                 style = MaterialTheme.typography.bodySmall
                             )
+                            Text(
+                                "Жизненный цикл: ${product.lifecycleBand} · Поколение ${product.generationNumber} · Рестайлинги ${product.refreshCount}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
@@ -162,6 +167,23 @@ fun ProductsScreen(modifier: Modifier = Modifier) {
                                 progress = project.progressFraction,
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            Text(
+                                "Инженерный этап: ${project.currentStageLabel} · завершено ${project.completedEngineeringStages}/${project.totalEngineeringStages}",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                project.stageTimelineLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            project.stageBudgetEstimateText?.let { estimate ->
+                                Text(
+                                    "Сметная доля этапа: $estimate. Это распределение общего бюджета, не отдельное списание.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             project.nextInstallmentText?.let {
                                 Text("Следующий R&D-транш: $it", style = MaterialTheme.typography.bodySmall)
                             }

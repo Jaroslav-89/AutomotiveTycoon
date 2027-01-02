@@ -11,7 +11,7 @@
 ### Market Research forecast — Draft PR #26
 
 - Current branch: `feature/market-research-forecast`; Draft [PR #26](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/26), stacked on Draft PR #25 / `feature/matched-reference-scenarios`.
-- Latest code commit submitted to CI: `9f9dfcc3c34f572eedf89f8532abd13736471324`; Android CI #189 was `in_progress` at the last status check. Do not mark the feature validated until this exact run completes successfully.
+- Initial code SHA `9f9dfcc3c34f572eedf89f8532abd13736471324` failed Android CI #189 on one invalid test expectation for non-zero closing inventory; 165 tests completed and only `forecastUsesApprovedProductionPlanToEstimateSalesAndInventory` failed. The test now checks the inventory reconciliation identity. Fixed code SHA `2443adc8249a1e34c6fb16b61a0a01b10ab0d662`; Android CI #190 is in progress. Do not mark the feature validated until this exact run completes successfully.
 - Added `MarketResearchForecastFactory`: computes planning-phase demand using the same affordability, offer-attractiveness and weighted-allocation helpers as the quarter engine; applies planned player prices/output and deterministic current AI price/output policy.
 - Forecast distinguishes approved player plan, pending director proposal and current-portfolio baseline. Declined proposals are ignored.
 - Segment/total estimates include market demand and an uncertainty band, player allocated demand/sales, production, opening/expected closing inventory, revenue, expected-demand share and shortage/excess supply warnings.

@@ -127,6 +127,8 @@ Before claiming a full engine comparison:
 - [x] Initial player and AI product production cost now uses actual list price × production-cost ratio, rounded once to minor currency units.
 - [x] Game affordability calculation reconstructs raw prototype elasticity from normalized sensitivity with the factor of 8.
 - [x] Tests lock all six starting strategy profiles, the five segment calibration rows, initial buyer budgets/counts/preferences, initial player brand signals and the reference affordability curve.
+- [x] PR #24 extracts offer attractiveness into a shared pure helper and checks the pinned reference formula across six profiles, six price/reference ratios and five model ages using reference-aligned brand signals.
+- [x] A two-offer ECONOMY allocation fixture checks that the game's largest-remainder shares agree with normalized reference attractiveness proportions within one buyer per offer.
 - [ ] Run matched multi-year outcomes after a complete common initial-company/competitor fixture is available.
 - [ ] Add scenario controls for comparable macro shocks and competitor decisions, or a separately versioned adapter around both runners.
 
@@ -209,3 +211,23 @@ This is not prototype parity; it is a game-only price/volume experiment to disti
 The revised 30-scenario sweep passed [Android CI #168 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53226069299) on code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd`. At 140% list price, five strategy profiles (MASS_MARKET, FAMILY, SUV, SPORT and NICHE) produce more vehicles than they sell and end the 40-quarter horizon with stock; PREMIUM still sells all 150,800 produced units because allocated demand is 178,799. At 160% and 200%, all six profiles finish with stock. At 200%, player-allocated demand and realized unit sales are lower than at the original price for all six profiles. Assertion commit `73d82af7eaedff0791717ed1c1b0b4c7b25536b2` failed CI #169 because the original shared inventory threshold was incorrectly set at 140%; the corrected threshold is 160% in code commit `cff0ce8a7aa3242532a1facac1743bcc29e81eb9`, which passed [CI #170 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53227470739).
 
 Interpret operating profit together with inventory book value and closing cash. Production cash is paid before vehicles are sold; unsold inventory is not all recognized as COGS in the same period, though storage and obsolescence costs are expensed. A five-level fixed-price diagnostic cannot identify a dynamic optimal price. Next step: matched prototype/game scenarios with explicit alignment of competitor roster, AI, cycles, inventory accounting and COGS.
+
+## 11. Offer-attractiveness formula parity (Draft PR #24)
+
+The offer score in the prototype `SimulationEngine.calculateSegmentShares` is:
+
+`priceFit × qualityFit × brandFit × modelAgeFit × specialistFit`.
+
+The game previously computed the same factors inline inside `QuarterResolutionEngine`. PR #24 extracts this calculation as `QuarterEconomyMath.offerAttractiveness` and makes the runtime resolver call that helper, so the exact production formula is covered by a reference-oriented unit test.
+
+The test covers:
+- all six starting profiles (NICHE targets SPORT);
+- six offer/reference-price ratios: 0.70, 0.85, 1.00, 1.15, 1.30 and 1.60;
+- five model ages: 0, 12, 36, 72 and 100 quarters;
+- all fixture brands use the pinned prototype's initial-brand equations with awareness 0.52, rather than the game's intentionally different default AI brand seeds.
+
+**Scope limits:** the prototype's specialization factor is `1 + 0.12 × maturity`; at zero specialization experience, maturity is zero and the factor is exactly 1.0. The game has not ported the learning-by-doing experience state, so this test establishes parity only at zero experience. It does not assert long-run quality/cost learning parity.
+
+A separate two-offer ECONOMY fixture compares within-segment allocations with normalized attractiveness. The prototype independently truncates each company's share, while the game uses deterministic largest-remainder allocation and allocates every buyer. The game allocation is therefore checked within one buyer per offer, not for exact integer equality.
+
+This is formula-level validation only. It does not align the complete AI roster, market state evolution, macro cycles, random streams, accounting or multi-year outcomes. Those remain the matched comparison task in the roadmap. CI validation for PR #24 is pending.

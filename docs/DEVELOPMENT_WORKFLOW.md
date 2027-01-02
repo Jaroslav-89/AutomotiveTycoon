@@ -148,7 +148,7 @@ RoomGameRepository сохраняет GameState, AI-компании, randomStat
 - Report totals reconcile with product-level totals, operating profit and cash-flow formulas; repeated report insertion for one saveId/period is rejected.
 - The same quarter cannot resolve twice. Calendar advancement requires REPORT plus a saved report and applies due director appointments before new planning starts.
 - Every active non-player company must receive a deterministic policy plan from the same pre-surprise GameState as the player plan; execute it through the shared validator/executor with explicit companyId scope. Bankrupt companies must not create new offers or receive a new settlement.
-- Current limitations (one player-controlled company plus AI competitors, approximate overhead, preset production/project parameters, no detailed suppliers/components/workforce, no loans, Room schema v1 without future migration set, profile-driven price/output/marketing/research AI (AI R&D, capex and lending still future)) must remain visible in docs and report warnings.
+- Current limitations (one player-controlled company plus AI competitors, approximate overhead, preset production/project parameters, no detailed suppliers/components/workforce, no loans, Room schema v1 without future migration set, profile-driven price/output/marketing/research AI plus AI R&D/new-product launch (capex, contract expansion and lending still future)) must remain visible in docs and report warnings.
 ## Room persistence test requirements
 
 - GameState snapshot round-trip preserves all AI companies, brands, products/inventory, market segments, directors/appointments, saveId and exact randomState.
@@ -289,9 +289,23 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 - Requested production must account for current inventory and available company capacity. Zero demand or stock covering the target supply must not create additional output.
 - Marketing and Market Research commitments must be cash-aware, included in annual spending limits and represented in normal quarter settlement.
 - Add tests for strategic differentiation, stock/demand response, cash constraints, determinism and cross-company ownership.
-- New AI R&D projects, new product launches, factory/capacity investment and lending require their own explicit domain contracts and tests; do not smuggle them into `QuarterOrders`.
+- AI R&D and new-product launch now use the existing `VehicleDevelopmentProject` lifecycle and common quarter settlement (Draft PR #28). Further AI factory/capacity investment, contract expansion and lending still require their own explicit domain contracts and tests; do not smuggle capex/loan actions into `QuarterOrders`.
 
 
 ### AI policy CI note (2027-01-02)
 
 Android CI #195 on AI code SHA `0060e75c5546c1f9ca1ec3189e2a82887c285fa9` stopped at Kotlin compilation: `allocateMarketingByBrand` returned a List where a Map was declared, and the standalone Kotlin `object` incorrectly contained a nested companion object. Those issues were corrected in `324b96c1c5f2db17bb1c6d9ab8b9570a7462140d`; CI #196 then found that `associate` was called on the Map instead of its entries. This is corrected by `entries.associate` in `7185a63b6286b3dbf28bb3cd408c0df9b72e9661`; Android CI #197 is queued. The test/feature status must be tied to the latest code SHA, not documentation-only descendants.
+
+
+## AI Product Development requirements (Draft PR #28)
+
+- AI development decisions are deterministic and use only pre-surprise GameState; no policy may read future market shocks.
+- Reuse `VehicleDevelopmentProjectFactory`, `VehicleDevelopmentProject`, and the ordinary quarter R&D settlement. Do not fork the player R&D money/quality/duration rules.
+- Only one unlaunched project per competitor in this first stage; cap active product portfolio at three.
+- Project selection must use uncovered segments, current potential buyers/preferences, offer competition and StrategicProfile; no project when no uncovered demand exists.
+- Quarterly AI R&D commitments are cash-based (2% opening cash). The settlement rechecks available cash after mandatory costs, pauses without losing progress when underfunded, and resumes when funds recover. Do not describe this as a persisted annual AI YTD ledger.
+- Completed AI models auto-launch into the same Company/Product/GameState maps and become market offers from the next quarter. Player launch stays manual.
+- Competitor R&D spend is present in QuarterReport and its JSON snapshot. New snapshot values must remain optional/defaulted so old report JSON still decodes; no Room schema migration is expected for this field.
+- Market analytics separate project pipeline from active vehicle offers and distinguish actual completed-quarter R&D spend from future budgets.
+- Matched-reference test inputs deliberately suppress AI project creation/auto-launch; keep controlled fixtures deterministic and unchanged.
+- Tests must cover profile decisions, cash/portfolio/market constraints, full funding → completion → launch, competitor report values and legacy/current report snapshot round-trips.

@@ -183,3 +183,12 @@ The 24 ten-year runs showed these cumulative operating-profit trends (USD millio
 | NICHE | -166.045 | -89.902 | -13.758 | +62.385 |
 
 This supports a first separation between fixed-cost absorption and unit contribution: Mass Market, Family, SUV and Niche improve with volume; Sport and Premium become more loss-making as volume rises. At the same time, a higher list price may reduce affordability and sold volume, so use the next price sweep to assess price/volume trade-offs rather than directly applying the static break-even threshold.
+
+
+## 10. Price sensitivity follow-up (Draft PR #23)
+
+The capacity sweep separated positive and negative unit contribution but could not show how the game reacts to a different offer price. Draft PR #23 adds a controlled 30-run / 40-quarter matrix across all six starting profiles and five initial-price adjustments (90%, 95%, 100%, 105%, 110%) at 80% requested production capacity.
+
+The simulation recalculates the adjusted list price from the original initial price in every quarter, retains four AI competitors and the game's own market cycle/PRNG, and records player offer demand, unmet demand, output/sales, actual utilization, inventory, production cash spend, COGS, recognized operating costs, operating profit, final share and cash. It does not change unit-cost ratios or other initial calibration values.
+
+This is not prototype parity; it is a game-only price/volume experiment to distinguish a pricing issue from the unit-cost/input-cost issue. CI #166 for code commit `f1669cbb1290342617e70d66e3fc0fdef4b01e26` is pending.

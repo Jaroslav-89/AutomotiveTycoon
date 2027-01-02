@@ -8,26 +8,19 @@
 
 ## Актуальный статус на 2027-01-02
 
-Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже, если формулировки расходятся.
+Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже.
 
-- **Текущая feature-ветка:** `feature/market-analytics`; последний проверенный application code commit — `cd1284502ba185a2aaa12f27fb8485022a6e6c0e` (CI #156 SUCCESS). Все последующие изменения в этой ветке — только документация/метаданные PR; перед новой задачей всегда перепроверять текущий branch HEAD через GitHub.
-- **Стек:** `feature/market-analytics` (Draft PR #19) → `feature/dynamic-loans` (Draft PR #18) → `feature/product-development` (Draft PR #17) → `feature/production-assets` (Draft PR #16) → `feature/room-persistence` (Draft PR #15) → `feature/ai-competitor-market` (PR #14) → `docs/playable-game-roadmap` (PR #13).
-- **Текущий PR:** [Draft PR #19](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/19), base `feature/dynamic-loans`; merge не выполнялся.
-- **Parent PR #18:** OPEN/Draft, base `feature/product-development`; PR #17, #16 и #15 также остаются OPEN/Draft. Никакой PR в цепочке не слит.
-- **Последний production-assets CI:** run #121 — SUCCESS для commit `4a30fb98af0f1357ebace88265dce6bc9ce03596`.
-- **CI dynamic loans:** [run #149 — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53216966248) для code commit `9e96d137889af3795ceda23e37aef2074fab8168`; прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`. Предыдущий run #148 обнаружил несоответствие типа валюты в decoder; исправление включено в проверенный commit.
-- **CI market analytics:** [run #156 — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53218673052) для code commit `cd1284502ba185a2aaa12f27fb8485022a6e6c0e`; прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`. Run #155 был отменён после дополнительного UI-коммита; итоговый запуск #156 проверил актуальный code head.
-- **CI product development:** [run #136 — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53213648291) для code commit `f7a4273e9e60d99d4adc6d9c52f5076d21a8de11`; прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`.
-- **`main` и `dev`:** остаются на исходном scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка ещё не интегрирована.
-- **Что уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots и атомарное сохранение квартала; собственные заводы/линии, строительство и расширение, временные контракты; базовые проекты разработки моделей с выбором срока/риска/цены/качества, R&D-траншами, поквартальным прогрессом, вероятностным quality shortfall и явным запуском; экран Products показывает модельный ряд и проекты; система кредитования предоставляет динамические предложения трёх банков, фиксированные кредитные договоры, график основного долга/процентов и полное досрочное погашение; Finance screen работает с реальным игровым состоянием; Market screen показывает текущую макроэкономику, сегменты, сравнение конкурентов и моделей, а также историю долей за восемь кварталов.
-- **R&D и финансирование:** запуск проекта требует утверждённого годового R&D envelope и денег на первый транш. Квартальный resolver платит равные точные транши только при наличии cash после обязательных расходов и остатка R&D-бюджета; иначе проект PAUSED и автоматически возобновляется при появлении финансирования. Фактический R&D расход учитывается в P&L, cash flow и YTD spending.
-- **Запуск модели:** готовый проект не становится активным товаром автоматически. Запуск создаёт активный `VehicleModel` в портфеле. Pending quarterly director proposal обновляется с новой моделью, но остаётся PENDING; если квартальные заказы уже утверждены, запуск откладывается до следующего планирования.
-- **Совместимость сохранений:** прежняя общая квота остаётся fallback для старых JSON payload без заводов; при первом строительстве она переносится в synthetic operational factory/line. Поля development projects, R&D и loan contracts/report principal repayment сериализуются в JSON snapshots с defaults для старых payload; Room schema v1 не менялась.
-- **Ограничения product-development slice:** presets стоимости/срока/риска заданы кодом; нет отдельных инженерных стадий, тестирования прототипов, инженерных ресурсов/команд, IP/platform reuse и AI-разработки моделей. Качество риска пока моделируется одним вероятностным shortfall на завершении.
-- **Ограничения dynamic-loans slice:** ставки фиксируются на момент выдачи; график — равные поквартальные части основного долга и проценты на остаток. Доступно только полное досрочное погашение. Нет кредитной истории, просрочки/default/restructuring, ковенантов, взыскания залога, частичного погашения, рефинансирования и самостоятельного кредитования AI-компаниями; параметры требуют многолетнего баланса.
-- **Ограничения market-analytics slice:** экран отделяет текущие значения market state от фактических продаж последнего завершённого квартала; сравнивает пять компаний и доступные модели, хранит последние восемь кварталов только текущего save. Это первая аналитическая версия: нет вероятностных прогнозов спроса, диапазонов точности исследований, динамики цен/выручки во времени и влияния уровней Market Research на видимость информации.
-- **Что ещё блокирует playable release:** многолетнее балансирование и сверка с математической моделью, расширенные прогнозы/исследования рынка, instrumented/UI tests ключевого пути и проверка восстановления на эмуляторе. Экран финансов и базовые кредитные операции реализованы, но не заменяют полноценный P&L, баланс, valuation и сценарный анализ. В производстве пока нет компонентов, поставщиков, логистики, payroll, амортизации и обслуживания.
-- **Сверка с первоначальными идеями:** директор/ручной режим, контрактное производство и базовое быстрое расширение через внешние мощности реализованы; разные сроки разработки и риск результата получили базовую исполняемую версию; динамическое кредитование получило базовую реализацию в PR #18, а аналитический экран рынка — в PR #19; гоночная команда остаётся этапом после MVP.
+- **Текущая feature-ветка:** `feature/multi-year-balance`, stacked поверх `feature/market-analytics`. Коммит сценарных тестов: `5970e0e17675f52a4d8d504bb4923a63db708857`; коммит Gradle test logging: `eb0280330b13ed59d71ca4bbe03b80526ef0548c`; последний PR head (после документации): `1d7c1c034ccba129c280ffa559b2e3778e88f08a`.
+- **Стек:** `feature/multi-year-balance` (Draft PR #20, base `feature/market-analytics`) → `feature/market-analytics` (Draft PR #19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) → `feature/ai-competitor-market` (#14) → `docs/playable-game-roadmap` (#13).
+- **Статус PR:** PR #15–#20 проверены в GitHub и остаются OPEN/Draft, `merged=false`; PR #20 (#19 parent) направлен из `feature/multi-year-balance` в `feature/market-analytics`. Слияние не выполнялось.
+- **Последний проверенный market analytics CI:** [run #156 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53218673052) на code commit `cd1284502ba185a2aaa12f27fb8485022a6e6c0e`.
+- **Multi-year CI:** [run #157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) проверил сценарные тесты; [run #158 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53221322710) подтвердил и видимый вывод baseline, и `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `assembleDebug`.
+- **`main` и `dev`:** остаются на исходном scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка не интегрирована в `dev`.
+- **Уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots и атомарное сохранение квартала; собственные заводы/линии, строительство и расширение, временные контракты; базовые проекты разработки моделей с R&D-траншами и отдельным запуском; динамические предложения трёх банков, фиксированные кредитные договоры, квартальная амортизация и досрочное погашение; Market screen с макроэкономикой, сегментами, конкурентами, модельными предложениями и историей долей за восемь кварталов.
+- **Новая диагностическая основа:** PR #20 добавляет десятилетнюю матрицу повторяемости для шести стратегических профилей и двух seed на каждый профиль, квартальные финансовые/производственные/рыночные инварианты и стресс-сценарий стандартного стартового капитала.
+- **Что ещё блокирует playable release:** matched сравнение игрового resolver с математической моделью, многолетние сценарии расширения производства/R&D/кредитования/кризисов и балансировка стартового капитала, полноценные Market Research/AI прогнозы, объяснимость plan-vs-actual, instrumented/UI tests ключевого пути и проверка Room recovery на эмуляторе.
+- **Границы текущих систем:** разработка использует preset сроков/бюджетов/рисков; кредиты — fixed-rate, без просрочки/default/refinancing/partial repayment; Market Research пока не открывает прогнозы/диапазоны точности; компоненты, поставщики, логистика, payroll и обслуживание заводов не моделируются.
+- **Сверка с первоначальными идеями:** директор/ручной режим, контрактное производство, разные сроки разработки, базовые кредиты и базовая аналитика рынка реализованы; быстрое развитие малой компании требует дальнейшего баланса; гоночная команда остаётся этапом после MVP.
 ## 2. Репозиторий и ветки
 
 - Репозиторий: https://github.com/Jaroslav-89/AutomotiveTycoon
@@ -115,7 +108,7 @@
 
 Подробная продуктовая дорожная карта, исходные идеи и критерии первой играбельной версии находятся в [ROADMAP_TO_PLAYABLE_GAME.md](ROADMAP_TO_PLAYABLE_GAME.md). Краткий порядок:
 
-1. **Многолетний баланс и reference model.** Прогон роста, кризиса, ценовых войн, производственного расширения, R&D и долговой нагрузки с проверкой математической модели.
+1. **Многолетний баланс и reference model.** В PR #20 добавлена первая десятилетняя регрессионная матрица. Остаются matched comparisons с prototype, сценарии expansion/crisis, ценовой войны, расширения мощностей, R&D и кредитов, а также анализ достаточности стартового капитала.
 2. **Market research и AI.** Влияние уровней исследований на точность/видимость данных, прогнозы спроса, более глубокая политика конкурентов и объяснение изменений долей.
 3. **Release hardening.** Onboarding, обработка ошибок, instrumented/UI tests, доступность и проверка восстановления игры.
 
@@ -188,18 +181,20 @@
 
 Для нового чата использовать следующий handoff:
 
-1. Репозиторий: https://github.com/Jaroslav-89/AutomotiveTycoon. Референсная математическая модель: https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel — только источник формул и сценариев, не репозиторий игровых изменений.
+1. Репозиторий: https://github.com/Jaroslav-89/AutomotiveTycoon. Референсная математическая модель: https://github.com/Jaroslav-89/AutomotiveTycoonMathematicalModel — источник формул и сценариев, не репозиторий игровых изменений.
 2. Сначала прочитать `README.md`, этот файл, `docs/ROADMAP_TO_PLAYABLE_GAME.md` и `docs/DEVELOPMENT_WORKFLOW.md`.
-3. Проверить GitHub: актуальные ветки, PR #1–#19 и состояние CI. Не полагаться только на сохранённые здесь SHA, если репозиторий изменился после 2027-01-02.
-4. Последняя кодовая ветка — `feature/market-analytics`; Draft PR #19 основан на `feature/dynamic-loans` (Draft PR #18). Проверить актуальный HEAD и CI #156.
-5. Базовые market analytics уже реализованы: пять сегментов, текущее macro состояние, фактические показатели последнего закрытого квартала, сравнение игрока с четырьмя AI-компаниями и моделей, история долей за восемь кварталов, фильтрация отчётов по active save. Не начинать эту задачу заново.
-6. Следующая рекомендуемая вертикаль: многолетнее балансирование и сверка экономического движка с `AutomotiveTycoonMathematicalModel`. Затем — market research/forecasting, AI-стратегии и release hardening.
-8. Не сливать PR без прямого указания пользователя. Продолжать stacked PR, если feature зависит от ещё не интегрированного родителя.
-9. После каждой задачи обновлять README, PROJECT_STATE и все затронутые игровые/технические спецификации. Проверять diff, тесты, сборку и exact CI result; не отмечать проверки успешными до фактического завершения.
+3. Проверить GitHub: актуальные ветки, PR #15–#20, head/base SHA и завершённые CI runs. Не полагаться только на сохранённые здесь SHA, если репозиторий изменился.
+4. Текущая feature-ветка — `feature/multi-year-balance`, stacked от `feature/market-analytics`. Проверить head/CI #157 перед продолжением.
+5. В PR #20 уже есть детерминированная 10-летняя regression matrix: 6 стратегий/сегментов × 2 seed, 40 кварталов; manual policy, 40% мощностей, диагностический капитал 5 млрд. Отдельный MASS_MARKET/ECONOMY stress run использует 250 млн и seed 8401. Не путать диагностическую матрицу с завершённой балансировкой.
+6. Следующая задача внутри этого направления — pinned matched scenarios с `AutomotiveTycoonMathematicalModel`, затем прогоны развития малой компании, кризиса, ценовой войны, инвестиций/R&D и кредитов. Не менять коэффициенты без анализа причинных расхождений.
+7. После balance — Market Research/forecasting и AI policy; далее plan-vs-actual report explainability и release hardening (Room reopen/force-stop, emulator UI/instrumented tests, onboarding).
+8. Продолжать stacked PR, если feature зависит от ещё не интегрированного родителя. Оставлять PR Draft.
+9. После каждой задачи обновлять README, PROJECT_STATE, ROADMAP и затронутые технические/UI-спецификации. Проверять diff, тесты, сборку и exact CI result; не отмечать проверки успешными до фактического завершения.
+10. Не сливать PR без прямого указания пользователя.
 
 ## 10. Текущие Pull Requests
 
-Последняя проверка GitHub: 2027-01-02. Все указанные PR остаются OPEN и Draft, `merged=false`; merge не выполнялся.
+Последняя проверка GitHub: 2027-01-02. Текущая stacked-цепочка PR #15–#20 остаётся OPEN и Draft, `merged=false`; PR #1–#14 в таблице ниже сохранены как исторические ссылки. Merge не выполнялся.
 
 | PR | Ветка | Base | Содержание |
 |---|---|---|---|
@@ -222,6 +217,7 @@
 | [#17](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/17) | `feature/product-development` | `feature/production-assets` | Проекты разработки моделей и R&D |
 | [#18](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/18) | `feature/dynamic-loans` | `feature/product-development` | Динамическое кредитование и финансовый экран |
 | [#19](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/19) | `feature/market-analytics` | `feature/dynamic-loans` | Аналитика рынка, конкурентов, моделей и история долей |
+| [#20](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/20) | `feature/multi-year-balance` | `feature/market-analytics` | Десятилетняя сценарная матрица и экономические regression checks |
 
 - PR #12 head SHA: `54538fdd2c3c554b2d84bc4b1a44bdfb0b07b487`.
 - CI run #53193812421 — SUCCESS для предыдущего single-company code slice: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53193812421.
@@ -384,3 +380,34 @@ CI [run #156 — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/action
 ### Ограничения
 
 Это первая аналитическая версия на фактических данных модели. Пока нет сценарных прогнозов/диапазонов неопределённости, динамики цен и выручки по истории, влияния уровня Market Research на раскрываемые показатели, трендов узнаваемости/лояльности и углублённой аналитики продуктовых запусков. Следующий приоритет — многолетние economic scenarios и сверка с reference mathematical model.
+
+## Multi-year balance regression baseline (Draft PR #20, 2027-01-02)
+
+`LongRunEconomicScenarioTest` adds a 40-quarter / 10-year reproducibility matrix with six profile/segment pairs and two deterministic seeds per pair. Controlled scenarios use manual management, no marketing or market research, production orders at 40% of current capacity and 5bn diagnostic starting capital. A separate default-capital stress scenario (250m, MASS_MARKET/ECONOMY, seed 8401) checks deterministic solvency termination.
+
+Each quarter checks the P&L/net-cash-flow formulas, closing cash reconciliation, capacity and production constraints, sales/inventory accounting, player/AI industry sales and market shares, normalized preference weights and finite macro indices. The same scenarios are run twice and compare all report snapshots and final states.
+
+CI [#157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) проверил сценарную матрицу; [#158 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53221322710) проверил включённый testLogging и сохранил строки сценариев в Actions logs. Оба запуска прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`.
+
+Условия controlled matrix: USD, 5 млрд стартового капитала, manual mode, без маркетинга и Market Research, заказ выпуска 40% текущей мощности, 40 кварталов на сценарий. Revenue/operating profit — накопленные значения игрока; closing cash включает начальный капитал; доля — последний квартал. Денежные значения ниже округлены до USD млн / млрд.
+
+| Profile / segment | Seed | Revenue (USD bn) | Cumulative operating profit (USD m) | Closing cash (USD bn) | Final player share |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET / ECONOMY | 9001 | 2.471 | -380.378 | 4.620 | 36.51% |
+| MASS_MARKET / ECONOMY | 9002 | 2.471 | -351.169 | 4.649 | 32.01% |
+| FAMILY / FAMILY | 9003 | 3.160 | -179.052 | 4.821 | 28.14% |
+| FAMILY / FAMILY | 9004 | 3.160 | -167.009 | 4.833 | 27.87% |
+| SUV / SUV | 9005 | 3.829 | -138.215 | 4.862 | 30.17% |
+| SUV / SUV | 9006 | 3.829 | -108.923 | 4.891 | 26.85% |
+| SPORT / SPORT | 9007 | 3.908 | 351.267 | 5.351 | 17.53% |
+| SPORT / SPORT | 9008 | 3.908 | 322.057 | 5.322 | 18.86% |
+| PREMIUM / PREMIUM | 9009 | 5.559 | 682.642 | 5.683 | 18.31% |
+| PREMIUM / PREMIUM | 9010 | 5.559 | 659.906 | 5.660 | 19.70% |
+| NICHE / SPORT | 9011 | 2.411 | 455.957 | 5.456 | 10.39% |
+| NICHE / SPORT | 9012 | 2.411 | 437.005 | 5.437 | 12.46% |
+
+Наблюдение: при этих фиксированных условиях MASS_MARKET, FAMILY и SUV имеют отрицательную cumulative operating profit на двух seed; SPORT, PREMIUM и NICHE — положительную. Различия показывают чувствительность текущих фиксированных настроек к профилю/сегменту, но не являются окончательным рейтингом стратегий.
+
+Default-capital stress: MASS_MARKET / ECONOMY, seed 8401, USD 250 млн, manual mode, выпуск 40% мощности, без маркетинга/исследований. Результат — BANKRUPT в 31-м квартале, closing cash 0.
+
+Это regression harness, а не balance sign-off. В нём нет активного многопродуктового портфеля, расширения фабрик, R&D и кредитного портфеля; дальнейшая калибровка требует matched reference scenarios и отдельных expansion/crisis/R&D/loan сценариев.

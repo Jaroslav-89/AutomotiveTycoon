@@ -157,12 +157,55 @@ The existing prototype is not a complete tycoon game. The following systems need
 These systems must be designed as part of the game domain, then integrated with the preserved market and brand logic. They should not be simulated through arbitrary cash bonuses or disconnected counters.
 
 
-## 10. First product and player-order contract
+## 10. Product and player-order contract
 
-The game now has an initial `VehicleModel` aggregate and product identifiers. This is intentionally a thin commercial model: it does not yet include engineering projects, factories, suppliers, warranty, reliability or production-line constraints.
+The commercial `VehicleModel` remains a compact product-offer aggregate: brand, segment, list price, unit cost, quality, inventory and lifecycle status/age. It is deliberately separate from factory assets and engineering projects.
 
-`QuarterOrders` is a partial player plan. Product-level price and desired output are attached to a `ProductId`; marketing budgets are attached to a `BrandId`; market research is selected through the same four forecast-accuracy tiers used by the prototype. Validation ensures that the player cannot submit orders for another company's products or brands.
+The game now supplies several systems that the original prototype did not model directly:
+- Draft PR #16 adds owned factories, production lines, construction/expansion and temporary contract-manufacturing capacity. The quarter resolver spends cash against real capacity sources and reports owned vs contracted production.
+- Draft PR #17 adds `VehicleDevelopmentProject`, variable FAST/STANDARD/ECONOMICAL durations, risk profiles, quarterly R&D installments and an explicit launch action that adds the finished model to the commercial portfolio.
+- Draft PR #18 adds dynamic bank offers, fixed-rate loan contracts, quarterly principal amortization, interest expense and full early repayment.
 
-Production targets are requests, not realized output. The future engine must apply actual capacity and supply constraints before calculating sales. Likewise, a list price is a planned offer, not guaranteed realized revenue: buyer affordability, demand, availability and competitors determine sales.
+Engineering stages, prototype testing, shared platforms, modular components, supplier commitments, logistics, payroll, warranty/reliability and detailed product-generation lifecycle are still absent. These should be added as causal domain systems rather than arbitrary counters or direct cash bonuses.
 
-The research tier copies the prototype's current forecast accuracy and nominal quarterly cost baseline. This should remain a configuration source during engine porting, not a hard-coded UI calculation.
+`QuarterOrders` is a partial player plan. Product-level price and desired output are attached to a `ProductId`; marketing budgets are attached to a `BrandId`; market research is selected through the current forecast-accuracy tiers. Validation ensures that the player cannot submit orders for another company's products or brands.
+
+Production targets are requests, not realized output. The engine applies actual owned/contracted capacity and production cash constraints before calculating sales. Likewise, a list price is a planned offer, not guaranteed realized revenue: buyer affordability, demand, availability and competitors determine sales.
+
+The research tier currently carries the prototype's forecast-accuracy and nominal quarterly cost baseline, but the game Market Research feature does not yet expose probability forecasts or alter information visibility. This remains a separate upcoming vertical.
+
+## 11. Текущая regression baseline игровой версии (2027-01-02)
+
+В ветке `feature/multi-year-balance` добавлен `LongRunEconomicScenarioTest` (`app/src/test/java/com/jaroapps/automotivetycoon/feature/quarter/domain/model/LongRunEconomicScenarioTest.kt`). Его первая матрица:
+- шесть профилей: MASS_MARKET/ECONOMY, FAMILY/FAMILY, SUV/SUV, SPORT/SPORT, PREMIUM/PREMIUM и NICHE/SPORT;
+- два фиксированных seed на профиль, 40 кварталов (10 игровых лет) на сценарий;
+- ручной режим без директора, маркетинга и Market Research; целевой выпуск — 40% доступной мощности;
+- диагностический стартовый капитал 5 млрд major units используется для анализа десятилетней динамики без раннего обрыва сценариев из-за стартовой ликвидности;
+- отдельный MASS_MARKET/ECONOMY стресс-сценарий с дефолтным капиталом 250 млн и seed 8401 проверяет детерминированную границу платежеспособности.
+
+Для каждого квартала проверяются арифметика operating profit и net cash flow, opening/closing cash reconciliation, производство/мощность/продажи, остатки, доли всех компаний и нормализация предпочтений рынка. Повторный запуск тех же параметров сравнивает полную историю отчётов и GameState, а не только итоговый cash.
+
+Эта матрица — regression harness текущего game resolver, а не окончательная калибровка. В ней нет управляемого инвестирования в заводы, нескольких продуктов, активного R&D и выданных кредитов; будущие сценарии должны добавить эти механики. Не переносить непосредственно в игру банкротства и прибыльность из prototype matrix: у research runner и game resolver разные state contracts, стартовые условия и экономические подсистемы. Сопоставление допустимо после подготовки matched input scenarios против pinned reference commit `fbab5fd0707ba4cb573ff11b1a3005f37b82be22` (AutomotiveTycoonMathematicalModel, CI #124).
+
+CI [#157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) подтвердил тестовую матрицу. В `app/build.gradle.kts` включён вывод `standardOut`/`standardError`; [CI #158 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53221322710) подтвердил настройку. Оба запуска прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`.
+
+Контролируемый baseline, 40 кварталов, USD, стартовый капитал 5 млрд, manual, без marketing/Market Research, production order 40% мощности (суммы накоплены за 40 кварталов; final share — доля в последнем квартале):
+
+| Profile / segment | Seed | Revenue (USD bn) | Cumulative operating profit (USD m) | Closing cash (USD bn) | Final player share |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET / ECONOMY | 9001 | 2.471 | -380.378 | 4.620 | 36.51% |
+| MASS_MARKET / ECONOMY | 9002 | 2.471 | -351.169 | 4.649 | 32.01% |
+| FAMILY / FAMILY | 9003 | 3.160 | -179.052 | 4.821 | 28.14% |
+| FAMILY / FAMILY | 9004 | 3.160 | -167.009 | 4.833 | 27.87% |
+| SUV / SUV | 9005 | 3.829 | -138.215 | 4.862 | 30.17% |
+| SUV / SUV | 9006 | 3.829 | -108.923 | 4.891 | 26.85% |
+| SPORT / SPORT | 9007 | 3.908 | 351.267 | 5.351 | 17.53% |
+| SPORT / SPORT | 9008 | 3.908 | 322.057 | 5.322 | 18.86% |
+| PREMIUM / PREMIUM | 9009 | 5.559 | 682.642 | 5.683 | 18.31% |
+| PREMIUM / PREMIUM | 9010 | 5.559 | 659.906 | 5.660 | 19.70% |
+| NICHE / SPORT | 9011 | 2.411 | 455.957 | 5.456 | 10.39% |
+| NICHE / SPORT | 9012 | 2.411 | 437.005 | 5.437 | 12.46% |
+
+В двух seed каждого профиля накопленная operating profit отрицательна в MASS_MARKET/FAMILY/SUV и положительна в SPORT/PREMIUM/NICHE. Это наблюдение относится только к зафиксированному тестовому сценарию: оно не доказывает превосходство одного профиля и не учитывает активное развитие компании.
+
+При default capital 250 млн, MASS_MARKET/ECONOMY, seed 8401, с теми же manual/no marketing/no research/40%-capacity правилами игрок банкротится в Q31. Данный результат фиксирует текущую стресс-точку, но не является целевым порогом: необходимо отдельно проверять причины cash burn и matched reference model.

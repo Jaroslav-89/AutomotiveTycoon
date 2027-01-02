@@ -71,3 +71,12 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+
+// Keep diagnostic scenario output visible in GitHub Actions so long-run
+// economic baselines can be reviewed and compared instead of exposing only PASS/FAIL.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    testLogging {
+        events("passed", "failed", "skipped", "standardOut", "standardError")
+        showStandardStreams = true
+    }
+}

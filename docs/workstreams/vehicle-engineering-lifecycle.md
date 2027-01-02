@@ -71,7 +71,7 @@ With short two-quarter FAST projects, multiple conceptual phases may progress be
 
 The new pure domain types describe:
 
-- **Vehicle platform:** supported market segments and body styles, wheelbase range, maximum vehicle mass, first-model engineering investment and derivative adaptation cost.
+- **Vehicle platform:** supported market segments, body styles and powertrain families, wheelbase range, maximum vehicle mass, first-model engineering investment and derivative adaptation cost.
 - **Powertrain family:** ICE / hybrid / plug-in hybrid / battery electric type, maximum power and torque, supported transmission types, and reuse costs.
 - **Transmission family:** transmission type, accepted powertrain types, maximum input torque, and reuse costs.
 - **Shared components:** compatible powertrain types, optional power ceiling, and reuse costs.

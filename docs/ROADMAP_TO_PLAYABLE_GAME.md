@@ -42,7 +42,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 
 ### 2.1. Сверка идей, которые отдельно обсуждались в начале проекта
 
-Ниже — идеи из раннего обсуждения. Статус учитывает текущую stacked-цепочку `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и не означает, что эти изменения уже интегрированы в `dev`.
+Ниже — идеи из раннего обсуждения. Статус учитывает текущую stacked-цепочку `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и не означает, что эти изменения уже интегрированы в `dev`.
 
 | Первоначальная идея | Статус в текущей реализации | Что уже есть / чего не хватает | Приоритет |
 |---|---|---|---|
@@ -181,11 +181,43 @@ Automotive Tycoon задумывается как пошаговая эконо�
 - [x] Каждый квартал проверяет P&L, net cash flow и cash reconciliation; производство/мощность/продажи/запасы; сверку продаж и market shares игрока/AI; нормализацию segment preference.
 - [x] Отдельный stress-сценарий использует стандартные 250 млн, MASS_MARKET/ECONOMY и seed 8401.
 - [x] CI #157 и #158 SUCCESS: testDebugUnitTest, compileDebugAndroidTestKotlin и assembleDebug прошли; testLogging выводит сценарные значения в Actions logs.
-- [x] Первый результат baseline зафиксирован: при 5 млрд USD операционная прибыль на 40 кварталов отрицательна для MASS_MARKET/FAMILY/SUV и положительна для SPORT/PREMIUM/NICHE; default-capital MASS_MARKET/ECONOMY stress run завершается банкротством в Q31. Это диагностические наблюдения, не завершённая балансировка.
+- [x] Первый **pre-correction** результат baseline зафиксирован в CI #158; он оказался чувствителен к двум ошибкам переноса формул и сохранён как историческая запись. Исправленные post-correction результаты находятся ниже в разделе Reference model parity corrections и в `docs/ECONOMIC_MODEL_MIGRATION.md`.
 - [ ] Построить matched scenarios с математической моделью по одинаковым стартовым деньгам, цене, мощности, спросу и правилам.
 - [ ] Добавить growth/expansion, contraction/crisis, price war, factory/contract capacity, R&D и loan repayment long-run scenarios.
 - [ ] Разобрать источники bankruptcy/drawdown/cash flow и лишь затем пересматривать коэффициенты.
 
+### Reference model parity corrections (Draft PR #21)
+
+- [x] Production unit cost now applies the pinned prototype production-cost ratio to actual list price for player and initial AI products.
+- [x] Normalized game price sensitivity now reconstructs the prototype affordability curve exactly.
+- [x] Golden tests cover all six strategy profiles, five initial segment configurations, player brand signals, AI product cost ratios and eight price/budget ratios.
+- [x] CI #164 SUCCESS: 158 unit tests, androidTest compilation and debug APK build; corrected matrix logged.
+- [x] Pinned source commit and known structural differences are documented in `docs/REFERENCE_MODEL_PARITY.md`.
+- [x] Re-run the 10-year game matrix after calibration; post-correction figures are recorded in CI #164 and `docs/ECONOMIC_MODEL_MIGRATION.md`.
+- [ ] Create truly matched prototype/game scenarios; keep unmatched competitor roster, AI, cycle, inventory and accounting differences explicit.
+
+**Post-correction observation (CI #164):** at 40% production capacity, no marketing/Market Research and a fixed 5bn USD opening cash, all six strategy profiles show negative cumulative operating profit over 40 quarters. The standard-capital MASS_MARKET stress scenario remains active at Q40 with approximately $179.4m closing cash. This is not a strategy balance verdict; capacity utilization, price and other operating decisions need a break-even sweep.
+
+**Условия:** USD, стартовый капитал $5 млрд, manual management, без маркетинга и Market Research, заказ выпуска 40% доступной мощности, 40 кварталов. Revenue и operating profit — накопленные показатели игрока; closing cash включает стартовый капитал; market share — доля в последнем квартале.
+
+| Profile / segment | Seed | Revenue (USD bn) | Cumulative operating profit (USD m) | Closing cash (USD bn) | Final share |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET / ECONOMY | 9001 | 2.471 | -69.518 | 4.930 | 39.19% |
+| MASS_MARKET / ECONOMY | 9002 | 2.471 | -43.815 | 4.956 | 29.09% |
+| FAMILY / FAMILY | 9003 | 3.160 | -117.778 | 4.882 | 28.05% |
+| FAMILY / FAMILY | 9004 | 3.160 | -105.977 | 4.894 | 27.02% |
+| SUV / SUV | 9005 | 3.829 | -211.568 | 4.788 | 33.59% |
+| SUV / SUV | 9006 | 3.829 | -181.691 | 4.818 | 26.13% |
+| SPORT / SPORT | 9007 | 3.908 | -358.093 | 4.642 | 15.60% |
+| SPORT / SPORT | 9008 | 3.908 | -393.729 | 4.606 | 19.30% |
+| PREMIUM / PREMIUM | 9009 | 5.559 | -571.277 | 4.429 | 17.57% |
+| PREMIUM / PREMIUM | 9010 | 5.559 | -600.379 | 4.400 | 21.00% |
+| NICHE / SPORT | 9011 | 2.411 | -166.045 | 4.834 | 9.90% |
+| NICHE / SPORT | 9012 | 2.411 | -192.199 | 4.808 | 14.78% |
+
+В этой контролируемой конфигурации cumulative operating profit отрицательна у всех шести профилей. Это не доказывает убыточность стратегий при иных решениях: 40% загрузки не было sweep по загрузке/цене/маркетингу, а factory expansion, multi-product portfolio, R&D и loans не активировались.
+
+**Default-capital stress:** MASS_MARKET / ECONOMY, seed 8401, стартовый капитал $250 млн, manual/no marketing/no research/40% capacity. Компания остаётся ACTIVE все 40 кварталов; closing cash — $179,393,087.50 (примерно $179.4 млн).
 ### Критерии готовности первой играбельной версии
 
 - Можно создать несколько независимых сохранений и продолжить каждое после перезапуска приложения.
@@ -214,7 +246,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 
 ## 6. Предлагаемый порядок дальнейшей разработки
 
-1. **Multi-year balancing and reference model.** Первичный regression baseline добавлен в Draft PR #20: шесть профилей × два фиксированных seed, 40 кварталов на сценарий, повторное исполнение и проверки денежных/производственных/рыночных инвариантов. Следующий шаг — matched comparison с pinned reference model и сценарии роста, кризисов, ценовых войн, расширения производства, R&D и кредитов; tuning не делать без причинного анализа.
+1. **Multi-year balancing and reference model.** В PR #21 исправлены два расхождения переноса формул; CI #164 подтвердил golden tests и повторную десятилетнюю матрицу. Следующая задача — break-even / capacity utilization sweep и matched comparison с pinned prototype с учетом разницы accounting, AI и stochastic market. Затем — рост, кризисы, ценовые войны, expansion, R&D и loans.
 2. **Market research and AI.** Прогнозы спроса/продаж, точность оценок, исторические цены и выручка, маркетинг/R&D/инвестиции AI-компаний.
 3. **Reports and decision explainability.** Показывать план/факт, причины отклонений, вклад цены, качества, выпуска, маркетинга и доступной мощности; давать понятные ориентиры для следующего квартала.
 4. **Release hardening.** UX, onboarding/tutorial, обработка ошибок, доступность, instrumented tests и проверки восстановления сохранения.

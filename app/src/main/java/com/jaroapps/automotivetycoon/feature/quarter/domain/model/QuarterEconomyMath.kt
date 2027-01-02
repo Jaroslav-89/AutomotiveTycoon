@@ -69,8 +69,10 @@ internal fun affordabilityMultiplier(
         !averageBuyerBudgetMajorUnits.isFinite() || averageBuyerBudgetMajorUnits <= 0.0
     ) return 1.0
 
+    // Stored game sensitivity is normalized as reference elasticity / 2.
+    // Multiplying by 8 reconstructs the prototype's 4 * rawElasticity curve.
     val exponent = (
-        4.0 * priceSensitivity *
+        8.0 * priceSensitivity *
             (averageOfferPriceMajorUnits / averageBuyerBudgetMajorUnits - 1.0)
     ).coerceIn(-30.0, 30.0)
     return (1.0 / (1.0 + kotlin.math.exp(exponent))).coerceIn(0.08, 1.0)

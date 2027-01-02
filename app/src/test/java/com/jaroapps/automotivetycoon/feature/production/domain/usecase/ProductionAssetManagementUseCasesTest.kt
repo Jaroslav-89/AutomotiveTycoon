@@ -161,6 +161,59 @@ class ProductionAssetManagementUseCasesTest {
     }
 
     @Test
+    fun sellingLastFactoryClearsLegacyCapacityFallback() = runBlocking {
+        val repository = InMemoryGameRepository()
+        val initialState = world()
+        val company = initialState.companies.getValue(initialState.playerCompanyId)
+        val legacyCapacity = 1_800L
+        val secondFacility = FactoryFacility(
+            id = FactoryFacilityId("secondary-player-factory"),
+            companyId = company.id,
+            name = "Secondary factory",
+            location = "Test location",
+            status = FactoryFacilityStatus.CLOSED
+        )
+        val state = initialState.copy(
+            companies = initialState.companies + (
+                company.id to company.copy(productionCapacityUnitsPerQuarter = legacyCapacity)
+            ),
+            factoryFacilities = initialState.factoryFacilities + (secondFacility.id to secondFacility)
+        )
+        repository.save(state)
+        val firstFacility = state.factoryFacilities.values.single {
+            it.companyId == company.id && it.id != secondFacility.id
+        }
+
+        SetFactoryFacilityOperatingStateUseCase(repository).invoke(
+            firstFacility.id, operational = false, recommissioningCost = Money.zero(state.baseCurrency)
+        )
+        val afterFirstSale = SellFactoryFacilityUseCase(repository).invoke(
+            facilityId = firstFacility.id,
+            saleProceeds = Money.fromMajorUnits(5_000_000L, state.baseCurrency)
+        )
+
+        // Another facility record still suppresses the legacy compatibility fallback.
+        assertEquals(
+            legacyCapacity,
+            afterFirstSale.companies.getValue(company.id).productionCapacityUnitsPerQuarter
+        )
+        assertEquals(0L, afterFirstSale.productionCapacityFor(company.id).ownedCapacityUnits)
+
+        val sold = SellFactoryFacilityUseCase(repository).invoke(
+            facilityId = secondFacility.id,
+            saleProceeds = Money.zero(state.baseCurrency)
+        )
+
+        assertEquals(0L, sold.companies.getValue(company.id).productionCapacityUnitsPerQuarter)
+        assertEquals(0L, sold.productionCapacityFor(company.id).ownedCapacityUnits)
+        assertTrue(
+            sold.productionCapacityFor(company.id).sources.none {
+                it.kind == ProductionSourceKind.LEGACY_CAPACITY
+            }
+        )
+    }
+
+    @Test
     fun operationsAreRejectedOutsidePlanningOrForUnaffordableRestart() = runBlocking {
         val repository = InMemoryGameRepository()
         val state = world()

@@ -260,8 +260,22 @@ class SellFactoryFacilityUseCase(
             .filter { it.facilityId == facilityId }
             .map { it.id }
 
+        // Legacy capacity is only a compatibility fallback for worlds without
+        // factory records. Clear it when this sale removes the company's final
+        // factory, otherwise productionCapacityFor() would resurrect that capacity.
+        val hasOtherFactories = state.factoryFacilities.values.any {
+            it.companyId == company.id && it.id != facilityId
+        }
+        val updatedCompany = company.copy(
+            cash = company.cash + saleProceeds,
+            productionCapacityUnitsPerQuarter = if (hasOtherFactories) {
+                company.productionCapacityUnitsPerQuarter
+            } else {
+                0L
+            }
+        )
         val updated = state.copy(
-            companies = state.companies + (company.id to company.copy(cash = company.cash + saleProceeds)),
+            companies = state.companies + (company.id to updatedCompany),
             factoryFacilities = state.factoryFacilities - facilityId,
             productionLines = state.productionLines - lineIds.toSet()
         )

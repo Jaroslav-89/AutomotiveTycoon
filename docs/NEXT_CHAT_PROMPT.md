@@ -11,7 +11,7 @@ Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005
 - Current work branch: `feature/market-research-forecast`.
 - Draft PR #26: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/26
 - Base: `feature/matched-reference-scenarios` / Draft PR #25, base SHA `e5c7abc195299a7e37a1d85574f98998e2f35d1c`.
-- Code SHA submitted to Android CI: `9f9dfcc3c34f572eedf89f8532abd13736471324`; Android CI #189 was in progress at the last check. Recheck full run before claiming success.
+- Initial code SHA `9f9dfcc3c34f572eedf89f8532abd13771324` (correct SHA is recorded in PR #26) failed CI #189 due to an invalid test expectation; the assertion now checks inventory reconciliation. Corrected code SHA: `2443adc8249a1e34c6fb16b61a0a01b10ab0d662`; Android CI #190 was in progress at the last check. Recheck full run before claiming success.
 - PR #25 remains Draft and unmerged; PR #26 is Draft and unmerged. Do not merge any PR.
 - This task shifts focus from calibration to gameplay: Market Research forecast uses the existing research tiers as a planning-information tool.
 

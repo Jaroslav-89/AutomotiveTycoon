@@ -279,7 +279,9 @@ object AiCompetitorManagementPolicy {
         if (desiredProductionByProduct.isEmpty() || capacityUnits <= 0L) {
             return desiredProductionByProduct.keys.associateWith { 0L }
         }
-        val desiredTotal = desiredProductionByProduct.values.fold(0L, ::saturatingAdd)
+        val desiredTotal = desiredProductionByProduct.values.fold(0L) { total, units ->
+            saturatingAdd(total, units)
+        }
         if (desiredTotal <= capacityUnits) return desiredProductionByProduct
         return weightedLongAllocation(
             total = capacityUnits,

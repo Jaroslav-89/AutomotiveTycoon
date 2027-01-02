@@ -234,7 +234,7 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 - At 100%: Mass Market +$217.589m; Family +$117.905m; SUV -$79.165m; Sport -$396.822m; Premium -$830.942m; Niche +$62.385m.
 - Interpret the sign and slope separately: Mass/Family/Niche have positive contribution at the tested prices and benefit from spreading fixed costs; SUV has positive but insufficient contribution; Sport/Premium worsen with volume, indicating negative variable contribution after input-cost changes.
 - CI #166 passed the initial PR #23 matrix, but 80% requested output remained below player-allocated demand at every price; all output sold, so no change in realized market share or sales volume was observed. This was insufficient to estimate the full price/volume trade-off.
-- Revised PR #23 uses 100% requested production and 100/120/140/160/200% of original starting price; updated code commit `390b3dece72c154f8fb1f096973a371e18b0010c`, CI #167 pending. It now records peak inventory and inventory unit-quarters as well as sales fill rate.
+- Revised PR #23 uses 100% requested production and 100/120/140/160/200% of original starting price; final code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd`, CI #168 pending. CI #167 ran before the validation range was expanded to 200%. It now records peak inventory and inventory unit-quarters as well as sales fill rate.
 
 
 ## Price sensitivity sweep requirements
@@ -244,4 +244,4 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 - Keep controls constant (USD 5bn, manual orders, no marketing/Market Research/R&D, no new assets, same seed per profile).
 - Record player-allocated demand, unserved allocated demand, sales fill rate, produced/sold units, actual utilization, peak inventory, inventory unit-quarters, closing stock/book value, operating profit, market share and cash.
 - Do not infer demand at a changed price from static break-even price; the resolver recomputes affordability and competitive allocation.
-- Revised matrix requires CI #167 to pass unit tests, androidTest Kotlin compilation and debug APK assembly before publishing price/volume conclusions.
+- Final corrected matrix requires CI #168 to pass unit tests, androidTest Kotlin compilation and debug APK assembly before publishing price/volume conclusions.

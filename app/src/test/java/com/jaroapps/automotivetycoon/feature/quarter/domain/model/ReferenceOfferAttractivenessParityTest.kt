@@ -5,7 +5,9 @@ import com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode
 import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.Money
+import com.jaroapps.automotivetycoon.core.domain.model.ProductStatus
 import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
+import com.jaroapps.automotivetycoon.core.domain.model.VehicleModel
 import com.jaroapps.automotivetycoon.feature.newgame.domain.factory.NewGameFactory
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
 import kotlin.math.abs
@@ -84,7 +86,7 @@ class ReferenceOfferAttractivenessParityTest {
             seed = 41_100L
         )
         val offers = state.products.values.filter {
-            it.status.name == "ACTIVE" && it.targetSegment == MarketSegment.ECONOMY
+            it.status == ProductStatus.ACTIVE && it.targetSegment == MarketSegment.ECONOMY
         }
         assertEquals("The matched ECONOMY fixture must contain player and Aster offers.", 2, offers.size)
 
@@ -150,7 +152,7 @@ class ReferenceOfferAttractivenessParityTest {
     }
 
     private fun referenceFormula(
-        product: com.jaroapps.automotivetycoon.core.domain.model.VehicleModel,
+        product: VehicleModel,
         brand: Brand,
         segment: MarketSegment
     ): Double {

@@ -215,14 +215,43 @@ CI [#157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/5
 
 ## 12. Reference-model parity audit and formula corrections (Draft PR #21)
 
-Pinned reference commit: \`fbab5fd0707ba4cb573ff11b1a3005f37b82be22\`.
+Pinned reference commit: `fbab5fd0707ba4cb573ff11b1a3005f37b82be22`.
 
 The audit found and fixes two formula translation differences:
-1. Prototype unit production cost is \`actual offer price × productionCostRatio\`. The game initialized cost from segment reference price. The fixed factory now derives player and starting AI cost from their actual \`listPrice\`, rounding once at the currency minor-unit boundary. In MASS_MARKET this changes unit cost from $17,800 to $15,664 for a $17,600 list price.
-2. Prototype affordability uses exponent \`4 × raw priceElasticity × (offerPrice / buyerBudget − 1)\`. The game stores \`priceSensitivity = raw elasticity / 2\`; its equivalent coefficient is therefore \`8 × priceSensitivity\`. The old coefficient 4 reduced sensitivity to half the pinned prototype.
+1. Prototype unit production cost is `actual offer price × productionCostRatio`. The game initialized cost from segment reference price. The fixed factory now derives player and starting AI cost from their actual `listPrice`, rounding once at the currency minor-unit boundary. In MASS_MARKET this changes unit cost from $17,800 to $15,664 for a $17,600 list price.
+2. Prototype affordability uses exponent `4 × raw priceElasticity × (offerPrice / buyerBudget − 1)`. The game stores `priceSensitivity = raw elasticity / 2`; its equivalent coefficient is therefore `8 × priceSensitivity`. The old coefficient 4 reduced sensitivity to half the pinned prototype.
 
-Golden tests now pin all six profile parameter sets, all five starting market segments, initial brand values, player/AI list-price/cost relationships and the affordability response curve. See \`docs/REFERENCE_MODEL_PARITY.md\` for detailed source files and known structural differences.
+Golden tests now pin all six profile parameter sets, all five starting market segments, initial brand values, player/AI list-price/cost relationships and the affordability response curve. See `docs/REFERENCE_MODEL_PARITY.md` for detailed source files and known structural differences.
 
 The previous section's ten-year numeric results are explicitly pre-correction. They remain useful as a record of what CI #158 tested, but they must not be used to judge strategy balance after PR #21. A fresh matrix on the corrected branch is required.
 
 The audit also identifies intentional non-parity: company count and AI roster, deterministic AI policy, market-cycle process, auto refresh/learning, entry/events, physical factories/contracts, and the difference between cash production spending and inventory/COGS accounting. These need aligned scenario adapters and ledger normalization before comparing long-run totals.
+
+## 13. Corrected game baseline after reference parity fixes (CI #164)
+
+[CI #164 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53222792570) checked code commit `6f82eb47bbca152a387ca958dced5b00b517eaee`: 158 unit tests passed, including all parity and long-run scenario tests; androidTest source compiled and debug APK assembled.
+
+**Условия:** USD, стартовый капитал $5 млрд, manual management, без маркетинга и Market Research, заказ выпуска 40% доступной мощности, 40 кварталов. Revenue и operating profit — накопленные показатели игрока; closing cash включает стартовый капитал; market share — доля в последнем квартале.
+
+| Profile / segment | Seed | Revenue (USD bn) | Cumulative operating profit (USD m) | Closing cash (USD bn) | Final share |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET / ECONOMY | 9001 | 2.471 | -69.518 | 4.930 | 39.19% |
+| MASS_MARKET / ECONOMY | 9002 | 2.471 | -43.815 | 4.956 | 29.09% |
+| FAMILY / FAMILY | 9003 | 3.160 | -117.778 | 4.882 | 28.05% |
+| FAMILY / FAMILY | 9004 | 3.160 | -105.977 | 4.894 | 27.02% |
+| SUV / SUV | 9005 | 3.829 | -211.568 | 4.788 | 33.59% |
+| SUV / SUV | 9006 | 3.829 | -181.691 | 4.818 | 26.13% |
+| SPORT / SPORT | 9007 | 3.908 | -358.093 | 4.642 | 15.60% |
+| SPORT / SPORT | 9008 | 3.908 | -393.729 | 4.606 | 19.30% |
+| PREMIUM / PREMIUM | 9009 | 5.559 | -571.277 | 4.429 | 17.57% |
+| PREMIUM / PREMIUM | 9010 | 5.559 | -600.379 | 4.400 | 21.00% |
+| NICHE / SPORT | 9011 | 2.411 | -166.045 | 4.834 | 9.90% |
+| NICHE / SPORT | 9012 | 2.411 | -192.199 | 4.808 | 14.78% |
+
+В этой контролируемой конфигурации cumulative operating profit отрицательна у всех шести профилей. Это не доказывает убыточность стратегий при иных решениях: 40% загрузки не было sweep по загрузке/цене/маркетингу, а factory expansion, multi-product portfolio, R&D и loans не активировались.
+
+**Default-capital stress:** MASS_MARKET / ECONOMY, seed 8401, стартовый капитал $250 млн, manual/no marketing/no research/40% capacity. Компания остаётся ACTIVE все 40 кварталов; closing cash — $179,393,087.50 (примерно $179.4 млн).
+
+Compared with the pre-correction results in section 11, the corrected cost basis removes the artificial profitability of SPORT/PREMIUM/NICHE that arose because production cost was calculated from segment reference price rather than actual list price. All profiles are negative at the chosen 40% utilization; this points to an operating-scale / price / fixed-overhead question, not an instruction to reintroduce the old cost formula.
+
+The default-capital stress case is no longer bankrupt by year ten: the company stays active after 40 quarters with about $179.4m closing cash. Next experiments must vary utilization and price, calculate break-even contribution, and decompose fixed costs, storage and obsolescence.

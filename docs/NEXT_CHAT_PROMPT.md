@@ -8,6 +8,14 @@ Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005
 
 ## Game repository status
 
+- Current work branch: `feature/market-research-forecast`.
+- Draft PR #26: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/26
+- Base: `feature/matched-reference-scenarios` / Draft PR #25, base SHA `e5c7abc195299a7e37a1d85574f98998e2f35d1c`.
+- Code SHA submitted to Android CI: `9f9dfcc3c34f572eedf89f8532abd13736471324`; Android CI #189 was in progress at the last check. Recheck full run before claiming success.
+- PR #25 remains Draft and unmerged; PR #26 is Draft and unmerged. Do not merge any PR.
+- This task shifts focus from calibration to gameplay: Market Research forecast uses the existing research tiers as a planning-information tool.
+
+
 - Branch: `feature/matched-reference-scenarios`.
 - Draft PR #25: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/25
 - Base: `feature/reference-offer-attractiveness-parity` / PR #24, base SHA `890b9f251b50c13ef8123349b9dcaf5ded727e91`.
@@ -42,13 +50,13 @@ Game CI #180:
 - Game net cash flow is ~USD47,179.97 higher than prototype simplified cash change because game inventory write-down is non-cash.
 - Same numeric seed is never treated as paired randomness. No economic coefficients changed.
 
-## Next stage
+## Next functional steps
 
-With Q1 controlled on both repositories, design the next isolated horizon fixture:
-1. Q4 and Q40 with explicit inventory, brand and model-age progression.
-2. At least one stock-building low-demand case and one supply-constrained case.
-3. Keep input cost, macro, demand shocks and company orders explicit; do not use equal seeds as paired events.
-4. Isolate specialization learning and automatic refresh as separate scenarios because game does not yet model them.
-5. Keep prototype full production expense, game COGS operating profit and game net cash flow separate.
+1. Verify Android CI #189 on code SHA `9f9dfcc3c34f572eedf89f8532abd13736471324`; fix any failures and update docs with the final tested SHA.
+2. Review the forecast UX and assumptions. Next, add explanations of the factors behind segment demand and compare forecast vs actual QuarterReport; store per-quarter forecast snapshots only if they add durable gameplay value.
+3. Extend AI competitor management with differentiated marketing, research, model development and investment decisions.
+4. Continue report explainability and onboarding/release hardening.
+5. Keep PR #26 stacked on PR #25 and Draft; no merging without explicit approval.
+
 
 Keep PR #25 and PR #11 Draft; do not merge. Update both repositories and report code-tested SHA separately from docs-only PR heads.

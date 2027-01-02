@@ -180,7 +180,7 @@ class ProductionAssetManagementUseCasesTest {
             )
         }.isFailure)
 
-        repository.save(stopped.copy(phase = GamePhase.REVIEW))
+        repository.save(stopped.copy(phase = GamePhase.REPORT))
         assertTrue(runCatching {
             SetProductionLineOperatingStateUseCase(repository).invoke(
                 line.id, active = true, recommissioningCost = Money.zero(state.baseCurrency)

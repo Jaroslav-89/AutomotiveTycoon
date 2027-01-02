@@ -83,7 +83,9 @@ class EngineeringProgrammePlannerTest {
             .filter { it != EngineeringProgrammePhase.MANUAL_LAUNCH }
 
         assertEquals(10_000, funded.sumOf { it.budgetShareBasisPoints })
+        assertEquals(10_000, funded.sumOf { it.timelineShareBasisPoints })
         assertEquals(0, EngineeringProgrammePhase.MANUAL_LAUNCH.budgetShareBasisPoints)
+        assertEquals(0, EngineeringProgrammePhase.MANUAL_LAUNCH.timelineShareBasisPoints)
     }
 
     private fun project(totalBudgetMinorUnits: Long = 1_000_000L) = VehicleDevelopmentProject(

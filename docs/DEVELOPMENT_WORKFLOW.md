@@ -105,7 +105,7 @@ Workflow: `.github/workflows/android-ci.yml`.
 
 ## 10.1. Текущий вертикальный срез
 
-На 2027-01-02 stacked feature-chain включает `feature/price-sensitivity-analysis` (Draft PR #23) → `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. PR #15–#29 остаются OPEN/Draft и не слиты. PR #21 направлен в `feature/multi-year-balance`; PR #22 направлен в `feature/reference-model-parity`; PR #23 направлен в `feature/capacity-break-even-analysis`; PR #24 направлен в `feature/price-sensitivity-analysis`; PR #28 — в `feature/ai-competitor-strategies`; PR #29 — в `feature/ai-competitor-product-development`.
+На 2027-01-02 stacked feature-chain включает `feature/price-sensitivity-analysis` (Draft PR #23) → `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. PR #15–#30 остаются OPEN/Draft и не слиты. PR #21 направлен в `feature/multi-year-balance`; PR #22 направлен в `feature/reference-model-parity`; PR #23 направлен в `feature/capacity-break-even-analysis`; PR #24 направлен в `feature/price-sensitivity-analysis`; PR #28 — в `feature/ai-competitor-strategies`; PR #29 — в `feature/ai-competitor-product-development`; PR #30 — в `feature/ai-competitor-factory-investment`.
 
 `main` и `dev` остаются на исходном scaffold commit; не считать реализацию интегрированной в `dev` только потому, что существует stacked-цепочка. Следующую зависимую работу вести от актуальной родительской feature-ветки. Не выполнять merge автоматически.
 
@@ -150,12 +150,12 @@ RoomGameRepository сохраняет GameState, AI-компании, randomStat
 - Every active non-player company must receive a deterministic policy plan from the same pre-surprise GameState as the player plan; execute it through the shared validator/executor with explicit companyId scope. Bankrupt companies must not create new offers or receive a new settlement.
 - AI factory policy must be deterministic and consume no random draws; cash reserves, recurring fixed costs, upfront capex and contract duration must be tested separately.
 - New line/contract capacity may enter current-quarter AI orders; construction capacity must remain unavailable until the existing factory lifecycle activates it. Capex must reduce cash flow but remain outside operating profit.
-- Current limitations (one player-controlled company plus AI competitors, approximate overhead, preset production/project parameters, no detailed suppliers/components/workforce, no AI lending, Room schema v1 without future migration set, profile-driven AI plus AI R&D/new-product launch and AI capex/line/contract expansion) must remain visible in docs and report warnings.
+- Current limitations (one player-controlled company plus AI competitors, approximate overhead, preset production/project parameters, no detailed suppliers/components/workforce, no AI refinancing/default or credit history, Room schema v1 without future migration set; profile-driven AI plus AI R&D/new-product launch, AI capex/line/contract expansion and cash-aware borrowing/early repayment) must remain visible in docs and report warnings.
 ## Room persistence test requirements
 
 - GameState snapshot round-trip preserves all AI companies, brands, products/inventory, market segments, directors/appointments, saveId and exact randomState.
 - Planning-session round-trip preserves pending/accepted/edited/declined proposal responses, approved decisions, source/audit metadata and YTD spending.
-- QuarterReport round-trip preserves player product/segment details, competitor aggregates and market-share reconciliation, including optional AI R&D and capital investment fields with backward-compatible zero fallbacks.
+- QuarterReport round-trip preserves player product/segment details, competitor aggregates and market-share reconciliation, including optional AI R&D, capital investment and AI financing fields with backward-compatible zero fallbacks.
 - Slot tests cover create/list/load/delete/active-slot fallback and no cross-slot leakage.
 - Instrumented Room tests cover durable reopen, atomic quarter commit and duplicate-commit rejection; emulator execution is required before claiming process-death recovery.
 ## Production assets test requirements
@@ -167,6 +167,10 @@ RoomGameRepository сохраняет GameState, AI-компании, randomStat
 - Building a factory or adding a line deducts the correct investment and rejects insufficient cash or assets owned by another company.
 - AI capacity policy selects line, short contract or factory from the same no-surprise demand/inventory projection; protects liquidity reserves and creates no overlapping construction commitments. The full scenario set must pass `testDebugUnitTest`, `compileDebugAndroidTestKotlin` and `assembleDebug`; AI policy/resolution tests passed CI #219 on code SHA `99bae92c152a881f2bf65160abfcb754ee461950`; the non-zero capex round-trip refinement is being validated by CI #220 on `399550451a01e9cb865d3b58caddd728d6f211a8`.
 - AI line/contract investments increase same-quarter production capacity, while a new factory contributes no capacity until construction completes; competitor capex is reported and round-trips through old/new report JSON.
+- AI loans may fund only owned line/factory expansion; verify the smallest draw, bank-offer ranking, positive incremental contribution, 1.25× debt-service coverage, cash reserve and one-quarter construction bridge. Do not finance short manufacturing contracts or recurring operating losses.
+- A new loan must increase cash and debt in the same quarter, have no payment in its origination quarter and begin the existing amortization schedule next quarter. Principal is a cash/debt movement, not an operating expense.
+- Early repayment must account for the payoff fee and all other payments due; the repaid contract is excluded from that quarter's scheduled payment list.
+- Reconcile AI loan proceeds, principal repaid, interest/fees, closing cash and closing debt; verify optional snapshot fields and legacy report JSON defaults.
 - When the first factory is built in a legacy save, convert the old company quota into an operational legacy facility/line so no existing capacity disappears.
 - GameState and QuarterReport snapshot round trips preserve production assets and source breakdown; legacy JSON without production fields must still decode using the quota fallback.
 ## Product development test requirements
@@ -323,3 +327,16 @@ The normal gameplay resolver always enables AI R&D and auto-launch. Matched-refe
 ### AI Product Development CI result (Draft PR #28)
 
 The initial AI R&D code SHA `cc67ab5fa41c105aed7418ec37c3c1bb4da2b989` introduced no failed new-feature tests; all new policy, lifecycle, analytics and snapshot tests passed. It changed the fixed-roster assumptions of the historical price-only regression, which failed its 40-quarter horizon. The price sweep now opts into `resolveWithoutAiProductDevelopmentForRegression` to isolate the historical price/demand/inventory question. Normal gameplay `resolve()` still enables AI R&D. The corrected code SHA `814d6f4f92d72366a8f66bdaaa594f1484cec11f` passed [Android CI #212 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53242892339): full unit tests, androidTest Kotlin compilation, debug APK assembly and full job.
+
+
+## AI competitor financing requirements (Draft PR #30)
+
+- Financial policies are PLANNING-only, company-scoped, deterministic and use only pre-surprise GameState; no new random draws.
+- Prefer cash-funded productive expansion. Compare current bank offers and draw only the minimum eligible amount; credit is restricted to owned production lines and factories, never temporary manufacturing contracts or recurring operating losses.
+- Check debt-service coverage against projected incremental contribution and new fixed costs, including protected liquidity and construction bridge reserve.
+- Do not originate and early-repay debt in the same quarter. Existing active loans continue their scheduled amortization.
+- New origination must not charge interest or principal in its issue quarter. Scheduled payments start next quarter through the existing LoanContract logic.
+- Early repayment must compare interest saved with the fee, preserve operating reserve and other due payments, close the loan, skip its scheduled installment for that quarter and avoid double principal deduction.
+- CompetitorQuarterResult and optional QuarterReport snapshot fields must reconcile proceeds, principal, interest/fees and closing debt. Legacy report JSON without these fields defaults to zero. No GameState or Room schema change is expected.
+- Tests must cover bank selection/cost, minimum draw, no borrowing for contracts, unprofitable expansion rejection, high-rate early repayment, reserve protection, resolver cash/debt reconciliation and persistence.
+- Normal QuarterResolutionEngine.resolve() enables AI financing; matched-reference and fixed-roster historical regressions explicitly suppress it along with AI product development and factory investment.

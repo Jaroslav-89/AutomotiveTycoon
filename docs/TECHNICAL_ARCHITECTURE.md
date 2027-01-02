@@ -640,4 +640,29 @@ Upfront capex is subtracted before production cash is allocated and appears in c
 
 Liquidity guardrails retain at least the greater of 15% cash or four quarters of baseline/factory fixed costs plus a $5m buffer, then separately reserve incremental recurring costs. A line adds four quarters of line fixed costs to the reserve, a new plant adds four quarters of factory fixed costs, and a short contract reserves two quarterly fees. The first implementation caps each AI to three non-closed factory assets and one active construction project; contracts do not stack while an active contract exists.
 
-Regression-only price sweeps and matched-reference fixtures explicitly suppress AI factory commitments, as they do AI R&D. Normal gameplay `QuarterResolutionEngine.resolve()` enables both autonomous product development and factory investment.
+Regression-only price sweeps and matched-reference fixtures explicitly suppress AI product development, factory commitments and AI financial decisions. Normal gameplay `QuarterResolutionEngine.resolve()` enables all three autonomous systems.
+
+
+## AI financial management policy and loan settlement (Draft PR #30)
+
+AiFinancialManagementPolicy is a deterministic PLANNING-only policy scoped to active non-player companies. It consumes the same pre-surprise state as AI product/capacity management, and it does not draw from QuarterRandom. It reuses LoanOfferGenerator, LoanOffer and LoanContract; there is no parallel AI loan entity.
+
+Decision order:
+
+1. Ask AiFactoryInvestmentPolicy whether current cash already supports a productive investment. Borrowing is never selected merely because an offer exists.
+2. If cash is insufficient, enumerate existing bank offers and use a monotonic search over the allowed amount to find the smallest draw that makes the identical cash-reserve investment decision succeed. Only ExpandLine and BuildFactory are eligible; SignContract is intentionally excluded.
+3. For each eligible loan, compute its first scheduled payment and estimate incremental contribution using AiCompetitorManagementPolicy.projectedContributionForAdditionalCapacity. The amount must cover 1.25× the next payment plus the new source's recurring fixed cost. The policy also reserves the construction-bridge payment for a new plant and sorts eligible offers by estimated full-term interest cost.
+4. When no investment is selected or credit-backed investment qualifies, evaluate one early repayment. It is allowed only if estimated future interest saved exceeds the contract fee and cash after payoff still covers the normal investment liquidity reserve plus all other payments due.
+
+The quarter resolver builds AiFinancialManagementPlan before market shocks. For a new loan it creates an ordinary LoanContract, adds principal to cash and aggregate debt in the planning snapshot, and passes the proceeds explicitly into settlement. The new contract has no payment in its origination quarter because the existing paymentDue schedule starts next quarter. For an early repayment it provisionally updates planning cash/debt and marks the contract paid off in the planning snapshot; settlement receives the original active contract plus an explicit early-repayment instruction, skips that contract's scheduled payment and closes it with closeByEarlyRepayment().
+
+Settlement reconciles:
+
+- loanProceeds as a positive cash-flow item;
+- scheduled plus early loanPrincipalRepaid as a cash/debt reduction, not operating expense;
+- contractual interest and early closure fee inside interestExpense;
+- closingDebt = opening debt + new proceeds - principal repaid for the company.
+
+The competitor report adds optional loanProceeds, loanPrincipalRepaid, interestExpense and closingDebt. QuarterReport snapshot fields decode old report JSON to zero, so neither GameState nor the Room schema changes. Market analytics derive current debt, credit score/rating and active-loan count from the live state, while quarterly origination/repayment/interest values come from the latest persisted report.
+
+Normal gameplay enables financial management; matched-reference and price-only regression paths disable it alongside AI product and factory decisions to preserve controlled/fixed-roster experiments.

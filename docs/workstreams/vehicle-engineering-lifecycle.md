@@ -1,9 +1,9 @@
 # W3 — Vehicle Engineering & Product Lifecycle
 
 Дата: 2027-01-02  
-Branch: \`feature/vehicle-engineering-lifecycle\`  
-Integration base: \`feature/player-first-integration\`  
-Base SHA: \`6710ba9b6fd54db1bcd7496b37971870ef1afd4f\`
+Branch: `feature/vehicle-engineering-lifecycle`  
+Integration base: `feature/player-first-integration`  
+Base SHA: `6710ba9b6fd54db1bcd7496b37971870ef1afd4f`
 
 ## 1. Scope delivered
 
@@ -21,7 +21,7 @@ No second product aggregate, R&D budget, cash ledger, quarter resolver, persiste
 
 ### Development programme and financing
 
-The only persisted project remains \`core/domain/model/VehicleDevelopmentProject\`.
+The only persisted project remains `core/domain/model/VehicleDevelopmentProject`.
 
 - FAST remains 2 quarters / $7m base budget.
 - STANDARD remains 4 quarters / $6m base budget.
@@ -30,11 +30,11 @@ The only persisted project remains \`core/domain/model/VehicleDevelopmentProject
 - The existing annual management R&D limit, year-to-date spend, liquidity check and project next-installment calculation remain authoritative.
 - The existing quarter resolver continues to pay the project in its current equal quarterly instalments. This workstream does not split a payment into stage-specific cash transactions.
 - The stage allocation is an explanatory distribution of the existing total budget. It is not a second R&D envelope or a claim that the amount has already been paid for that stage.
-- A completed design still requires the existing manual \`LaunchVehicleDevelopmentProjectUseCase\` action during PLANNING and before quarterly orders are approved. No auto-launch was introduced.
+- A completed design still requires the existing manual `LaunchVehicleDevelopmentProjectUseCase` action during PLANNING and before quarterly orders are approved. No auto-launch was introduced.
 
 ### Product and lifecycle
 
-The only persisted product remains \`core/domain/model/VehicleModel\`. The current \`modelAgeQuarters\`, \`generationNumber\`, \`refreshCount\`, and \`ProductStatus\` fields are read, never mutated by this feature.
+The only persisted product remains `core/domain/model/VehicleModel`. The current `modelAgeQuarters`, `generationNumber`, `refreshCount`, and `ProductStatus` fields are read, never mutated by this feature.
 
 Initial read-only age bands:
 
@@ -63,7 +63,7 @@ The seven funded phases allocate the existing project total budget as follows:
 | Production preparation | 15% |
 | Manual launch gate | 0% |
 
-Progress is derived only from \`quartersCompleted / duration.quarters\`. Integer arithmetic and a final remainder allocation ensure that estimated phase allocations reconcile exactly to the existing project total, even for budgets that do not divide evenly.
+Progress is derived only from `quartersCompleted / duration.quarters`. Integer arithmetic and a final remainder allocation ensure that estimated phase allocations reconcile exactly to the existing project total, even for budgets that do not divide evenly.
 
 With short two-quarter FAST projects, multiple conceptual phases may progress between quarter-close checkpoints. The timeline is therefore a programme map, not a claim that each phase has an independently simulated gate or its own settlement event. PAUSED remains the existing project state; resuming remains part of the existing project/resolver contract.
 
@@ -80,10 +80,10 @@ A model request is checked against platform, powertrain, transmission and compon
 
 For each reusable asset, the estimator uses:
 
-- Independent programmes: \`modelCount × firstModelEngineeringInvestment\`.
-- Shared architecture: \`firstModelEngineeringInvestment + (modelCount - 1) × derivativeIntegrationCost\`.
+- Independent programmes: `modelCount × firstModelEngineeringInvestment`.
+- Shared architecture: `firstModelEngineeringInvestment + (modelCount - 1) × derivativeIntegrationCost`.
 
-It reports independent cost, shared cost, estimated savings (which can be negative), and average shared cost per model. Values are exact \`Money\` in one currency; BigInteger intermediates prevent multiplication overflow before the final checked conversion.
+It reports independent cost, shared cost, estimated savings (which can be negative), and average shared cost per model. Values are exact `Money` in one currency; BigInteger intermediates prevent multiplication overflow before the final checked conversion.
 
 **Important boundary:** these architecture definitions and quotes are not yet linked to a saved product or development project. They are a tested engineering-domain foundation only. Persisted platform/powertrain/component IDs and project-to-product lineage require coordinator-owned core and snapshot changes.
 
@@ -100,7 +100,7 @@ It reports independent cost, shared cost, estimated savings (which can be negati
 
 The following changes are deliberately **not** made here because they belong to the shared kernel:
 
-1. **Persistable architecture identity:** add typed IDs/links from \`VehicleDevelopmentProject\` to selected platform, powertrain, transmission and shared component definitions, and from launched \`VehicleModel\` to its architecture/generation lineage. Keep \`VehicleModel\` as the sole product aggregate.
+1. **Persistable architecture identity:** add typed IDs/links from `VehicleDevelopmentProject` to selected platform, powertrain, transmission and shared component definitions, and from launched `VehicleModel` to its architecture/generation lineage. Keep `VehicleModel` as the sole product aggregate.
 2. **Architecture catalogue and snapshots:** choose the catalogue owner and add Room snapshot codec support / backward-compatible defaults with round-trip tests. Do not persist a second copy of product identity in a feature-local store.
 3. **Actual modernization / facelift / new generation / retirement:** expose player-approved product lifecycle use cases using the existing product and project entities. A facelift or new generation needs a clear cost, time, risk, inventory/production transition and successor relationship. A new generation should still use the existing development project and manual launch flow.
 4. **Quarter economics and reporting:** only when those actions have an executable financial consequence, add their cash settlement and explanatory report fields through the shared quarter contract. Never subtract cash from a UI-only use case or create a separate ledger.

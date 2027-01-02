@@ -486,6 +486,19 @@ Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005
 
 - Test: `LongRunEconomicScenarioTest.priceSensitivitySweepTracksDemandInventoryAndProfit`.
 - Initial pass (CI #166 SUCCESS): 90/95/100/105/110% price with 80% requested production passed, but all produced units sold at every price. Player-allocated demand did fall as price rose; however, sales and market share stayed fixed because output was the binding constraint. This pass is a supply-constrained revenue test, not a price/volume equilibrium.
+- First-pass CI #166 numbers (40 quarters at 80% output) are recorded below: a +10% price reduced allocated offer demand by 10.5–21.9%, but it still exceeded the amount produced for all six profiles, so all output sold. Profit increased at a fixed sales volume; this is not a pricing optimum.
+
+| Profile | Demand allocation change (100% → 110% price) | Demand at 110% | Output / sales | Profit at 100% price (USD m) | Profit at 110% price (USD m) |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET | -13.9% | 364,866 | 280,800 | +121.887 | +616.095 |
+| FAMILY | -13.1% | 305,185 | 208,000 | +39.344 | +671.248 |
+| SUV | -12.3% | 256,236 | 197,600 | -123.106 | +642.792 |
+| SPORT | -16.5% | 216,840 | 114,400 | -383.912 | +397.668 |
+| PREMIUM | -10.5% | 267,088 | 120,640 | -744.387 | +367.431 |
+| NICHE | -21.9% | 170,450 | 62,400 | -13.758 | +468.469 |
+
+These are 40-quarter totals at 80% requested production from the first-pass CI #166. At 110% price the allocated demand still exceeded player production for every profile, and every produced unit sold. The profit improvement therefore comes from higher realized price on the same sold volume; it is not evidence that a 10% price increase maximizes long-run demand-adjusted profit.
+
 - Revised matrix: six profiles × five price levels (100%, 120%, 140%, 160%, 200%) × 40 quarters = 30 scenarios; request 100% of active production capacity.
 - Controls remain USD 5bn diagnostic capital, manual management, no marketing/Market Research/R&D, no new assets and the same fixed profile seeds.
 - Price is recomputed each quarter from the original starting price (no compounding).

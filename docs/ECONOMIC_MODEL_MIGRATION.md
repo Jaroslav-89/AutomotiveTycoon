@@ -292,10 +292,12 @@ Next experiment: at 80% requested utilization, vary list price by −10%, −5%,
 
 ## 15. Price sensitivity and demand trade-off experiment (Draft PR #23)
 
-The follow-up matrix changes initial player list price in controlled increments while preserving the original profile setup. Six profiles are tested at 90%, 95%, 100%, 105% and 110% of initial list price, 80% of active capacity requested, and 40 quarterly resolutions per scenario (30 runs). Every quarter derives the planned offer from the original starting price to prevent compounding.
+The first pass tested 90%, 95%, 100%, 105% and 110% prices at 80% requested production and passed CI #166. It established that player-allocated demand fell as prices rose, but every produced unit still sold at all five prices, so the realized sales volume and market share were pinned by the supply constraint. This is not sufficient to estimate price elasticity of realized sales.
 
-The experiment records demand allocated to the player's offer, unmet demand, output, sales, ending inventory/book value, revenue, production cash spend, COGS, fixed/storage/obsolescence costs, operating profit, final market share, static-volume break-even price and closing cash. It keeps manual management, USD 5bn diagnostic capital, no marketing/Market Research/R&D and no new assets.
+The revised matrix uses 100%, 120%, 140%, 160% and 200% of initial list price, requests 100% of active capacity, and runs all six profiles for 40 quarters (30 scenarios). Every quarter derives the planned offer from the original starting price to prevent compounding.
+
+The revised experiment records player-allocated demand, unserved allocated demand, sales fill rate, output/sales, actual utilization, peak inventory, inventory unit-quarters, ending inventory/book value, revenue, production cash spend, COGS, fixed/storage/obsolescence costs, operating profit, final market share, static-volume break-even price and closing cash. It keeps manual management, USD 5bn diagnostic capital, no marketing/Market Research/R&D and no new assets.
 
 This test is intentionally distinct from the static break-even calculation in section 14: a higher price can raise revenue per sold vehicle while lowering affordability, total market demand and the player's competitive sales allocation. Likewise, a lower price can increase demand but reduce contribution per vehicle and create production/inventory pressure. Only the new resolver results can show the net effect.
 
-Code commit `f1669cbb1290342617e70d66e3fc0fdef4b01e26`; Android CI #166 pending. No price recommendation or tuning change is justified until the result matrix is reviewed.
+First-pass CI #166 SUCCESS on code commit `f1669cbb1290342617e70d66e3fc0fdef4b01e26`. Revised code commit `390b3dece72c154f8fb1f096973a371e18b0010c` is under Android CI #167. No price recommendation or tuning change is justified until the revised result matrix is reviewed.

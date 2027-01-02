@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
 import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
+import com.jaroapps.automotivetycoon.feature.newgame.domain.model.PlayerStartScenario
 import com.jaroapps.automotivetycoon.feature.newgame.domain.repository.GameSaveSummary
 import kotlinx.coroutines.flow.collect
 import org.koin.androidx.compose.koinViewModel
@@ -180,13 +181,31 @@ fun NewGameScreen(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
+                    DropdownSelector(
+                        title = "Стартовый сценарий",
+                        selected = uiState.startScenario.displayName,
+                        options = PlayerStartScenario.entries,
+                        optionLabel = { it.displayName },
+                        onSelected = viewModel::onStartScenarioChanged
+                    )
+                    Text(
+                        text = uiState.startScenario.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     OutlinedTextField(
                         value = uiState.initialCapitalMillions,
                         onValueChange = { value ->
                             if (value.all(Char::isDigit)) viewModel.onInitialCapitalChanged(value)
                         },
                         label = { Text("Начальный капитал, млн USD") },
-                        supportingText = { Text("Стартовое значение — 250 млн USD.") },
+                        supportingText = {
+                            Text(
+                                "Рекомендация сценария: " +
+                                    (uiState.startScenario.recommendedCapitalMajorUnits / 1_000_000L) +
+                                    " млн USD. Значение можно изменить."
+                            )
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)

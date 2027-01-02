@@ -4,6 +4,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.Brand
 import com.jaroapps.automotivetycoon.core.domain.model.BrandId
 import com.jaroapps.automotivetycoon.core.domain.model.Company
 import com.jaroapps.automotivetycoon.core.domain.model.CompanyId
+import com.jaroapps.automotivetycoon.core.domain.model.ContractManufacturingAgreement
 import com.jaroapps.automotivetycoon.core.domain.model.Director
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorArchetype
 import com.jaroapps.automotivetycoon.core.domain.model.DirectorId
@@ -19,6 +20,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.GameState
 import com.jaroapps.automotivetycoon.core.domain.model.GameStateValidator
 import com.jaroapps.automotivetycoon.core.domain.model.MacroEconomicState
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegment
+import com.jaroapps.automotivetycoon.core.domain.model.ManufacturingContractId
 import com.jaroapps.automotivetycoon.core.domain.model.MarketSegmentState
 import com.jaroapps.automotivetycoon.core.domain.model.MarketState
 import com.jaroapps.automotivetycoon.core.domain.model.Money
@@ -26,6 +28,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.ProductId
 import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
 import com.jaroapps.automotivetycoon.core.domain.model.VehicleModel
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
+import com.jaroapps.automotivetycoon.feature.newgame.domain.model.PlayerStartScenario
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.initialSegmentProfile
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -35,9 +38,9 @@ import kotlin.math.roundToLong
  * Builds the initial world as a pure, reproducible domain operation.
  *
  * The player company starts with one brand and one product. Four deterministic
- * AI competitors populate the initial market. Every company starts with one
- * operational factory and one production line; later capacity can be added
- * through construction projects or temporary contract manufacturing.
+ * AI competitors populate the initial market. The selected player scenario decides
+ * whether the player starts with outsourced capacity or owned production assets;
+ * AI competitors retain their established factory and line setup.
  */
 class NewGameFactory {
 
@@ -99,16 +102,31 @@ class NewGameFactory {
             name = config.companyName.trim(),
             foundingYear = config.startingYear,
             strategicProfile = config.strategicProfile,
-            cash = Money.fromMajorUnits(config.initialCapitalMajorUnits, currency),
+            cash = Money.fromMajorUnits(
+                config.initialCapitalMajorUnits - config.startScenario.initialSigningFeeMajorUnits,
+                currency
+            ),
             debt = Money.zero(currency),
             brandIds = setOf(playerBrandId),
             productIds = setOf(playerProductId),
             directorId = assignedDirectorId,
-            productionCapacityUnitsPerQuarter = (STARTING_CAPACITY_UNITS * strategy.capacityMultiplier)
-                .roundToLong().coerceAtLeast(MINIMUM_STARTING_CAPACITY_UNITS)
+            productionCapacityUnitsPerQuarter = startingProductionCapacity(
+                config.startScenario,
+                strategy.capacityMultiplier
+            )
         )
 
-        val playerProductionAssets = starterProductionAssets(company, currency)
+        val playerProductionAssets = if (company.productionCapacityUnitsPerQuarter > 0L) {
+            starterProductionAssets(company, currency)
+        } else {
+            null
+        }
+        val playerManufacturingContract = initialManufacturingContract(
+            config.startScenario,
+            company.id,
+            currency,
+            GameCalendar(config.startingYear, 1)
+        )
         val aiCompanies = mutableMapOf<CompanyId, Company>()
         val aiBrands = mutableMapOf<BrandId, Brand>()
         val aiProducts = mutableMapOf<ProductId, VehicleModel>()
@@ -178,8 +196,9 @@ class NewGameFactory {
             market = initialMarket(currency),
             products = mapOf(playerProductId to product) + aiProducts,
             directors = directors,
-            factoryFacilities = mapOf(playerProductionAssets.first.id to playerProductionAssets.first) + aiFacilities,
-            productionLines = mapOf(playerProductionAssets.second.id to playerProductionAssets.second) + aiLines
+            factoryFacilities = (playerProductionAssets?.let { mapOf(it.first.id to it.first) } ?: emptyMap()) + aiFacilities,
+            productionLines = (playerProductionAssets?.let { mapOf(it.second.id to it.second) } ?: emptyMap()) + aiLines,
+            contractManufacturingAgreements = playerManufacturingContract?.let { mapOf(it.id to it) } ?: emptyMap()
         )
 
         GameStateValidator.requireValid(state)
@@ -208,6 +227,38 @@ class NewGameFactory {
                 )
             }
         )
+
+    private fun startingProductionCapacity(
+        scenario: PlayerStartScenario,
+        profileCapacityMultiplier: Double
+    ): Long = when (scenario) {
+        PlayerStartScenario.CONTRACT_STARTUP -> 0L
+        PlayerStartScenario.SMALL_MANUFACTURER -> SMALL_MANUFACTURER_CAPACITY_UNITS
+        PlayerStartScenario.REGIONAL_MANUFACTURER ->
+            (STARTING_CAPACITY_UNITS * profileCapacityMultiplier)
+                .roundToLong()
+                .coerceAtLeast(MINIMUM_STARTING_CAPACITY_UNITS)
+    }
+
+    /** The contract-only start uses the existing manufacturing agreement aggregate. */
+    private fun initialManufacturingContract(
+        scenario: PlayerStartScenario,
+        companyId: CompanyId,
+        currency: com.jaroapps.automotivetycoon.core.domain.model.CurrencyCode,
+        start: GameCalendar
+    ): ContractManufacturingAgreement? {
+        if (scenario != PlayerStartScenario.CONTRACT_STARTUP) return null
+        return ContractManufacturingAgreement(
+            id = ManufacturingContractId("growth-start-contract-" + companyId.value),
+            companyId = companyId,
+            manufacturerName = "Atlas Contract Assembly",
+            capacityUnitsPerQuarter = STARTUP_CONTRACT_CAPACITY_UNITS,
+            unitCostMultiplierBasisPoints = STARTUP_CONTRACT_COST_MULTIPLIER_BPS,
+            quarterlyFee = Money.fromMajorUnits(STARTUP_CONTRACT_QUARTERLY_FEE, currency),
+            effectiveFrom = start,
+            effectiveUntil = start.nextQuarter()
+        )
+    }
 
     private fun starterProductionAssets(
         company: Company,
@@ -278,6 +329,10 @@ class NewGameFactory {
 
     private companion object {
         const val INITIAL_BRAND_AWARENESS = 0.52
+        const val SMALL_MANUFACTURER_CAPACITY_UNITS = 2_500L
+        const val STARTUP_CONTRACT_CAPACITY_UNITS = 3_000L
+        const val STARTUP_CONTRACT_COST_MULTIPLIER_BPS = 12_500L
+        const val STARTUP_CONTRACT_QUARTERLY_FEE = 200_000L
         const val INITIAL_QUARTERLY_BUYERS = 100_000L
         const val STARTING_CAPACITY_UNITS = 6_500.0
         const val MINIMUM_STARTING_CAPACITY_UNITS = 900L

@@ -11,7 +11,7 @@ Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005
 - Current work branch: `feature/market-research-forecast`.
 - Draft PR #26: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/26
 - Base: `feature/matched-reference-scenarios` / Draft PR #25, base SHA `e5c7abc195299a7e37a1d85574f98998e2f35d1c`.
-- Initial code SHA `9f9dfcc3c34f572eedf89f8532abd13736471324` failed CI #189 due to an invalid test expectation; the assertion now checks inventory reconciliation. Corrected code SHA: `2443adc8249a1e34c6fb16b61a0a01b10ab0d662`; Android CI #190 was in progress at the last check. Recheck full run before claiming success.
+- Initial code SHA `9f9dfcc3c34f572eedf89f8532abd13736471324` failed CI #189 due to an invalid test expectation; the assertion now checks inventory reconciliation. Corrected code SHA `2443adc8249a1e34c6fb16b61a0a01b10ab0d662` passed [Android CI #190 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53239380560). Follow-up UI formatting SHA `f1daa6a481e14f50016cf25153400039443e1ec3` preserves the fractional ±27.5% range; Android CI #191 is in progress.
 - PR #25 remains Draft and unmerged; PR #26 is Draft and unmerged. Do not merge any PR.
 - This task shifts focus from calibration to gameplay: Market Research forecast uses the existing research tiers as a planning-information tool.
 
@@ -54,7 +54,7 @@ Game CI #180:
 
 ## Next functional steps
 
-1. Verify Android CI #190 on corrected code SHA `2443adc8249a1e34c6fb16b61a0a01b10ab0d662`; fix any failures and update docs with the final tested SHA.
+1. Verify Android CI #191 on UI formatting SHA `f1daa6a481e14f50016cf25153400039443e1ec3`; if it succeeds, update docs with the final code-tested SHA.
 2. Review the forecast UX and assumptions. Next, add explanations of the factors behind segment demand and compare forecast vs actual QuarterReport; store per-quarter forecast snapshots only if they add durable gameplay value.
 3. Extend AI competitor management with differentiated marketing, research, model development and investment decisions.
 4. Continue report explainability and onboarding/release hardening.

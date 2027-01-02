@@ -48,7 +48,7 @@ class VehicleArchitectureTest {
             quote.sharedArchitectureCost)
         assertEquals(Money.fromMajorUnits(270_400_000L, CurrencyCode.USD),
             quote.estimatedSavings)
-        assertEquals(Money.fromMajorUnits(89_866_667L, CurrencyCode.USD),
+        assertEquals(Money(8_986_666_667L, CurrencyCode.USD),
             quote.averageSharedCostPerModel)
     }
 

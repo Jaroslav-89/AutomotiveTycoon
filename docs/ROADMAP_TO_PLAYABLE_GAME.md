@@ -180,7 +180,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 - [x] Каждый сценарий повторяется с теми же входами; сравниваются вся история QuarterReport и конечный GameState.
 - [x] Каждый квартал проверяет P&L, net cash flow и cash reconciliation; производство/мощность/продажи/запасы; сверку продаж и market shares игрока/AI; нормализацию segment preference.
 - [x] Отдельный stress-сценарий использует стандартные 250 млн, MASS_MARKET/ECONOMY и seed 8401.
-- [ ] Сохранить результат CI #157 и численные baseline из логов после завершения проверки.
+- [x] CI #157 SUCCESS: testDebugUnitTest, compileDebugAndroidTestKotlin и assembleDebug прошли. Численные baseline из System.out не извлекаются текущим Gradle job logging и не публикуются как подтверждённые значения.
 - [ ] Построить matched scenarios с математической моделью по одинаковым стартовым деньгам, цене, мощности, спросу и правилам.
 - [ ] Добавить growth/expansion, contraction/crisis, price war, factory/contract capacity, R&D и loan repayment long-run scenarios.
 - [ ] Разобрать источники bankruptcy/drawdown/cash flow и лишь затем пересматривать коэффициенты.

@@ -205,6 +205,23 @@ fun MarketScreen(modifier: Modifier = Modifier) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Text(
+                            "Капвложения в последнем квартале: ${company.capitalInvestmentSpend}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "Мощность: ${company.ownedCapacity} собственная + ${company.contractedCapacity} контрактная авто/квартал",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (company.factoriesUnderConstruction > 0 || company.activeManufacturingContracts > 0) {
+                            Text(
+                                "Строится заводов: ${company.factoriesUnderConstruction} · Активных контрактов: ${company.activeManufacturingContracts}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             company.segmentShares.chunked(3).forEach { row ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -272,6 +289,34 @@ fun MarketScreen(modifier: Modifier = Modifier) {
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             }
+                        }
+                    }
+                }
+            }
+
+            SectionTitle("Строительство заводов конкурентами")
+            if (state.competitorFactoryProjects.isEmpty()) {
+                MarketInfoCard(
+                    title = "Новых заводов пока не строят",
+                    message = "При устойчивом дефиците мощности конкуренты смогут инвестировать в собственные производственные площадки. Строительство занимает два квартала."
+                )
+            } else {
+                state.competitorFactoryProjects.forEach { factory ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(factory.factoryName, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "${factory.companyName} · ${factory.location}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                "Плановая мощность: ${factory.plannedCapacity} авто/квартал · Осталось кварталов: ${factory.quartersRemaining}",
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
                     }
                 }

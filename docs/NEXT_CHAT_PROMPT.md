@@ -8,14 +8,15 @@ Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005
 
 ## Game repository status
 
-- Current work branch: `feature/ai-competitor-product-development`.
-- Draft PR #28: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/28 (stacked on PR #27 / `feature/ai-competitor-strategies`; no merges).
-- Current feature: AI competitors autonomously select uncovered segments, open R&D projects, fund quarterly installments from a 2%-of-cash budget and auto-launch completed models.
-- Initial AI R&D code SHA `cc67ab5fa41c105aed7418ec37c3c1bb4da2b989` passed all new feature tests, but CI #210 failed the old price-sensitivity regression horizon because it was no longer isolating a fixed competitor roster. The historical price-only test now explicitly freezes AI R&D via a regression-only resolver entry point; normal gameplay `resolve()` still enables AI R&D. Current code SHA: `814d6f4f92d72366a8f66bdaaa594f1484cec11f`; [Android CI #212](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53242892339) is in progress.
+- Current work branch: `feature/ai-competitor-factory-investment`.
+- Draft PR #29: https://github.com/Jaroslav-89/AutomotiveTycoon/pull/29 (stacked on PR #28 / `feature/ai-competitor-product-development`; no merges).
+- Current code/test SHA: `399550451a01e9cb865d3b58caddd728d6f211a8`. CI #218 exposed an unresolved `researchLevel` reference after extracting the common AI projection; fixed in parent SHA `99bae92c152a881f2bf65160abfcb754ee461950`. [Android CI #219 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53245183273) passed `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `assembleDebug` and all nine added AI factory policy/resolution tests. The report persistence test now asserts a non-zero capital investment round-trip; [CI #220](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53245775765) is running on this final test SHA.
+- Current feature: deterministic AI investments in production lines, short-term manufacturing contracts and factory construction. The policy shares the AI no-surprise demand/inventory projection, protects a cash reserve, allows one commitment per company/quarter and uses the existing production asset lifecycle.
+- Immediate line/contract capacity increases same-quarter AI orders; factory construction takes two quarter resolutions and contributes no capacity beforehand. Capex is subtracted from cash flow, excluded from operating profit and recorded in backward-compatible competitor report snapshots. Market screen shows current capacity, capex and AI construction projects.
 - Intended Draft PR #28 is to be stacked on Draft PR #27 / `feature/ai-competitor-strategies`. PR #27 remains Draft and unmerged.
 - Parent PR #27 profile-driven price/output/marketing/research feature passed [Android CI #197](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53241311088) on SHA `7185a63b6286b3dbf28bb3cd408c0df9b72e9661`.
-- AI R&D has no dedicated persisted annual/YTD budget ledger: the first stage uses a current-cash quarterly ceiling and normal settlement affordability checks. No new GameState or Room schema fields were added; competitor report JSON adds an optional R&D money field defaulting to zero.
-- Matched-reference test seam intentionally suppresses AI project starts and automatic AI launch; normal gameplay only.
+- Parent PR #28 AI R&D has no dedicated persisted annual/YTD budget ledger: its first stage uses a current-cash quarterly ceiling and normal settlement affordability checks. No new GameState or Room schema fields were added; competitor report JSON adds optional R&D/capital-investment money fields that decode old reports as zero.
+- Matched-reference fixtures suppress AI project starts/auto-launch and factory commitments; the historical price-only regression sweep also freezes AI R&D and factory investment to keep its competitor roster/capacity fixed. Normal gameplay `resolve()` enables both autonomous systems.
 
 
 - Current work branch: `feature/ai-competitor-strategies`.
@@ -72,11 +73,10 @@ Game CI #180:
 
 ## Next functional steps
 
-1. AI Product Development is validated by Android CI #212 on code SHA `814d6f4f92d72366a8f66bdaaa594f1484cec11f`. Review PR #28 scope and preserve its Draft status.
-2. Draft PR #28 is open from `feature/ai-competitor-product-development` on top of Draft PR #27. Do not merge any PR.
-3. Next AI functional vertical: factory/line and contract-capacity investment decisions, using real capex/asset domain contracts, cash constraints and report visibility.
-4. Then AI borrowing/financing, and longer-horizon competitor portfolio/lifecycle strategies.
-5. Keep future AI policies deterministic, pre-surprise and company-scoped; no coefficient tuning under feature development.
+1. Parent AI Product Development is validated by Android CI #212 on code SHA `814d6f4f92d72366a8f66bdaaa594f1484cec11f`.
+2. Current Draft PR #29 extends PR #28 with AI factory/capacity investments; verify the exact feature code SHA and latest Android CI before proceeding. No PRs are to be merged.
+3. Next AI functional vertical: borrowing/financing decisions and loan servicing, reusing existing loan offers/contracts; then asset sales/closure, entry/exit and long-horizon portfolio strategies.
+4. Keep future AI policies deterministic, pre-surprise and company-scoped; do not tune economic coefficients implicitly under feature development.
 
 
 

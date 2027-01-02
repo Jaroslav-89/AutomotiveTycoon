@@ -32,7 +32,14 @@ object AiCompetitorManagementPolicy {
         val preferredResearch: MarketResearchLevel
     )
 
-    fun approvedPlan(state: GameState, companyId: CompanyId): ApprovedManagementPlan {
+    fun approvedPlan(
+        state: GameState,
+        companyId: CompanyId,
+        additionalCapacityUnits: Long = 0L
+    ): ApprovedManagementPlan {
+        require(additionalCapacityUnits >= 0L) {
+            "Additional AI production capacity cannot be negative."
+        }
         require(state.phase == GamePhase.PLANNING) {
             "AI company policies can only create orders during planning."
         }
@@ -62,31 +69,23 @@ object AiCompetitorManagementPolicy {
         val plannedPrices = products.associate { product ->
             product.id to plannedPrice(product, state, strategy)
         }
-        val pricedProducts = state.products.mapValues { (productId, product) ->
-            product.copy(listPrice = plannedPrices[productId] ?: product.listPrice)
-        }
-        val pricedState = state.copy(products = pricedProducts)
-        val expectedDemandByProduct = estimateDemandByProduct(
-            state = pricedState,
+        val projection = productionProjection(
+            state = state,
+            company = company,
+            products = products,
+            strategy = strategy,
             capacityByCompany = capacityByCompany
         )
-
+        val expectedDemandByProduct = projection.expectedDemandByProduct
+        val desiredProductionByProduct = projection.desiredProductionByProduct
         val researchLevel = affordableResearchLevel(
             preferred = strategy.preferredResearch,
             cash = company.cash
         )
-        val uncertaintyBuffer = (1.0 - researchLevel.forecastAccuracy) * 0.15
-        val desiredProductionByProduct = products.associate { product ->
-            val expectedDemand = expectedDemandByProduct[product.id] ?: 0L
-            val stockBufferUnits = (expectedDemand.toDouble() *
-                (strategy.targetStockBuffer + uncertaintyBuffer))
-                .coerceAtMost(Long.MAX_VALUE.toDouble())
-                .roundToLong()
-                .coerceAtLeast(0L)
-            val desiredSupply = saturatingAdd(expectedDemand, stockBufferUnits)
-            product.id to (desiredSupply - product.inventoryUnits).coerceAtLeast(0L)
-        }
-        val availableCapacity = capacityByCompany[companyId] ?: 0L
+        val availableCapacity = saturatingAdd(
+            capacityByCompany[companyId] ?: 0L,
+            additionalCapacityUnits
+        )
         val requestedUnits = allocateProduction(
             desiredProductionByProduct = desiredProductionByProduct,
             capacityUnits = availableCapacity
@@ -145,6 +144,84 @@ object AiCompetitorManagementPolicy {
             quarterOrders = orders,
             approval = ManagementPlanApproval.aiPolicy()
         )
+    }
+
+
+    /**
+     * Uncapped production need using the same profile pricing, demand allocation,
+     * research quality and inventory buffer as the actual AI order.
+     */
+    internal fun projectedProductionNeed(state: GameState, companyId: CompanyId): Long {
+        require(state.phase == GamePhase.PLANNING) {
+            "AI production projections can only be calculated during planning."
+        }
+        require(companyId != state.playerCompanyId) {
+            "The AI production projection cannot be requested for the player company."
+        }
+        val company = requireNotNull(state.companies[companyId]) {
+            "AI company does not exist in this world."
+        }
+        require(company.status == CompanyStatus.ACTIVE) {
+            "Only active AI companies can request a production projection."
+        }
+        val products = company.productIds.mapNotNull(state.products::get)
+            .filter { it.status == ProductStatus.ACTIVE }
+            .sortedBy { it.id.value }
+        if (products.isEmpty()) return 0L
+        val capacityByCompany = state.companies.values
+            .filter { it.status == CompanyStatus.ACTIVE }
+            .associate { competitor ->
+                competitor.id to state.productionCapacityFor(competitor.id, state.calendar).totalCapacityUnits
+            }
+        return productionProjection(
+            state = state,
+            company = company,
+            products = products,
+            strategy = strategyFor(company.strategicProfile),
+            capacityByCompany = capacityByCompany
+        ).desiredProductionByProduct.values.fold(0L) { total, amount ->
+            saturatingAdd(total, amount)
+        }
+    }
+
+    private data class ProductionProjection(
+        val expectedDemandByProduct: Map<ProductId, Long>,
+        val desiredProductionByProduct: Map<ProductId, Long>
+    )
+
+    private fun productionProjection(
+        state: GameState,
+        company: com.jaroapps.automotivetycoon.core.domain.model.Company,
+        products: List<VehicleModel>,
+        strategy: Strategy,
+        capacityByCompany: Map<CompanyId, Long>
+    ): ProductionProjection {
+        val plannedPrices = products.associate { product ->
+            product.id to plannedPrice(product, state, strategy)
+        }
+        val pricedProducts = state.products.mapValues { (productId, product) ->
+            product.copy(listPrice = plannedPrices[productId] ?: product.listPrice)
+        }
+        val expectedDemandByProduct = estimateDemandByProduct(
+            state = state.copy(products = pricedProducts),
+            capacityByCompany = capacityByCompany
+        )
+        val researchLevel = affordableResearchLevel(
+            preferred = strategy.preferredResearch,
+            cash = company.cash
+        )
+        val uncertaintyBuffer = (1.0 - researchLevel.forecastAccuracy) * 0.15
+        val desiredProductionByProduct = products.associate { product ->
+            val expectedDemand = expectedDemandByProduct[product.id] ?: 0L
+            val stockBufferUnits = (expectedDemand.toDouble() *
+                (strategy.targetStockBuffer + uncertaintyBuffer))
+                .coerceAtMost(Long.MAX_VALUE.toDouble())
+                .roundToLong()
+                .coerceAtLeast(0L)
+            val desiredSupply = saturatingAdd(expectedDemand, stockBufferUnits)
+            product.id to (desiredSupply - product.inventoryUnits).coerceAtLeast(0L)
+        }
+        return ProductionProjection(expectedDemandByProduct, desiredProductionByProduct)
     }
 
     private fun strategyFor(profile: StrategicProfile): Strategy = when (profile) {

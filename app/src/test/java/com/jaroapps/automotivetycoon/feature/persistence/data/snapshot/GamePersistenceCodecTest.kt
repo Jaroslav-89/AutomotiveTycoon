@@ -249,7 +249,19 @@ class GamePersistenceCodecTest {
             ),
             approval = ManagementPlanApproval.manual()
         )
-        val report = QuarterResolutionEngine.resolve(game, plan).report
+        val resolvedReport = QuarterResolutionEngine.resolve(game, plan).report
+        // Explicitly exercise a non-zero AI capex value through the optional snapshot field.
+        val report = resolvedReport.copy(
+            competitors = resolvedReport.competitors.mapIndexed { index, competitor ->
+                if (index == 0) {
+                    competitor.copy(
+                        capitalInvestmentSpend = Money.fromMajorUnits(12_000_000L, game.baseCurrency)
+                    )
+                } else {
+                    competitor
+                }
+            }
+        )
 
         val restored = codec.decodeReports(codec.encodeReports(listOf(report)))
 
@@ -270,6 +282,13 @@ class GamePersistenceCodecTest {
             report.competitors.map { it.researchAndDevelopmentSpend },
             restored.single().competitors.map { it.researchAndDevelopmentSpend }
         )
+        assertEquals(
+            report.competitors.map { it.capitalInvestmentSpend },
+            restored.single().competitors.map { it.capitalInvestmentSpend }
+        )
+        assertTrue(report.competitors.any {
+            it.capitalInvestmentSpend > Money.zero(game.baseCurrency)
+        })
     }
 
     private fun world() = NewGameFactory().create(

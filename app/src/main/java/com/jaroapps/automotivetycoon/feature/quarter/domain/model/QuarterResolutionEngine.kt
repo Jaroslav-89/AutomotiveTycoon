@@ -49,7 +49,8 @@ object QuarterResolutionEngine {
         approvedPlan = approvedPlan,
         yearToDateSpending = yearToDateSpending,
         matchedInputs = null,
-        aiProductDevelopmentEnabled = true
+        aiProductDevelopmentEnabled = true,
+        aiFactoryInvestmentEnabled = true
     )
 
     /**
@@ -65,7 +66,8 @@ object QuarterResolutionEngine {
         approvedPlan = approvedPlan,
         yearToDateSpending = yearToDateSpending,
         matchedInputs = null,
-        aiProductDevelopmentEnabled = false
+        aiProductDevelopmentEnabled = false,
+        aiFactoryInvestmentEnabled = false
     )
 
     /**
@@ -82,7 +84,8 @@ object QuarterResolutionEngine {
         approvedPlan = approvedPlan,
         yearToDateSpending = yearToDateSpending,
         matchedInputs = matchedInputs,
-        aiProductDevelopmentEnabled = false
+        aiProductDevelopmentEnabled = false,
+        aiFactoryInvestmentEnabled = false
     )
 
     private fun resolveInternal(
@@ -90,7 +93,8 @@ object QuarterResolutionEngine {
         approvedPlan: ApprovedManagementPlan,
         yearToDateSpending: ManagementSpending,
         matchedInputs: MatchedQuarterResolutionInputs?,
-        aiProductDevelopmentEnabled: Boolean
+        aiProductDevelopmentEnabled: Boolean,
+        aiFactoryInvestmentEnabled: Boolean
     ): QuarterResolution {
         require(state.phase == GamePhase.PLANNING) {
             "A quarter can only be resolved from the planning phase."
@@ -127,10 +131,30 @@ object QuarterResolutionEngine {
                 "Every matched competitor plan must target the current quarter."
             }
         }
+        // Capacity commitments and plans are based on the same pre-surprise snapshot.
+        val aiFactoryInvestments = if (matchedInputs == null && aiFactoryInvestmentEnabled) {
+            activeCompetitorIds.mapNotNull { companyId ->
+                AiFactoryInvestmentPolicy.investmentDecision(state, companyId)
+            }
+        } else {
+            emptyList()
+        }
+        val additionalCapacityByCompany = aiFactoryInvestments.associate { decision ->
+            decision.companyId to when (decision) {
+                is AiFactoryInvestmentDecision.ExpandLine -> decision.line.capacityUnitsPerQuarter
+                is AiFactoryInvestmentDecision.SignContract -> decision.contract.capacityUnitsPerQuarter
+                // A new plant is not operational until its construction delay has elapsed.
+                is AiFactoryInvestmentDecision.BuildFactory -> 0L
+            }
+        }
         activeCompetitorIds.forEach { companyId ->
             val aiPlan = matchedInputs?.competitorPlans?.get(companyId)
                 ?: if (matchedInputs == null) {
-                    AiCompetitorManagementPolicy.approvedPlan(state, companyId)
+                    AiCompetitorManagementPolicy.approvedPlan(
+                        state = state,
+                        companyId = companyId,
+                        additionalCapacityUnits = additionalCapacityByCompany[companyId] ?: 0L
+                    )
                 } else {
                     error("Matched fixture is missing competitor plan for " + companyId.value)
                 }
@@ -158,11 +182,35 @@ object QuarterResolutionEngine {
         }
         val aiDevelopmentProjectsByCompany = aiDevelopmentProjects.groupBy { it.companyId }
 
+        val capitalInvestmentByCompany = aiFactoryInvestments.associate {
+            it.companyId to it.upfrontSpend
+        }
+        val committedFacilities = state.factoryFacilities.toMutableMap()
+        val committedLines = state.productionLines.toMutableMap()
+        val committedContracts = state.contractManufacturingAgreements.toMutableMap()
+        aiFactoryInvestments.forEach { decision ->
+            when (decision) {
+                is AiFactoryInvestmentDecision.ExpandLine ->
+                    committedLines[decision.line.id] = decision.line
+                is AiFactoryInvestmentDecision.BuildFactory -> {
+                    committedFacilities[decision.facility.id] = decision.facility
+                    committedLines[decision.line.id] = decision.line
+                }
+                is AiFactoryInvestmentDecision.SignContract ->
+                    committedContracts[decision.contract.id] = decision.contract
+            }
+        }
+        val capacityState = state.copy(
+            factoryFacilities = committedFacilities,
+            productionLines = committedLines,
+            contractManufacturingAgreements = committedContracts
+        )
+
         val random = QuarterRandom(state.randomState)
         val nextMarket = matchedInputs?.marketAfterPlanning ?: advanceMarket(state.market, random)
         val currency = state.baseCurrency
-        val capacityProfiles = state.companies.keys.associateWith { companyId ->
-            state.productionCapacityFor(companyId, state.calendar)
+        val capacityProfiles = capacityState.companies.keys.associateWith { companyId ->
+            capacityState.productionCapacityFor(companyId, state.calendar)
         }
 
         // Apply every company's already-committed prices and age active models.
@@ -256,6 +304,7 @@ object QuarterResolutionEngine {
                     state.vehicleDevelopmentProjects.values.filter { it.companyId == company.id } +
                         aiDevelopmentProjectsByCompany[company.id].orEmpty()
                     ).sortedBy { it.id.value },
+                capitalInvestmentSpend = capitalInvestmentByCompany[company.id] ?: Money.zero(currency),
                 developmentBudgetRemaining = if (company.id == state.playerCompanyId) {
                     playerRAndDBudgetRemaining
                 } else if (matchedInputs == null && aiProductDevelopmentEnabled) {
@@ -293,9 +342,11 @@ object QuarterResolutionEngine {
             products = productsAfterSales,
             brands = updatedBrands,
             market = nextMarket,
-            factoryFacilities = state.factoryFacilities.mapValues { (_, facility) ->
+            factoryFacilities = capacityState.factoryFacilities.mapValues { (_, facility) ->
                 facility.afterQuarterResolution()
             },
+            productionLines = capacityState.productionLines,
+            contractManufacturingAgreements = capacityState.contractManufacturingAgreements,
             vehicleDevelopmentProjects = updatedDevelopmentProjects,
             loanContracts = updatedLoanContracts
         )
@@ -364,7 +415,8 @@ object QuarterResolutionEngine {
                             .sumOf { it.inventoryUnits },
                         marketShare = 0.0,
                         marketShareBySegment = MarketSegment.entries.associateWith { 0.0 },
-                        status = competitorStatus
+                        status = competitorStatus,
+                        capitalInvestmentSpend = Money.zero(currency)
                     )
                 } else {
                     val unitsSold = settlement.unitsSold
@@ -390,7 +442,8 @@ object QuarterResolutionEngine {
                             share(companySalesBySegment.getValue(segment), totalSalesBySegment.getValue(segment))
                         },
                         status = competitorStatus,
-                        researchAndDevelopmentSpend = settlement.researchAndDevelopmentSpend
+                        researchAndDevelopmentSpend = settlement.researchAndDevelopmentSpend,
+                        capitalInvestmentSpend = settlement.capitalInvestmentSpend
                     )
                 }
             }
@@ -406,7 +459,7 @@ object QuarterResolutionEngine {
             if (playerSettlement.unitsProducedByContractors > 0L) {
                 add("Часть выпуска выполнена внешним контрактным производителем по повышенной переменной себестоимости.")
             }
-            add("AI-конкуренты используют детерминированные профильные цены, адаптивный выпуск, маркетинг, исследования и разработку новых моделей; решения остаются упрощёнными и не включают инвестиции в заводы или кредитование.")
+            add("AI-конкуренты используют детерминированные цены, адаптивный выпуск, маркетинг, исследования, разработку моделей и cash-aware инвестиции в линии, заводы и контракты; автоматическое кредитование пока не включено.")
             add("Постоянные расходы учитывают базовый отраслевой overhead; зарплаты, дилерская сеть, гарантия и налоги ещё не моделируются.")
             if (activeCompetitorIds.isEmpty()) {
                 add("В игровом мире нет активных AI-конкурентов.")
@@ -485,6 +538,7 @@ object QuarterResolutionEngine {
         val endingInventoryUnits: Long,
         val actualManagementSpending: ManagementSpending,
         val researchAndDevelopmentSpend: Money,
+        val capitalInvestmentSpend: Money,
         val updatedDevelopmentProjects: Map<VehicleDevelopmentProjectId, VehicleDevelopmentProject>,
         val loanPrincipalRepaid: Money,
         val updatedLoanContracts: Map<com.jaroapps.automotivetycoon.core.domain.model.LoanId, LoanContract>
@@ -503,6 +557,7 @@ object QuarterResolutionEngine {
         capacityProfile: ProductionCapacityBreakdown,
         developmentProjects: List<VehicleDevelopmentProject>,
         developmentBudgetRemaining: Money,
+        capitalInvestmentSpend: Money,
         autoLaunchCompletedProjects: Boolean,
         random: QuarterRandom
     ): CompanyQuarterSettlement {
@@ -548,7 +603,7 @@ object QuarterResolutionEngine {
             currency = currency
         )
         val mandatoryBeforeProduction = marketingSpend + researchSpend + interestExpense +
-            loanPrincipalRepaid + fixedCosts
+            loanPrincipalRepaid + fixedCosts + capitalInvestmentSpend
         var cashAvailableForProduction = (company.cash - mandatoryBeforeProduction)
             .minorUnits.coerceAtLeast(0L)
         var rAndDBudgetAvailable = developmentBudgetRemaining.minorUnits.coerceAtLeast(0L)
@@ -723,8 +778,8 @@ object QuarterResolutionEngine {
             researchSpend - researchAndDevelopmentSpend - interestExpense - storageCosts - obsolescenceCosts
         // Inventory write-downs affect book value/profit but are not a cash payment.
         val netCashFlow = revenue - productionCashSpend - fixedCosts - marketingSpend -
-            researchSpend - researchAndDevelopmentSpend - interestExpense -
-            loanPrincipalRepaid - storageCosts
+            researchSpend - researchAndDevelopmentSpend - capitalInvestmentSpend -
+            interestExpense - loanPrincipalRepaid - storageCosts
         val projectedCash = company.cash + netCashFlow
         val insolvent = projectedCash.isNegative()
         val closingCash = if (insolvent) Money.zero(currency) else projectedCash
@@ -738,7 +793,7 @@ object QuarterResolutionEngine {
             marketing = marketingSpend,
             marketResearch = researchSpend,
             researchAndDevelopment = researchAndDevelopmentSpend,
-            capitalInvestment = Money.zero(currency)
+            capitalInvestment = capitalInvestmentSpend
         )
         return CompanyQuarterSettlement(
             updatedCompany = updatedCompany,
@@ -770,6 +825,7 @@ object QuarterResolutionEngine {
             endingInventoryUnits = productResults.sumOf { it.closingInventoryUnits },
             actualManagementSpending = actualSpending,
             researchAndDevelopmentSpend = researchAndDevelopmentSpend,
+            capitalInvestmentSpend = capitalInvestmentSpend,
             updatedDevelopmentProjects = updatedDevelopmentProjects
         )
     }

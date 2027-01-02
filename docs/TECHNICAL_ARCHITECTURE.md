@@ -544,7 +544,7 @@ R&D фактические расходы — отдельное поле `Quart
 
 `GameStateSnapshot` serializes development projects with `vehicleDevelopmentProjects = emptyList()` default for old JSON payloads; Room entity/schema v1 не меняется. UI Products показывает модельный портфель, список проектов/прогресс/транши/качество/статус, оценку бюджета и запуск completed model.
 
-Ограничения: нет инженерных этапов, prototypes, engineering staff, shared platforms, IP reuse, AI product development, product-line assignment или детального lifecycle generation/refresh. Segment cost multipliers/duration/risk presets — стартовый балансировочный набор.
+Ограничения: нет инженерных этапов, prototypes, engineering staff, shared platforms, IP reuse, product-line assignment или детального lifecycle generation/refresh. AI product-development projects reuse the shared VehicleDevelopmentProject lifecycle in Draft PR #28, but do not yet model engineering staff, platform technology reuse or a different lifecycle/refresh policy. Segment cost multipliers/duration/risk presets — стартовый балансировочный набор.
 
 ## Dynamic lending domain and quarterly servicing (Draft PR #18)
 

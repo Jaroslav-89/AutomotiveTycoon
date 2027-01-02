@@ -690,21 +690,6 @@ object QuarterResolutionEngine {
         return if (totalCapacity <= 0.0) 0.0 else weightedPrice / totalCapacity
     }
 
-    private fun offerAttractiveness(
-        product: VehicleModel,
-        state: GameState,
-        segment: MarketSegment
-    ): Double {
-        val brand = requireNotNull(state.brands[product.brandId])
-        val referencePrice = segment.economyParameters().referencePriceMajorUnits.toDouble()
-        val price = product.listPrice.toMajorUnits().coerceAtLeast(1.0)
-        val priceFit = (referencePrice / price).coerceIn(0.42, 1.75)
-        val qualityFit = 0.68 + product.qualityIndex * 0.58
-        val brandFit = brandAppealMultiplier(brand, segment)
-        val ageFit = modelAgeAppealMultiplier(segment, product.modelAgeQuarters)
-        return (priceFit * qualityFit * brandFit * ageFit).coerceAtLeast(0.015)
-    }
-
     private fun estimateFixedOperatingCosts(
         company: Company,
         products: List<VehicleModel>,

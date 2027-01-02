@@ -10,11 +10,11 @@
 
 Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже.
 
-- **Текущая feature-ветка:** `feature/multi-year-balance`, stacked поверх `feature/market-analytics`. Кодовый коммит сценарных тестов: `5970e0e17675f52a4d8d504bb4923a63db708857`.
+- **Текущая feature-ветка:** `feature/multi-year-balance`, stacked поверх `feature/market-analytics`. Коммит сценарных тестов: `5970e0e17675f52a4d8d504bb4923a63db708857`; коммит Gradle test logging: `eb0280330b13ed59d71ca4bbe03b80526ef0548c`.
 - **Стек:** `feature/multi-year-balance` (Draft PR #20, base `feature/market-analytics`) → `feature/market-analytics` (Draft PR #19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) → `feature/ai-competitor-market` (#14) → `docs/playable-game-roadmap` (#13).
 - **Статус PR:** PR #15–#20 проверены в GitHub и остаются OPEN/Draft, `merged=false`; PR #20 (#19 parent) направлен из `feature/multi-year-balance` в `feature/market-analytics`. Слияние не выполнялось.
 - **Последний проверенный market analytics CI:** [run #156 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53218673052) на code commit `cd1284502ba185a2aaa12f27fb8485022a6e6c0e`.
-- **Multi-year CI:** [run #157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) проверил code commit `5970e0e17675f52a4d8d504bb4923a63db708857`; прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`.
+- **Multi-year CI:** [run #157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) проверил сценарные тесты; [run #158 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53221322710) подтвердил и видимый вывод baseline, и `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `assembleDebug`.
 - **`main` и `dev`:** остаются на исходном scaffold SHA `b609e45af32d53e500c01376e4d06ff503edeed7`; stacked-цепочка не интегрирована в `dev`.
 - **Уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots и атомарное сохранение квартала; собственные заводы/линии, строительство и расширение, временные контракты; базовые проекты разработки моделей с R&D-траншами и отдельным запуском; динамические предложения трёх банков, фиксированные кредитные договоры, квартальная амортизация и досрочное погашение; Market screen с макроэкономикой, сегментами, конкурентами, модельными предложениями и историей долей за восемь кварталов.
 - **Новая диагностическая основа:** PR #20 добавляет десятилетнюю матрицу повторяемости для шести стратегических профилей и двух seed на каждый профиль, квартальные финансовые/производственные/рыночные инварианты и стресс-сценарий стандартного стартового капитала.
@@ -387,4 +387,27 @@ CI [run #156 — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/action
 
 Each quarter checks the P&L/net-cash-flow formulas, closing cash reconciliation, capacity and production constraints, sales/inventory accounting, player/AI industry sales and market shares, normalized preference weights and finite macro indices. The same scenarios are run twice and compare all report snapshots and final states.
 
-CI [#157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) passed unit tests, androidTest compilation and debug APK assembly. The test log confirms a successful build, but Gradle does not print captured test println output in the job log; numeric scenario lines are therefore not recorded here. This is a regression harness only: balance validation still requires matched reference-model cases and explicit expansion/crisis/R&D/loan scenarios.
+CI [#157 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53220687962) проверил сценарную матрицу; [#158 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53221322710) проверил включённый testLogging и сохранил строки сценариев в Actions logs. Оба запуска прошли `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`.
+
+Условия controlled matrix: USD, 5 млрд стартового капитала, manual mode, без маркетинга и Market Research, заказ выпуска 40% текущей мощности, 40 кварталов на сценарий. Revenue/operating profit — накопленные значения игрока; closing cash включает начальный капитал; доля — последний квартал. Денежные значения ниже округлены до USD млн / млрд.
+
+| Profile / segment | Seed | Revenue (USD bn) | Cumulative operating profit (USD m) | Closing cash (USD bn) | Final player share |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET / ECONOMY | 9001 | 2.471 | -380.378 | 4.620 | 36.51% |
+| MASS_MARKET / ECONOMY | 9002 | 2.471 | -351.169 | 4.649 | 32.01% |
+| FAMILY / FAMILY | 9003 | 3.160 | -179.052 | 4.821 | 28.14% |
+| FAMILY / FAMILY | 9004 | 3.160 | -167.009 | 4.833 | 27.87% |
+| SUV / SUV | 9005 | 3.829 | -138.215 | 4.862 | 30.17% |
+| SUV / SUV | 9006 | 3.829 | -108.923 | 4.891 | 26.85% |
+| SPORT / SPORT | 9007 | 3.908 | 351.267 | 5.351 | 17.53% |
+| SPORT / SPORT | 9008 | 3.908 | 322.057 | 5.322 | 18.86% |
+| PREMIUM / PREMIUM | 9009 | 5.559 | 682.642 | 5.683 | 18.31% |
+| PREMIUM / PREMIUM | 9010 | 5.559 | 659.906 | 5.660 | 19.70% |
+| NICHE / SPORT | 9011 | 2.411 | 455.957 | 5.456 | 10.39% |
+| NICHE / SPORT | 9012 | 2.411 | 437.005 | 5.437 | 12.46% |
+
+Наблюдение: при этих фиксированных условиях MASS_MARKET, FAMILY и SUV имеют отрицательную cumulative operating profit на двух seed; SPORT, PREMIUM и NICHE — положительную. Различия показывают чувствительность текущих фиксированных настроек к профилю/сегменту, но не являются окончательным рейтингом стратегий.
+
+Default-capital stress: MASS_MARKET / ECONOMY, seed 8401, USD 250 млн, manual mode, выпуск 40% мощности, без маркетинга/исследований. Результат — BANKRUPT в 31-м квартале, closing cash 0.
+
+Это regression harness, а не balance sign-off. В нём нет активного многопродуктового портфеля, расширения фабрик, R&D и кредитного портфеля; дальнейшая калибровка требует matched reference scenarios и отдельных expansion/crisis/R&D/loan сценариев.

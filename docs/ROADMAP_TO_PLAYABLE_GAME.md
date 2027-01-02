@@ -42,7 +42,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 
 ### 2.1. Сверка идей, которые отдельно обсуждались в начале проекта
 
-Ниже — идеи из раннего обсуждения. Статус учитывает текущую stacked-цепочку `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и не означает, что эти изменения уже интегрированы в `dev`.
+Ниже — идеи из раннего обсуждения. Статус учитывает текущую stacked-цепочку `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и не означает, что эти изменения уже интегрированы в `dev`.
 
 | Первоначальная идея | Статус в текущей реализации | Что уже есть / чего не хватает | Приоритет |
 |---|---|---|---|
@@ -196,7 +196,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 - [x] Re-run the 10-year game matrix after calibration; post-correction figures are recorded in CI #164 and `docs/ECONOMIC_MODEL_MIGRATION.md`.
 - [ ] Create truly matched prototype/game scenarios; keep unmatched competitor roster, AI, cycle, inventory and accounting differences explicit.
 
-**Post-correction observation (CI #164):** at 40% production capacity, no marketing/Market Research and a fixed 5bn USD opening cash, all six strategy profiles show negative cumulative operating profit over 40 quarters. The standard-capital MASS_MARKET stress scenario remains active at Q40 with approximately $179.4m closing cash. This is not a strategy balance verdict; capacity utilization, price and other operating decisions need a break-even sweep.
+**Post-correction observation (CI #164):** at 40% production capacity, no marketing/Market Research and a fixed 5bn USD opening cash, all six strategy profiles show negative cumulative operating profit over 40 quarters. The standard-capital MASS_MARKET stress scenario remains active at Q40 with approximately $179.4m closing cash. This is not a strategy balance verdict. Draft PR #22 now adds a 40/60/80/100% utilization sweep across all six profiles and calculates a static-volume accounting break-even unit price; CI and results are pending.
 
 **Условия:** USD, стартовый капитал $5 млрд, manual management, без маркетинга и Market Research, заказ выпуска 40% доступной мощности, 40 кварталов. Revenue и operating profit — накопленные показатели игрока; closing cash включает стартовый капитал; market share — доля в последнем квартале.
 
@@ -246,7 +246,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 
 ## 6. Предлагаемый порядок дальнейшей разработки
 
-1. **Multi-year balancing and reference model.** В PR #21 исправлены два расхождения переноса формул; CI #164 подтвердил golden tests и повторную десятилетнюю матрицу. Следующая задача — break-even / capacity utilization sweep и matched comparison с pinned prototype с учетом разницы accounting, AI и stochastic market. Затем — рост, кризисы, ценовые войны, expansion, R&D и loans.
+1. **Multi-year balancing and reference model.** В PR #21 исправлены два расхождения переноса формул; CI #164 подтвердил golden tests и повторную десятилетнюю матрицу. PR #22 добавляет capacity utilization sweep (40/60/80/100%) и static-volume break-even decomposition; после валидации следует выполнить price sensitivity sweep, затем matched comparison с pinned prototype с учетом разницы accounting, AI и stochastic market. Затем — рост, кризисы, ценовые войны, expansion, R&D и loans.
 2. **Market research and AI.** Прогнозы спроса/продаж, точность оценок, исторические цены и выручка, маркетинг/R&D/инвестиции AI-компаний.
 3. **Reports and decision explainability.** Показывать план/факт, причины отклонений, вклад цены, качества, выпуска, маркетинга и доступной мощности; давать понятные ориентиры для следующего квартала.
 4. **Release hardening.** UX, onboarding/tutorial, обработка ошибок, доступность, instrumented tests и проверки восстановления сохранения.
@@ -317,3 +317,13 @@ Draft PR #18 добавляет первую сквозную кредитную
 Draft PR #19 заменяет Market placeholder на рабочий экран. Данные разделены по времени и источнику: live MarketState даёт потенциальных покупателей, средний бюджет, предпочтения, чувствительность к цене и макроэкономические индексы; последний завершённый QuarterReport даёт фактический спрос, продажи игрока/отрасли, конкурентные продажи и доли. Модельный каталог берёт текущие цены, качество, остатки и показатели брендов из GameState.
 
 История ограничена восемью последними отчётами активного saveId и сортируется по кварталам. Реализованы базовый график долей компаний и подробный список процентов/объёмов по каждому кварталу. Экран рынка, продуктов, операций и финансов теперь использует реальные данные, но Market Research пока не открывает вероятностные прогнозы и не меняет точность раскрываемых показателей. Для полноценной играбельной версии остаются многолетние тесты и баланс экономики.
+
+
+## Capacity utilization and break-even experiment — Draft PR #22
+
+- Test: `LongRunEconomicScenarioTest.capacityUtilizationSweepReportsBreakEvenEconomics`.
+- Matrix: six strategy profiles × four target production levels (40%, 60%, 80%, 100%) × 40 quarters, one fixed seed per profile.
+- Controls: USD 5bn diagnostic capital, manual player orders, no marketing, no Market Research, no R&D and no new assets; quarter resolver, market cycle and four AI competitors remain active.
+- Captured ledger: produced/sold units, actual utilization, ending inventory and book value, revenue, production cash spend, COGS, fixed costs, storage, obsolescence, operating profit and closing cash.
+- Static-volume break-even price is recognized operating costs divided by realized sales volume, rounded up to minor currency units. It is not a forecast for a changed price because affordability and demand allocation respond to price.
+- Validation state at this documentation commit: Android CI for code commit `c8d9416e050726975e31c310d4056489d7238445` pending. Do not infer strategy profitability until the 24 scenario results are reviewed.

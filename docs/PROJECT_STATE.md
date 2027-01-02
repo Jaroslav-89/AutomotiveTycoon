@@ -385,6 +385,8 @@ CI [run #156 — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/action
 
 ## Multi-year balance regression baseline (Draft PR #20, 2027-01-02)
 
+**Historical pre-correction baseline.** The values in this section were generated before PR #21 corrected unit production cost and affordability elasticity. Do not use its profit conclusions as current strategy balance; the verified post-correction table appears in the final section of this document.
+
 `LongRunEconomicScenarioTest` adds a 40-quarter / 10-year reproducibility matrix with six profile/segment pairs and two deterministic seeds per pair. Controlled scenarios use manual management, no marketing or market research, production orders at 40% of current capacity and 5bn diagnostic starting capital. A separate default-capital stress scenario (250m, MASS_MARKET/ECONOMY, seed 8401) checks deterministic solvency termination.
 
 Each quarter checks the P&L/net-cash-flow formulas, closing cash reconciliation, capacity and production constraints, sales/inventory accounting, player/AI industry sales and market shares, normalized preference weights and finite macro indices. The same scenarios are run twice and compare all report snapshots and final states.
@@ -417,13 +419,13 @@ Default-capital stress: MASS_MARKET / ECONOMY, seed 8401, USD 250 млн, manual
 
 ## Reference model parity correction (feature/reference-model-parity)
 
-Pinned source: \`AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22\`.
+Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22`.
 
 - Production unit cost now applies the strategy production-cost ratio to actual list price for the player and initial AI products. MASS_MARKET at $17,600 list price now has $15,664 unit cost (0.89 × list price), rather than $17,800 (0.89 × $20,000 segment reference price).
 - The game stores price sensitivity as raw prototype elasticity / 2. The affordability exponent now uses 8 × normalized sensitivity, restoring the prototype's 4 × raw elasticity curve.
 - Golden tests cover all six profile parameter sets, all five starting market segments, initial player brand signals, all initial AI cost ratios and eight affordability price/budget ratios.
 - The previous PR #20 10-year numeric table is explicitly pre-correction and must be rerun before tuning conclusions.
-- Structural differences and the matched-comparison protocol are documented in \`docs/REFERENCE_MODEL_PARITY.md\`.
+- Structural differences and the matched-comparison protocol are documented in `docs/REFERENCE_MODEL_PARITY.md`.
 
 ## Post-correction 10-year scenario results (CI #164, Draft PR #21)
 

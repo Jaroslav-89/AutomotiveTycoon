@@ -385,6 +385,8 @@ CI [run #156 — SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/action
 
 ## Multi-year balance regression baseline (Draft PR #20, 2027-01-02)
 
+**Historical pre-correction baseline.** The figures below were generated before PR #21 corrected unit production cost and affordability elasticity. Do not treat the profile-profit conclusion or Q31 default-capital stress outcome as current; see the post-correction section at the end of this file.
+
 **Historical pre-correction baseline.** The values in this section were generated before PR #21 corrected unit production cost and affordability elasticity. Do not use its profit conclusions as current strategy balance; the verified post-correction table appears in the final section of this document.
 
 `LongRunEconomicScenarioTest` adds a 40-quarter / 10-year reproducibility matrix with six profile/segment pairs and two deterministic seeds per pair. Controlled scenarios use manual management, no marketing or market research, production orders at 40% of current capacity and 5bn diagnostic starting capital. A separate default-capital stress scenario (250m, MASS_MARKET/ECONOMY, seed 8401) checks deterministic solvency termination.

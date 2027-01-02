@@ -211,7 +211,7 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 - Pinned reference commit: `fbab5fd0707ba4cb573ff11b1a3005f37b82be22`.
 - CI #164 SUCCESS passed 158 unit tests, `compileDebugAndroidTestKotlin` and `assembleDebug`.
 - At 40% capacity/no marketing/no research, all profile strategies show negative cumulative operating profit over 10 years; default $250m Mass Market stress remains active through Q40 with about $179.4m cash.
-- Draft PR #22 adds the capacity utilization sweep (40/60/80/100%) and static-volume accounting break-even output; code commit `c8d9416e050726975e31c310d4056489d7238445` is awaiting Android CI.
+- Draft PR #22 adds the capacity utilization sweep (40/60/80/100%) and static-volume accounting break-even output; code commit `c8d9416e050726975e31c310d4056489d7238445` passed Android CI #165 SUCCESS.
 - Review every `CAPACITY_BREAK_EVEN` log row before changing coefficients. Separate recognized COGS and fixed/holding/write-down expense from production cash spend and closing inventory. Static break-even unit price assumes actual units sold remain unchanged; a real price change modifies affordability and demand.
 - Follow with a price sensitivity sweep, then matched prototype scenarios. Same-seed outcomes are not paired across engines.
 - Compare ledgers after isolating production cash cost, COGS, inventory capitalization, fixed operating costs, storage and obsolescence. Only then add a matched prototype harness for common player + competitor inputs.
@@ -223,4 +223,14 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 - Report requested target separately from realized utilization, because cash affordability and active production sources may reduce actual output.
 - Keep production cash spend separate from COGS: unsold production remains inventory and changes cash conversion and inventory book value without immediately entering operating profit.
 - Calculate static-volume break-even only as a transparent accounting diagnostic (recognized operating costs / actual sales). Do not present it as a new price recommendation or a demand forecast.
-- CI must pass unit tests, androidTest Kotlin compilation and debug APK assembly. Record the exact tested code commit and CI run before publishing conclusions.
+- CI #165 SUCCESS on code commit `c8d9416e050726975e31c310d4056489d7238445`: unit tests, androidTest Kotlin compilation and debug APK assembly all passed. Record the exact tested code commit and CI run before publishing conclusions.
+
+
+## Capacity sweep findings and next experiment
+
+- CI #165 passed the 24 scenarios (six profiles × 40/60/80/100%, 40 quarters). Realized utilization matched each requested target and cumulative produced units were all sold by horizon end.
+- At 60%: Mass Market +$26.184m; Family -$39.217m; SUV -$167.337m; Sport -$371.003m; Premium -$657.832m; Niche -$89.902m.
+- At 80%: Mass Market +$121.887m; Family +$39.344m; SUV -$123.106m; Sport -$383.912m; Premium -$744.387m; Niche -$13.758m.
+- At 100%: Mass Market +$217.589m; Family +$117.905m; SUV -$79.165m; Sport -$396.822m; Premium -$830.942m; Niche +$62.385m.
+- Interpret the sign and slope separately: Mass/Family/Niche have positive contribution at the tested prices and benefit from spreading fixed costs; SUV has positive but insufficient contribution; Sport/Premium worsen with volume, indicating negative variable contribution after input-cost changes.
+- Next: a 90/95/100/105/110% list-price sweep at a fixed 80% production request for all six profiles, tracking sold demand, unmet demand, inventory accumulation/write-down, recognized profit and cash. Avoid tuning unit cost or strategy presets before that response curve is measured.

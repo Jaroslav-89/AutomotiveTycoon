@@ -183,3 +183,29 @@ The 24 ten-year runs showed these cumulative operating-profit trends (USD millio
 | NICHE | -166.045 | -89.902 | -13.758 | +62.385 |
 
 This supports a first separation between fixed-cost absorption and unit contribution: Mass Market, Family, SUV and Niche improve with volume; Sport and Premium become more loss-making as volume rises. At the same time, a higher list price may reduce affordability and sold volume, so use the next price sweep to assess price/volume trade-offs rather than directly applying the static break-even threshold.
+
+
+## 10. Price sensitivity follow-up (Draft PR #23)
+
+The capacity sweep separated positive and negative unit contribution but could not show the full price/volume response. The first price pass (90–110% price at 80% output, CI #166 SUCCESS) showed that all produced output sold at every price, leaving sales volume and share unchanged; allocated demand did fall. The revised 30-run / 40-quarter matrix uses all six profiles, five price levels (100%, 120%, 140%, 160%, 200%) and 100% requested production capacity to test where high prices begin to reduce realized sales.
+
+The first pass quantified the demand-allocation response at 80% output:
+
+| Profile | Demand allocation change (100% → 110% price) | Demand at 110% | Output / sales | Profit at 100% price (USD m) | Profit at 110% price (USD m) |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET | -13.9% | 364,866 | 280,800 | +121.887 | +616.095 |
+| FAMILY | -13.1% | 305,185 | 208,000 | +39.344 | +671.248 |
+| SUV | -12.3% | 256,236 | 197,600 | -123.106 | +642.792 |
+| SPORT | -16.5% | 216,840 | 114,400 | -383.912 | +397.668 |
+| PREMIUM | -10.5% | 267,088 | 120,640 | -744.387 | +367.431 |
+| NICHE | -21.9% | 170,450 | 62,400 | -13.758 | +468.469 |
+
+These are 40-quarter totals at 80% requested production from the first-pass CI #166. At 110% price the allocated demand still exceeded player production for every profile, and every produced unit sold. The profit improvement therefore comes from higher realized price on the same sold volume; it is not evidence that a 10% price increase maximizes long-run demand-adjusted profit.
+
+The simulation recalculates the adjusted list price from the original initial price in every quarter, retains four AI competitors and the game's own market cycle/PRNG, and records player-allocated demand, unserved allocated demand, sales fill rate, output/sales, peak inventory and inventory unit-quarters, production cash spend, COGS, operating costs, operating profit, final share and cash. It does not change unit-cost ratios or other initial calibration values.
+
+This is not prototype parity; it is a game-only price/volume experiment to distinguish a pricing issue from the unit-cost/input-cost issue.
+
+The revised 30-scenario sweep passed [Android CI #168 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53226069299) on code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd`. At 140% list price, five strategy profiles (MASS_MARKET, FAMILY, SUV, SPORT and NICHE) produce more vehicles than they sell and end the 40-quarter horizon with stock; PREMIUM still sells all 150,800 produced units because allocated demand is 178,799. At 160% and 200%, all six profiles finish with stock. At 200%, player-allocated demand and realized unit sales are lower than at the original price for all six profiles. Assertion commit `73d82af7eaedff0791717ed1c1b0b4c7b25536b2` failed CI #169 because the original shared inventory threshold was incorrectly set at 140%; the corrected threshold is 160% in code commit `cff0ce8a7aa3242532a1facac1743bcc29e81eb9`, which passed [CI #170 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53227470739).
+
+Interpret operating profit together with inventory book value and closing cash. Production cash is paid before vehicles are sold; unsold inventory is not all recognized as COGS in the same period, though storage and obsolescence costs are expensed. A five-level fixed-price diagnostic cannot identify a dynamic optimal price. Next step: matched prototype/game scenarios with explicit alignment of competitor roster, AI, cycles, inventory accounting and COGS.

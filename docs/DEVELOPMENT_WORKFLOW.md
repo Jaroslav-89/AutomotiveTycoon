@@ -105,7 +105,7 @@ Workflow: `.github/workflows/android-ci.yml`.
 
 ## 10.1. Текущий вертикальный срез
 
-На 2027-01-02 stacked feature-chain включает `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. PR #15–#22 остаются OPEN/Draft и не слиты. PR #21 направлен в `feature/multi-year-balance`; PR #22 направлен в `feature/reference-model-parity`.
+На 2027-01-02 stacked feature-chain включает `feature/price-sensitivity-analysis` (Draft PR #23) → `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и предыдущие основания. PR #15–#23 остаются OPEN/Draft и не слиты. PR #21 направлен в `feature/multi-year-balance`; PR #22 направлен в `feature/reference-model-parity`; PR #23 направлен в `feature/capacity-break-even-analysis`.
 
 `main` и `dev` остаются на исходном scaffold commit; не считать реализацию интегрированной в `dev` только потому, что существует stacked-цепочка. Следующую зависимую работу вести от актуальной родительской feature-ветки. Не выполнять merge автоматически.
 
@@ -116,9 +116,9 @@ RoomGameRepository сохраняет GameState, AI-компании, randomStat
 Перед началом следующей задачи:
 
 1. Прочитать `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP_TO_PLAYABLE_GAME.md`, `docs/ECONOMIC_MODEL_MIGRATION.md`, `docs/REFERENCE_MODEL_PARITY.md` и этот workflow.
-2. Повторно проверить GitHub branches, PR #15–#21, head/base SHA и завершённые CI runs.
+2. Повторно проверить GitHub branches, PR #15–#23, head/base SHA и завершённые/текущие CI runs; особенно сверить PR #23 head и CI #170.
 3. Проверить исходный код родительской ветки и актуальный head, не полагаться только на текст предыдущего чата.
-4. CI #164 SUCCESS подтвердил corrected parity branch и повторную десятилетнюю матрицу. PR #20 таблица относится к состоянию до formula correction.
+4. CI #168 SUCCESS подтвердил 30-сценарную price sweep на code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd`. Assertion commit `73d82af7eaedff0791717ed1c1b0b4c7b25536b2` не прошёл CI #169: для PREMIUM при цене 140% спрос (178,799) всё ещё превышал выпуск (150,800), поэтому конечного запаса не возникало. Текущий code commit `cff0ce8a7aa3242532a1facac1743bcc29e81eb9` перенёс общий порог inventory assertion на 160%; CI #170 SUCCESS подтвердил price sensitivity test, `testDebugUnitTest`, `compileDebugAndroidTestKotlin` и `assembleDebug`. CI #167 был отменён concurrency при следующем push. CI #164 ранее подтвердил corrected parity branch; PR #20 таблица относится к состоянию до formula correction.
 5. После нового baseline проектировать matched scenarios с pinned prototype, отдельно выравнивая competitor roster, unit economics, exogenous cycles и accounting. Одинаковый seed между разными PRNG не является парной случайностью.
 6. Далее — рост/кризисы/ценовые войны/заводы/R&D/кредиты; после этого Market Research/AI, plan-vs-actual explainability и release hardening.
 7. После каждой задачи обновлять состояние, roadmap и технические/UI-документы, если они затронуты; PR оставлять Draft, merge не выполнять без прямого указания пользователя.
@@ -233,4 +233,15 @@ PR #19 (branch `feature/market-analytics`) is stacked on PR #18 / `feature/dynam
 - At 80%: Mass Market +$121.887m; Family +$39.344m; SUV -$123.106m; Sport -$383.912m; Premium -$744.387m; Niche -$13.758m.
 - At 100%: Mass Market +$217.589m; Family +$117.905m; SUV -$79.165m; Sport -$396.822m; Premium -$830.942m; Niche +$62.385m.
 - Interpret the sign and slope separately: Mass/Family/Niche have positive contribution at the tested prices and benefit from spreading fixed costs; SUV has positive but insufficient contribution; Sport/Premium worsen with volume, indicating negative variable contribution after input-cost changes.
-- Next: a 90/95/100/105/110% list-price sweep at a fixed 80% production request for all six profiles, tracking sold demand, unmet demand, inventory accumulation/write-down, recognized profit and cash. Avoid tuning unit cost or strategy presets before that response curve is measured.
+- CI #166 passed the initial PR #23 matrix, but 80% requested output remained below player-allocated demand at every price; all output sold, so no change in realized market share or sales volume was observed. This was insufficient to estimate the full price/volume trade-off.
+- Revised PR #23 uses 100% requested production and 100/120/140/160/200% of original starting price; final code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd`, CI #168 pending. CI #167 ran before the validation range was expanded to 200%. It now records peak inventory and inventory unit-quarters as well as sales fill rate.
+
+
+## Price sensitivity sweep requirements
+
+- Cover all six profiles at 100%, 120%, 140%, 160% and 200% of the original starting list price; request 100% active capacity over 40 quarters. The first 80%-output pass sold every produced unit and was supply-constrained.
+- Recompute the planned price from original starting price each quarter so adjustments do not compound.
+- Keep controls constant (USD 5bn, manual orders, no marketing/Market Research/R&D, no new assets, same seed per profile).
+- Record player-allocated demand, unserved allocated demand, sales fill rate, produced/sold units, actual utilization, peak inventory, inventory unit-quarters, closing stock/book value, operating profit, market share and cash.
+- Do not infer demand at a changed price from static break-even price; the resolver recomputes affordability and competitive allocation.
+- Final corrected matrix requires CI #168 to pass unit tests, androidTest Kotlin compilation and debug APK assembly before publishing price/volume conclusions.

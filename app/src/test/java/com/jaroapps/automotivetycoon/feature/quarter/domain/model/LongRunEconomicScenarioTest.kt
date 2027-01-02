@@ -1,5 +1,7 @@
 package com.jaroapps.automotivetycoon.feature.quarter.domain.model
 
+import java.math.BigDecimal
+import java.math.RoundingMode
 import com.jaroapps.automotivetycoon.core.domain.model.*
 import com.jaroapps.automotivetycoon.feature.newgame.domain.factory.NewGameFactory
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
@@ -150,6 +152,167 @@ class LongRunEconomicScenarioTest {
         }
     }
 
+
+    @Test
+    fun priceSensitivitySweepTracksDemandInventoryAndProfit() {
+        data class PriceObservation(
+            val allocatedDemandUnits: Long,
+            val producedUnits: Long,
+            val soldUnits: Long
+        )
+
+        val priceLevels = listOf(10_000L, 12_000L, 14_000L, 16_000L, 20_000L)
+        val scenarios = capacitySweepScenarios()
+
+        scenarios.forEach { scenario ->
+            val observations = mutableMapOf<Long, PriceObservation>()
+            priceLevels.forEach { priceAdjustmentBasisPoints ->
+                val run = runScenario(
+                    scenario = scenario,
+                    initialCapitalMajorUnits = DIAGNOSTIC_CAPITAL_MAJOR_UNITS,
+                    productionTargetBasisPoints = PRICE_SWEEP_PRODUCTION_TARGET_BASIS_POINTS,
+                    priceAdjustmentBasisPoints = priceAdjustmentBasisPoints
+                )
+                assertEquals(
+                    "Price scenario must cover ten complete years: " + scenario +
+                        " at " + priceAdjustmentBasisPoints + " bps",
+                    HORIZON_QUARTERS,
+                    run.reports.size
+                )
+                assertEquals(
+                    "Diagnostic-capital price scenario should remain active: " + scenario +
+                        " at " + priceAdjustmentBasisPoints + " bps",
+                    CompanyStatus.ACTIVE,
+                    run.finalState.companies.getValue(run.finalState.playerCompanyId).status
+                )
+                assertEquals(GameCalendar(2037, 1), run.finalState.calendar)
+
+                val currency = run.finalState.baseCurrency
+                fun total(selector: (QuarterReport) -> Money): Money =
+                    run.reports.fold(Money.zero(currency)) { accumulated, report ->
+                        accumulated + selector(report)
+                    }
+
+                val revenue = total { it.revenue }
+                val productionCashSpend = total { it.productionCashSpend }
+                val cogs = total { it.costOfGoodsSold }
+                val fixedCosts = total { it.fixedOperatingCosts }
+                val marketing = total { it.marketingSpend }
+                val research = total { it.marketResearchSpend }
+                val researchAndDevelopment = total { it.researchAndDevelopmentSpend }
+                val interest = total { it.interestExpense }
+                val storage = total { it.storageCosts }
+                val obsolescence = total { it.obsolescenceCosts }
+                val operatingProfit = total { it.operatingProfit }
+                val operatingCosts = cogs + fixedCosts + marketing + research +
+                    researchAndDevelopment + interest + storage + obsolescence
+                assertEquals("Price sweep cumulative operating result must reconcile.",
+                    revenue - operatingCosts, operatingProfit)
+
+                val producedUnits = run.reports.sumOf { it.unitsProduced }
+                val soldUnits = run.reports.sumOf { it.unitsSold }
+                val demandUnits = run.reports.sumOf { report ->
+                    report.products.sumOf { it.demandUnits }
+                }
+                val unservedAllocatedDemandUnits = (demandUnits - soldUnits).coerceAtLeast(0L)
+                val salesFillRate = if (demandUnits == 0L) 0.0 else soldUnits.toDouble() / demandUnits
+                val peakInventoryUnits = run.reports.flatMap { it.products }
+                    .maxOfOrNull { it.closingInventoryUnits } ?: 0L
+                val inventoryUnitQuarters = run.reports.sumOf { report ->
+                    report.products.sumOf { it.closingInventoryUnits }
+                }
+                val availableCapacity = run.reports.sumOf { it.productionCapacityUnits }
+                val actualUtilizationBasisPoints = if (availableCapacity == 0L) {
+                    0L
+                } else {
+                    producedUnits * 10_000L / availableCapacity
+                }
+                val finalPlayer = run.finalState.companies.getValue(run.finalState.playerCompanyId)
+                val finalProduct = run.finalState.products.getValue(finalPlayer.productIds.single())
+                val averageRealizedPriceMinor = if (soldUnits == 0L) {
+                    0L
+                } else {
+                    revenue.minorUnits / soldUnits
+                }
+                val breakEvenUnitPriceMinor = if (soldUnits == 0L) {
+                    -1L
+                } else {
+                    ceilingDivide(operatingCosts.minorUnits, soldUnits)
+                }
+
+                assertTrue(
+                    "Player sales cannot exceed its allocated demand: " + scenario +
+                        " at " + priceAdjustmentBasisPoints + " bps",
+                    soldUnits <= demandUnits
+                )
+                assertTrue(
+                    "Sales fill rate must remain between zero and one: " + scenario +
+                        " at " + priceAdjustmentBasisPoints + " bps",
+                    salesFillRate in 0.0..1.0
+                )
+                if (priceAdjustmentBasisPoints >= 16_000L) {
+                    assertTrue(
+                        "Higher prices must reduce sales below full requested output in this fixed-seed sweep: " +
+                            scenario + " at " + priceAdjustmentBasisPoints + " bps",
+                        soldUnits < producedUnits
+                    )
+                    assertTrue(
+                        "Unsold output must be represented by closing inventory: " + scenario +
+                            " at " + priceAdjustmentBasisPoints + " bps",
+                        finalProduct.inventoryUnits > 0L
+                    )
+                }
+                observations[priceAdjustmentBasisPoints] = PriceObservation(
+                    allocatedDemandUnits = demandUnits,
+                    producedUnits = producedUnits,
+                    soldUnits = soldUnits
+                )
+
+                println(
+                    "PRICE_SENSITIVITY|" + scenario.profile.name +
+                        "|" + scenario.targetSegment.name +
+                        "|seed=" + scenario.seed +
+                        "|priceAdjustmentBps=" + priceAdjustmentBasisPoints +
+                        "|targetUtilizationBps=" + PRICE_SWEEP_PRODUCTION_TARGET_BASIS_POINTS +
+                        "|actualUtilizationBps=" + actualUtilizationBasisPoints +
+                        "|quarters=" + run.reports.size +
+                        "|demandAllocatedUnits=" + demandUnits +
+                        "|unservedAllocatedDemandUnits=" + unservedAllocatedDemandUnits +
+                        "|salesFillRate=" + salesFillRate +
+                        "|producedUnits=" + producedUnits +
+                        "|soldUnits=" + soldUnits +
+                        "|peakInventoryUnits=" + peakInventoryUnits +
+                        "|inventoryUnitQuarters=" + inventoryUnitQuarters +
+                        "|closingInventoryUnits=" + finalProduct.inventoryUnits +
+                        "|closingInventoryValueMinor=" + finalProduct.inventoryBookValue.minorUnits +
+                        "|revenueMinor=" + revenue.minorUnits +
+                        "|productionCashSpendMinor=" + productionCashSpend.minorUnits +
+                        "|cogsMinor=" + cogs.minorUnits +
+                        "|fixedCostsMinor=" + fixedCosts.minorUnits +
+                        "|storageMinor=" + storage.minorUnits +
+                        "|obsolescenceMinor=" + obsolescence.minorUnits +
+                        "|operatingCostsMinor=" + operatingCosts.minorUnits +
+                        "|operatingProfitMinor=" + operatingProfit.minorUnits +
+                        "|averageRealizedPriceMinor=" + averageRealizedPriceMinor +
+                        "|breakEvenUnitPriceMinor=" + breakEvenUnitPriceMinor +
+                        "|finalMarketShare=" + run.reports.last().playerMarketShare +
+                        "|closingCashMinor=" + finalPlayer.cash.minorUnits
+                )
+            }
+
+            val baseline = observations.getValue(10_000L)
+            val doubledPrice = observations.getValue(20_000L)
+            assertTrue(
+                "Doubling the initial list price must reduce player-allocated demand: " + scenario,
+                doubledPrice.allocatedDemandUnits < baseline.allocatedDemandUnits
+            )
+            assertTrue(
+                "Doubling the initial list price must reduce realized sales: " + scenario,
+                doubledPrice.soldUnits < baseline.soldUnits
+            )
+        }
+    }
+
     @Test
     fun defaultCapitalStressScenarioHasDeterministicSolvencyOutcome() {
         val scenario = Scenario(
@@ -190,9 +353,11 @@ class LongRunEconomicScenarioTest {
     private fun runScenario(
         scenario: Scenario,
         initialCapitalMajorUnits: Long,
-        productionTargetBasisPoints: Long = DEFAULT_PRODUCTION_TARGET_BASIS_POINTS
+        productionTargetBasisPoints: Long = DEFAULT_PRODUCTION_TARGET_BASIS_POINTS,
+        priceAdjustmentBasisPoints: Long = DEFAULT_PRICE_ADJUSTMENT_BASIS_POINTS
     ): ScenarioRun {
         require(productionTargetBasisPoints in 0L..10_000L)
+        require(priceAdjustmentBasisPoints in 10_000L..20_000L)
         var state = NewGameFactory().create(
             NewGameConfig(
                 companyName = "Scenario " + scenario.profile.name,
@@ -204,6 +369,7 @@ class LongRunEconomicScenarioTest {
                 worldSeed = scenario.seed
             )
         )
+        val initialListPrices = state.products.mapValues { it.value.listPrice }
         val reports = mutableListOf<QuarterReport>()
 
         repeat(HORIZON_QUARTERS) {
@@ -218,7 +384,7 @@ class LongRunEconomicScenarioTest {
             val orders = QuarterOrders(
                 productOrders = mapOf(
                     product.id to ProductQuarterOrder(
-                        plannedListPrice = product.listPrice,
+                        plannedListPrice = adjustPrice(initialListPrices.getValue(product.id), priceAdjustmentBasisPoints),
                         targetProductionUnits = productionTarget
                     )
                 ),
@@ -329,6 +495,15 @@ class LongRunEconomicScenarioTest {
         Scenario(StrategicProfile.NICHE, MarketSegment.SPORT, 9_011L)
     )
 
+
+    private fun adjustPrice(price: Money, adjustmentBasisPoints: Long): Money {
+        val adjustedMinorUnits = BigDecimal.valueOf(price.minorUnits)
+            .multiply(BigDecimal.valueOf(adjustmentBasisPoints))
+            .divide(BigDecimal.valueOf(10_000L), 0, RoundingMode.HALF_UP)
+            .longValueExact()
+        return Money(adjustedMinorUnits, price.currency)
+    }
+
     private fun ceilingDivide(numerator: Long, denominator: Long): Long {
         require(numerator >= 0L && denominator > 0L)
         return if (numerator == 0L) 0L else 1L + (numerator - 1L) / denominator
@@ -348,6 +523,8 @@ class LongRunEconomicScenarioTest {
     private companion object {
         const val HORIZON_QUARTERS = 40
         const val DEFAULT_PRODUCTION_TARGET_BASIS_POINTS = 4_000L
+        const val DEFAULT_PRICE_ADJUSTMENT_BASIS_POINTS = 10_000L
+        const val PRICE_SWEEP_PRODUCTION_TARGET_BASIS_POINTS = 10_000L
         const val DIAGNOSTIC_CAPITAL_MAJOR_UNITS = 5_000_000_000L
     }
 }

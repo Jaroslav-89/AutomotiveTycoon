@@ -10,9 +10,9 @@
 
 Этот блок и `docs/ROADMAP_TO_PLAYABLE_GAME.md` имеют приоритет над более ранними историческими записями ниже.
 
-- **Текущая feature-ветка:** `feature/capacity-break-even-analysis`, Draft PR #22 stacked поверх `feature/reference-model-parity` (Draft PR #21). Code commit `c8d9416e050726975e31c310d4056489d7238445` проверен Android CI #165 SUCCESS; предыдущая parity база проверена CI #164.
-- **Стек:** `feature/capacity-break-even-analysis` (Draft PR #22, base `feature/reference-model-parity`) → `feature/reference-model-parity` (Draft PR #21, base `feature/multi-year-balance`) → `feature/multi-year-balance` (Draft PR #20, base `feature/market-analytics`) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) → `feature/ai-competitor-market` (#14) → `docs/playable-game-roadmap` (#13).
-- **Статус PR:** PR #15–#22 остаются OPEN/Draft, `merged=false`; PR #22 направлен в #21. PR #15–#21 остаются частью незамёрженной stacked-цепочки. Слияние не выполнялось.
+- **Текущая feature-ветка:** `feature/price-sensitivity-analysis`, Draft PR #23 stacked поверх `feature/capacity-break-even-analysis` (Draft PR #22). Текущий code commit `cff0ce8a7aa3242532a1facac1743bcc29e81eb9` корректирует regression threshold: общий эффект stock build фиксируется с 160%, поскольку PREMIUM при 140% ещё полностью продаёт выпуск; Android CI #170 SUCCESS (unit tests, `compileDebugAndroidTestKotlin`, `assembleDebug`). Предыдущий assertion commit `73d82af7eaedff0791717ed1c1b0b4c7b25536b2` не прошёл CI #169 из-за неверного порога 140%, а не из-за ошибки движка. Числовая матрица из 30 сценариев уже прошла CI #168 SUCCESS на commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd`. CI #167 — отменённый промежуточный запуск после обновления ветки. Первый supply-constrained проход прошёл CI #166; PR #22 прошёл CI #165 SUCCESS.
+- **Стек:** `feature/price-sensitivity-analysis` (Draft PR #23, base `feature/capacity-break-even-analysis`) → `feature/capacity-break-even-analysis` (Draft PR #22, base `feature/reference-model-parity`) → `feature/reference-model-parity` (Draft PR #21, base `feature/multi-year-balance`) → `feature/multi-year-balance` (Draft PR #20, base `feature/market-analytics`) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) → `feature/ai-competitor-market` (#14) → `docs/playable-game-roadmap` (#13).
+- **Статус PR:** PR #15–#23 остаются OPEN/Draft, `merged=false`; PR #23 направлен в #22, #22 — в #21. Слияния не выполнялись.
 - **Pinned reference:** `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22`; detailed parity contract — `docs/REFERENCE_MODEL_PARITY.md`.
 - **Последний parity CI:** [run #164 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53222792570): 158 unit tests, `compileDebugAndroidTestKotlin`, `assembleDebug`.
 - **Предыдущий CI #163:** сценарная матрица и affordability test прошли; общий run не прошёл только capacity fixture test из-за усечения ожидаемого Double. Исправление fixture на `roundToLong()` проверено run #164.
@@ -20,7 +20,7 @@
 - **Уже реализовано:** создание мира игрока и четырёх AI-компаний; директорские предложения и ручное управление; детерминированные AI-планы и конкурентный квартальный расчёт; Room save slots и атомарное сохранение квартала; собственные заводы/линии, строительство и временные контракты; проекты разработки моделей с R&D-траншами и отдельным запуском; динамические предложения трёх банков, фиксированные кредитные договоры, поквартальная амортизация и досрочное погашение; Market screen с макроэкономикой, сегментами, конкурентами, модельными предложениями и историей долей.
 - **Parity correction:** unit production cost для player и стартовых AI теперь равна actual `listPrice × productionCostRatio`; affordability использует `8 × normalized priceSensitivity`. Golden tests закрепляют все шесть profile calibrations, пять сегментов, брендовые сигналы, AI cost ratios и восемь price/budget ratios.
 - **Post-correction long-run baseline:** при 40% capacity и 5 млрд USD cumulative operating profit отрицательна у всех шести профилей; default-capital MASS_MARKET stress run остаётся ACTIVE после 40 кварталов с $179.4 млн cash. Это только один режим загрузки, не итоговая оценка стратегий.
-- **Что ещё блокирует playable release:** price sensitivity sweep по результатам PR #22, matched сравнение игрового resolver с prototype с нормализацией учета запасов/COGS, competitor count, AI, cycles и случайных событий; сценарии роста, кризисов, expansion, R&D и кредитов; полноценные Market Research/AI прогнозы, объяснимость plan-vs-actual, instrumented/UI tests и Room recovery на эмуляторе.
+- **Что ещё блокирует playable release:** выполнить matched сравнение game resolver с pinned prototype с согласованием учета запасов/COGS, количества конкурентов, AI, циклов и случайных событий; проверить рост, кризисы, expansion, R&D и кредиты; реализовать полноценные Market Research/AI прогнозы и plan-vs-actual explainability; завершить instrumented/UI tests и Room recovery на эмуляторе.
 - **Важное ограничение:** parity исправляет две общие формулы и стартовые параметры, но не делает два quarter engines идентичными. Одинаковый integer seed не задаёт парную случайность между разными PRNG и разным порядком потребления random values.
 - **Сверка с первоначальными идеями:** директор/ручной режим, контрактное производство, разные сроки разработки, базовые кредиты и базовая аналитика рынка реализованы; быстрое развитие небольшой компании требует дальнейшей проверки на разных загрузках; гоночная команда остаётся после MVP.
 ## 2. Репозиторий и ветки
@@ -186,7 +186,7 @@
 1. Репозиторий: https://github.com/Jaroslav-89/AutomotiveTycoon. Pinned reference: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005f37b82be22`.
 2. Прочитать `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP_TO_PLAYABLE_GAME.md`, `docs/DEVELOPMENT_WORKFLOW.md`, `docs/ECONOMIC_MODEL_MIGRATION.md` и `docs/REFERENCE_MODEL_PARITY.md`.
 3. Проверить GitHub branches, PR #15–#21, их head/base SHA и завершённые CI runs.
-4. Текущая ветка — `feature/capacity-break-even-analysis`, Draft PR #22 поверх `feature/reference-model-parity` (PR #21). Code commit `c8d9416e050726975e31c310d4056489d7238445`; Android CI для capacity sweep pending. Последний завершённый CI #164 проверил предыдущий parity baseline.
+4. Текущая ветка — `feature/price-sensitivity-analysis`, Draft PR #23 поверх `feature/capacity-break-even-analysis` (PR #22). Final code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd`; Android CI #168 pending. CI #167 связан с предыдущей версией теста, где диапазон входной валидации не соответствовал тестовым 140–200%. CI #166 SUCCESS на первом варианте выявил, что при 80% выпуска весь объём продавался при всех ценах; текущая версия тестирует 100% мощности и 100/120/140/160/200% цены. PR #22 проверен CI #165 SUCCESS, code commit `c8d9416e050726975e31c310d4056489d7238445`.
 5. Два исправления формул внесены и проверены: unit production cost = actual list price × production-cost ratio; affordability exponent использует `8 × normalized priceSensitivity`, потому что game sensitivity = raw prototype elasticity / 2.
 6. PR #20 decade table — pre-correction data. Updated post-correction matrix и default-capital stress results сохранены в `docs/ECONOMIC_MODEL_MIGRATION.md` и `docs/REFERENCE_MODEL_PARITY.md`.
 7. После CI #22 прочитать `CAPACITY_BREAK_EVEN` logs и сравнить actual output/sales, ending inventory, production cash spend, COGS, fixed costs, storage, obsolescence, operating profit and closing cash across 40/60/80/100% utilization. Статическая break-even price — total recognized operating costs / actual units sold; это не price-demand forecast.
@@ -221,7 +221,8 @@
 | [#19](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/19) | `feature/market-analytics` | `feature/dynamic-loans` | Аналитика рынка, конкурентов, моделей и история долей |
 | [#20](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/20) | `feature/multi-year-balance` | `feature/market-analytics` | Десятилетняя сценарная матрица и экономические regression checks |
 | [#21](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/21) | `feature/reference-model-parity` | `feature/multi-year-balance` | Калибровка себестоимости и affordability по pinned reference model |
-| [#22](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/22) | `feature/capacity-break-even-analysis` | `feature/reference-model-parity` | 10-летний capacity utilization и static break-even sweep; CI pending |
+| [#22](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/22) | `feature/capacity-break-even-analysis` | `feature/reference-model-parity` | Capacity utilization / break-even sweep; CI #165 SUCCESS |
+| [#23](https://github.com/Jaroslav-89/AutomotiveTycoon/pull/23) | `feature/price-sensitivity-analysis` | `feature/capacity-break-even-analysis` | Expanded price-demand / inventory sweep; CI #168 pending |
 
 - PR #12 head SHA: `54538fdd2c3c554b2d84bc4b1a44bdfb0b07b487`.
 - CI run #53193812421 — SUCCESS для предыдущего single-company code slice: https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53193812421.
@@ -479,3 +480,42 @@ Pinned source: `AutomotiveTycoonMathematicalModel@fbab5fd0707ba4cb573ff11b1a3005
 | NICHE | -166.045 | -89.902 | -13.758 | +62.385 | $76,480.20 | $77,280 |
 
 **Interpretation:** Mass Market becomes profitable by 60% utilization; Family by 80%; Niche is close to break-even at 80% and positive at 100%. SUV improves with scale but does not break even. Sport and Premium lose more as output rises, indicating negative average variable contribution at current prices under the evolving input-cost index; simply increasing utilization is not a solution for those profiles. Break-even price at fixed realized volume is an accounting diagnostic, not a price-change forecast. The next controlled step is a 90/95/100/105/110% price sensitivity sweep at 80% requested utilization.
+
+
+## Price sensitivity experiment (Draft PR #23)
+
+- Test: `LongRunEconomicScenarioTest.priceSensitivitySweepTracksDemandInventoryAndProfit`.
+- Initial pass (CI #166 SUCCESS): 90/95/100/105/110% price with 80% requested production passed, but all produced units sold at every price. Player-allocated demand did fall as price rose; however, sales and market share stayed fixed because output was the binding constraint. This pass is a supply-constrained revenue test, not a price/volume equilibrium.
+- First-pass CI #166 numbers (40 quarters at 80% output) are recorded below: a +10% price reduced allocated offer demand by 10.5–21.9%, but it still exceeded the amount produced for all six profiles, so all output sold. Profit increased at a fixed sales volume; this is not a pricing optimum.
+
+| Profile | Demand allocation change (100% → 110% price) | Demand at 110% | Output / sales | Profit at 100% price (USD m) | Profit at 110% price (USD m) |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET | -13.9% | 364,866 | 280,800 | +121.887 | +616.095 |
+| FAMILY | -13.1% | 305,185 | 208,000 | +39.344 | +671.248 |
+| SUV | -12.3% | 256,236 | 197,600 | -123.106 | +642.792 |
+| SPORT | -16.5% | 216,840 | 114,400 | -383.912 | +397.668 |
+| PREMIUM | -10.5% | 267,088 | 120,640 | -744.387 | +367.431 |
+| NICHE | -21.9% | 170,450 | 62,400 | -13.758 | +468.469 |
+
+These are 40-quarter totals at 80% requested production from the first-pass CI #166. At 110% price the allocated demand still exceeded player production for every profile, and every produced unit sold. The profit improvement therefore comes from higher realized price on the same sold volume; it is not evidence that a 10% price increase maximizes long-run demand-adjusted profit.
+
+**Исправленная матрица — результаты CI #168 (40 кварталов, USD 5 млрд стартового капитала).** Спрос и продажи указаны суммарно за горизонт; прибыль — cumulative operating profit, USD млн. Последние два столбца относятся к сценарию с ценой 200%.
+
+| Profile | Allocated demand, 100% → 200% | Sold, 100% → 200% | Operating profit at 100 / 120 / 140 / 160 / 200% (USD m) | Closing inventory at 200% | Closing cash at 200% (USD bn) |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET | 424,025 → 45,318 | 351,000 → 45,318 | +217.6 / +1,086.5 / +829.1 / +150.7 / -551.4 | 294,010 | 0.037 |
+| FAMILY | 351,412 → 46,918 | 260,000 → 46,918 | +117.9 / +1,653.1 / +1,734.6 / +1,142.0 / -141.5 | 180,567 | 0.081 |
+| SUV | 292,266 → 50,762 | 247,000 → 50,762 | -79.2 / +1,356.8 / +1,605.9 / +1,217.3 / +176.0 | 147,291 | 0.083 |
+| SPORT | 259,784 → 36,903 | 143,000 → 36,903 | -396.8 / +1,555.7 / +1,851.4 / +585.6 / +621.5 | 87,208 | 0.085 |
+| PREMIUM | 298,303 → 64,363 | 150,800 → 64,363 | -830.9 / +1,902.0 / +4,543.5 / +5,784.6 / +3,557.7 | 86,437 | 0.774 |
+| NICHE | 218,154 → 38,235 | 78,000 → 38,235 | +62.4 / +1,268.0 / +1,807.2 / +1,034.2 / +2,214.7 | 39,765 | 4.476 |
+
+At 140%, five profiles (MASS_MARKET, FAMILY, SUV, SPORT and NICHE) already sell fewer units than they produce and finish with inventory; PREMIUM still sells its full 150,800-unit output because allocated demand is 178,799. At 160% and 200%, all six fixed-seed profiles sell fewer units than they produce and finish with inventory. At 200%, player-allocated demand has fallen sharply; all that allocated demand is served (sales fill rate = 1), but sales are far below output. The unserved allocated demand metric measures allocated demand left unserved, not unsold production.
+
+**Interpretation limit:** operating profit alone is not a pricing objective. Production cash is spent when vehicles are made, while the cost of unsold vehicles remains in inventory book value and is not all recognized as COGS yet; storage and obsolescence are expensed. This is why high-price scenarios can show substantial operating profit while carrying large stocks and much weaker closing cash. For example, MASS_MARKET at 200% ends with 294,010 vehicles and only about $37m cash from the $5bn diagnostic opening balance. The five-point fixed-price sweep is a diagnostic, not an optimal-price search or a recommendation to raise prices.
+
+- Revised matrix: six profiles × five price levels (100%, 120%, 140%, 160%, 200%) × 40 quarters = 30 scenarios; request 100% of active production capacity.
+- Controls remain USD 5bn diagnostic capital, manual management, no marketing/Market Research/R&D, no new assets and the same fixed profile seeds.
+- Price is recomputed each quarter from the original starting price (no compounding).
+- `PRICE_SENSITIVITY` now reports allocated demand, unserved allocated demand, sales fill rate, produced/sold units, actual utilization, peak inventory, inventory unit-quarters, closing stock/book value, revenue, production cash spend, COGS, storage, obsolescence, operating profit, static break-even price, final share and closing cash.
+- Sweep code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd` passed [Android CI #168 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53226069299). Commit `73d82af7eaedff0791717ed1c1b0b4c7b25536b2` added demand/sales/inventory assertions but CI #169 failed because the shared-inventory threshold was set too early at 140% for PREMIUM. Corrected threshold: 160% for all six profiles, in current code commit `cff0ce8a7aa3242532a1facac1743bcc29e81eb9`; [Android CI #170 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53227470739) passed the price sensitivity test, `testDebugUnitTest`, `compileDebugAndroidTestKotlin` and `assembleDebug`. No tuning or price recommendation is justified by this diagnostic matrix.

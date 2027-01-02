@@ -288,3 +288,46 @@ All scenarios fully utilized the requested production level and sold all cumulat
 The static-volume break-even threshold at 100% utilization was $16,980.09 (Mass; current $17,600), $29,926.52 (Family; current $30,380), $39,080.51 (SUV; current $38,760), $71,094.99 (Sport; current $68,320), $97,670.23 (Premium; current $92,160), and $76,480.20 (Niche; current $77,280). These thresholds hold realized unit volume fixed and are not forecasts of price elasticity or new-market equilibrium.
 
 Next experiment: at 80% requested utilization, vary list price by −10%, −5%, 0%, +5%, and +10% and measure demand, sold volume, inventory and profit over the same 40-quarter horizon. Do not alter source cost ratios until this response is measured.
+
+
+## 15. Price sensitivity and demand trade-off experiment (Draft PR #23)
+
+The first pass tested 90%, 95%, 100%, 105% and 110% prices at 80% requested production and passed CI #166. It established that player-allocated demand fell as prices rose, but every produced unit still sold at all five prices, so the realized sales volume and market share were pinned by the supply constraint. This is not sufficient to estimate price elasticity of realized sales.
+
+The revised matrix uses 100%, 120%, 140%, 160% and 200% of initial list price, requests 100% of active capacity, and runs all six profiles for 40 quarters (30 scenarios). Every quarter derives the planned offer from the original starting price to prevent compounding.
+
+First-pass quantitative results (all at 80% requested output):
+
+| Profile | Demand allocation change (100% → 110% price) | Demand at 110% | Output / sales | Profit at 100% price (USD m) | Profit at 110% price (USD m) |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET | -13.9% | 364,866 | 280,800 | +121.887 | +616.095 |
+| FAMILY | -13.1% | 305,185 | 208,000 | +39.344 | +671.248 |
+| SUV | -12.3% | 256,236 | 197,600 | -123.106 | +642.792 |
+| SPORT | -16.5% | 216,840 | 114,400 | -383.912 | +397.668 |
+| PREMIUM | -10.5% | 267,088 | 120,640 | -744.387 | +367.431 |
+| NICHE | -21.9% | 170,450 | 62,400 | -13.758 | +468.469 |
+
+These are 40-quarter totals at 80% requested production from the first-pass CI #166. At 110% price the allocated demand still exceeded player production for every profile, and every produced unit sold. The profit improvement therefore comes from higher realized price on the same sold volume; it is not evidence that a 10% price increase maximizes long-run demand-adjusted profit.
+
+The revised experiment records player-allocated demand, unserved allocated demand, sales fill rate, output/sales, actual utilization, peak inventory, inventory unit-quarters, ending inventory/book value, revenue, production cash spend, COGS, fixed/storage/obsolescence costs, operating profit, final market share, static-volume break-even price and closing cash. It keeps manual management, USD 5bn diagnostic capital, no marketing/Market Research/R&D and no new assets.
+
+This test is intentionally distinct from the static break-even calculation in section 14: a higher price can raise revenue per sold vehicle while lowering affordability, total market demand and the player's competitive sales allocation. Likewise, a lower price can increase demand but reduce contribution per vehicle and create production/inventory pressure. Only the new resolver results can show the net effect.
+
+First-pass CI #166 SUCCESS on code commit `f1669cbb1290342617e70d66e3fc0fdef4b01e26`. CI #167 was a cancelled intermediate push after the 100–200% input guard was fixed. The revised sweep passed [Android CI #168 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53226069299) on code commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd`. Assertion commit `73d82af7eaedff0791717ed1c1b0b4c7b25536b2` failed [CI #169](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53226972498) because it expected PREMIUM to have stock at 140%, when all 150,800 produced units still sold. The corrected 160% threshold is in code commit `cff0ce8a7aa3242532a1facac1743bcc29e81eb9`; [CI #170 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53227470739) passed the price sensitivity test, `testDebugUnitTest`, `compileDebugAndroidTestKotlin` and `assembleDebug`.
+
+**Исправленная матрица — результаты CI #168 (40 кварталов, USD 5 млрд стартового капитала).** Спрос и продажи указаны суммарно за горизонт; прибыль — cumulative operating profit, USD млн. Последние два столбца относятся к сценарию с ценой 200%.
+
+| Profile | Allocated demand, 100% → 200% | Sold, 100% → 200% | Operating profit at 100 / 120 / 140 / 160 / 200% (USD m) | Closing inventory at 200% | Closing cash at 200% (USD bn) |
+|---|---:|---:|---:|---:|---:|
+| MASS_MARKET | 424,025 → 45,318 | 351,000 → 45,318 | +217.6 / +1,086.5 / +829.1 / +150.7 / -551.4 | 294,010 | 0.037 |
+| FAMILY | 351,412 → 46,918 | 260,000 → 46,918 | +117.9 / +1,653.1 / +1,734.6 / +1,142.0 / -141.5 | 180,567 | 0.081 |
+| SUV | 292,266 → 50,762 | 247,000 → 50,762 | -79.2 / +1,356.8 / +1,605.9 / +1,217.3 / +176.0 | 147,291 | 0.083 |
+| SPORT | 259,784 → 36,903 | 143,000 → 36,903 | -396.8 / +1,555.7 / +1,851.4 / +585.6 / +621.5 | 87,208 | 0.085 |
+| PREMIUM | 298,303 → 64,363 | 150,800 → 64,363 | -830.9 / +1,902.0 / +4,543.5 / +5,784.6 / +3,557.7 | 86,437 | 0.774 |
+| NICHE | 218,154 → 38,235 | 78,000 → 38,235 | +62.4 / +1,268.0 / +1,807.2 / +1,034.2 / +2,214.7 | 39,765 | 4.476 |
+
+At 140%, five fixed-seed profiles (MASS_MARKET, FAMILY, SUV, SPORT and NICHE) sell fewer units than they produce and finish with inventory; PREMIUM still sells all 150,800 produced units because allocated demand is 178,799. At 160% and 200%, all six profiles sell fewer units than they produce and finish with inventory. At 200%, player-allocated demand has fallen sharply; all that allocated demand is served (sales fill rate = 1), but sales are far below output. The unserved allocated demand metric measures allocated demand left unserved, not unsold production.
+
+**Interpretation limit:** operating profit alone is not a pricing objective. Production cash is spent when vehicles are made, while the cost of unsold vehicles remains in inventory book value and is not all recognized as COGS yet; storage and obsolescence are expensed. This is why high-price scenarios can show substantial operating profit while carrying large stocks and much weaker closing cash. For example, MASS_MARKET at 200% ends with 294,010 vehicles and only about $37m cash from the $5bn diagnostic opening balance. The five-point fixed-price sweep is a diagnostic, not an optimal-price search or a recommendation to raise prices.
+
+The sweep confirms that higher prices reduce allocated demand and realized sales. Five profiles build stock at 140%, while PREMIUM joins them at 160%; at 200% all six hold significant unsold stock. These cases expose substantial cash pressure in several profiles. Do not interpret the highest observed operating profit as an optimal price: this is a five-point fixed-price experiment, inventory remains capitalized until sold or written down, and the next step is a matched, accounting-normalized reference comparison.

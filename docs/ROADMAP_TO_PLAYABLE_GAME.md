@@ -42,7 +42,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 
 ### 2.1. Сверка идей, которые отдельно обсуждались в начале проекта
 
-Ниже — идеи из раннего обсуждения. Статус учитывает текущую stacked-цепочку `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и не означает, что эти изменения уже интегрированы в `dev`.
+Ниже — идеи из раннего обсуждения. Статус учитывает текущую stacked-цепочку `feature/price-sensitivity-analysis` (Draft PR #23) → `feature/capacity-break-even-analysis` (Draft PR #22) → `feature/reference-model-parity` (Draft PR #21) → `feature/multi-year-balance` (Draft PR #20) → `feature/market-analytics` (#19) → `feature/dynamic-loans` (#18) → `feature/product-development` (#17) → `feature/production-assets` (#16) → `feature/room-persistence` (#15) и не означает, что эти изменения уже интегрированы в `dev`.
 
 | Первоначальная идея | Статус в текущей реализации | Что уже есть / чего не хватает | Приоритет |
 |---|---|---|---|
@@ -246,7 +246,7 @@ Automotive Tycoon задумывается как пошаговая эконо�
 
 ## 6. Предлагаемый порядок дальнейшей разработки
 
-1. **Multi-year balancing and reference model.** В PR #21 исправлены два расхождения переноса формул; CI #164 подтвердил golden tests и повторную десятилетнюю матрицу. PR #22 добавляет capacity utilization sweep (40/60/80/100%) и static-volume break-even decomposition; после валидации следует выполнить price sensitivity sweep, затем matched comparison с pinned prototype с учетом разницы accounting, AI и stochastic market. Затем — рост, кризисы, ценовые войны, expansion, R&D и loans.
+1. **Multi-year balancing and reference model.** В PR #21 исправлены два расхождения переноса формул; CI #164 подтвердил golden tests и повторную десятилетнюю матрицу. PR #22 прошёл capacity/break-even sweep (40/60/80/100%, CI #165). PR #23 добавил price-demand/inventory sweep (100/120/140/160/200%, 40 кварталов): числовые сценарии прошли CI #168; assertions на реакцию цены/спроса/запасов прошли CI #170 SUCCESS после исправления порога PREMIUM. Следующий шаг — matched comparison с pinned prototype с явным согласованием accounting/COGS, AI, числа конкурентов и stochastic market; затем — рост, кризисы, ценовые войны, expansion, R&D и loans.
 2. **Market research and AI.** Прогнозы спроса/продаж, точность оценок, исторические цены и выручка, маркетинг/R&D/инвестиции AI-компаний.
 3. **Reports and decision explainability.** Показывать план/факт, причины отклонений, вклад цены, качества, выпуска, маркетинга и доступной мощности; давать понятные ориентиры для следующего квартала.
 4. **Release hardening.** UX, onboarding/tutorial, обработка ошибок, доступность, instrumented tests и проверки восстановления сохранения.
@@ -341,3 +341,12 @@ Draft PR #19 заменяет Market placeholder на рабочий экран.
 | NICHE | -$166.045m | -$89.902m | -$13.758m | +$62.385m | $76,480.20 |
 
 All 24 scenarios realized requested output utilization and sold cumulative produced units by the horizon end. SUV at 100% incurred temporary storage/write-down charges before closing inventory returned to zero. Sport and Premium show worsening cumulative loss as volume rises; investigate unit contribution and input-cost-index interaction rather than raising utilization blindly.
+
+
+## Price sensitivity experiment — Draft PR #23
+
+- First pass: CI #166 SUCCESS, but 80% production was below allocated demand at every tested price; all output sold, so this did not expose a sales-volume response.
+- Revised matrix: six profiles × five initial-price levels (100%, 120%, 140%, 160%, 200%) × 40 quarters, at 100% requested production capacity.
+- Controls: USD 5bn diagnostic capital, manual orders, no marketing/Market Research/R&D/new assets, one fixed seed per profile.
+- Price resets from original starting price every quarter, preventing compounding. The test records allocated demand, unserved allocated demand, sales fill rate, actual output/utilization, peak inventory and inventory unit-quarters, costs, operating profit, market share and cash.
+- Revised sweep commit `57c34a5e2df0db4ce00e5c0d77f205640b31a6bd` passed [CI #168 SUCCESS](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53226069299). At 140%, five profiles (MASS_MARKET, FAMILY, SUV, SPORT and NICHE) finish with inventory; PREMIUM still sells all 150,800 produced units because allocated demand is 178,799. At 160% and 200%, all six profiles finish with inventory. Assertion commit `73d82af7eaedff0791717ed1c1b0b4c7b25536b2` failed CI #169 because it incorrectly required inventory at 140% for PREMIUM. The corrected shared threshold is 160% in code commit `cff0ce8a7aa3242532a1facac1743bcc29e81eb9`; [CI #170](https://github.com/Jaroslav-89/AutomotiveTycoon/actions/runs/53227470739) is running. CI #167 was a cancelled intermediate push, not a test failure. At 200% price closing inventories range from 39,765 to 294,010 units; at Mass Market / 200% closing cash falls to about $37m from the $5bn diagnostic start. Operating profit must therefore be read together with inventory value and cash, not used as a standalone price objective. The experiment is distinct from static-volume break-even prices in PR #22.

@@ -51,6 +51,7 @@ data class VehiclePlatformDefinition(
     val name: String,
     val supportedSegments: Set<MarketSegment>,
     val supportedBodyStyles: Set<VehicleBodyStyle>,
+    val supportedPowertrains: Set<PowertrainType>,
     val minimumWheelbaseMm: Int,
     val maximumWheelbaseMm: Int,
     val maximumVehicleMassKg: Int,
@@ -59,6 +60,7 @@ data class VehiclePlatformDefinition(
     init {
         require(id.isNotBlank() && name.isNotBlank())
         require(supportedSegments.isNotEmpty() && supportedBodyStyles.isNotEmpty())
+        require(supportedPowertrains.isNotEmpty())
         require(minimumWheelbaseMm > 0 && maximumWheelbaseMm >= minimumWheelbaseMm)
         require(maximumVehicleMassKg > 0)
     }
@@ -154,6 +156,7 @@ enum class ArchitectureCompatibilityCode {
     BODY_STYLE_NOT_SUPPORTED,
     WHEELBASE_OUT_OF_RANGE,
     VEHICLE_MASS_EXCEEDS_PLATFORM,
+    POWERTRAIN_NOT_SUPPORTED_BY_PLATFORM,
     POWER_EXCEEDS_POWERTRAIN,
     TORQUE_EXCEEDS_POWERTRAIN,
     TRANSMISSION_NOT_SUPPORTED_BY_POWERTRAIN,
@@ -192,6 +195,10 @@ object VehicleArchitectureCompatibility {
         if (request.vehicleMassKg > platform.maximumVehicleMassKg) {
             add(issue(ArchitectureCompatibilityCode.VEHICLE_MASS_EXCEEDS_PLATFORM,
                 "The requested vehicle mass exceeds the platform limit."))
+        }
+        if (powertrain.type !in platform.supportedPowertrains) {
+            add(issue(ArchitectureCompatibilityCode.POWERTRAIN_NOT_SUPPORTED_BY_PLATFORM,
+                "The platform does not support the selected powertrain family."))
         }
         if (request.requestedPowerKw > powertrain.maximumPowerKw) {
             add(issue(ArchitectureCompatibilityCode.POWER_EXCEEDS_POWERTRAIN,

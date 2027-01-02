@@ -768,9 +768,6 @@ object QuarterResolutionEngine {
     private fun approach(current: Double, target: Double, rate: Double): Double =
         (current + (target - current) * rate).coerceIn(0.0, 1.0)
 
-    private fun Money.toMajorUnits(): Double =
-        minorUnits.toDouble() / currency.minorUnitsPerMajorUnit
-
     private fun advanceMarket(market: com.jaroapps.automotivetycoon.core.domain.model.MarketState, random: QuarterRandom): com.jaroapps.automotivetycoon.core.domain.model.MarketState {
         val oldMacro = market.macroEconomy
         val purchasingPowerTarget = when (oldMacro.cyclePhase) {

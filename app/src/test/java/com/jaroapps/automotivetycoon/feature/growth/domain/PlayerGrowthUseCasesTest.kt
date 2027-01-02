@@ -22,7 +22,7 @@ class PlayerGrowthUseCasesTest {
 
     @Test
     fun licenseOfferEnforcesSegmentAndModelCountRestrictions() {
-        val offer = PlayerGrowthCatalog.technologyLicenses(CurrencyCode.USD).first()
+        val offer = PlayerGrowthCatalog.technologyLicenses(CurrencyCode.USD).first { it.id == "license-compact-platform" }
 
         assertTrue(offer.permits(MarketSegment.ECONOMY, currentlyLicensedModels = 0))
         assertTrue(offer.permits(MarketSegment.FAMILY, currentlyLicensedModels = 0))
@@ -36,7 +36,7 @@ class PlayerGrowthUseCasesTest {
 
     @Test
     fun freeAtSigningPlatformStillHasRoyaltyAndTermRestrictions() {
-        val offer = PlayerGrowthCatalog.technologyLicenses(CurrencyCode.USD).first()
+        val offer = PlayerGrowthCatalog.technologyLicenses(CurrencyCode.USD).first { it.id == "license-regional-ev-platform" }
         assertTrue(offer.upfrontFee.isZero())
         assertEquals(450, offer.royaltyBasisPoints)
         assertEquals(8, offer.durationQuarters)
@@ -46,7 +46,7 @@ class PlayerGrowthUseCasesTest {
 
     @Test
     fun licenseAffordabilityChecksOnlyTheUpfrontFee() {
-        val offer = PlayerGrowthCatalog.technologyLicenses(CurrencyCode.USD).first()
+        val offer = PlayerGrowthCatalog.technologyLicenses(CurrencyCode.USD).first { it.id == "license-compact-platform" }
         val useCase = CheckTechnologyLicenseAffordabilityUseCase()
 
         val affordable = useCase(offer, Money.fromMajorUnits(20_000_000L, CurrencyCode.USD))
@@ -60,7 +60,7 @@ class PlayerGrowthUseCasesTest {
 
     @Test
     fun licenseAffordabilityRejectsCrossCurrencyComparison() {
-        val offer = PlayerGrowthCatalog.technologyLicenses(CurrencyCode.USD).first()
+        val offer = PlayerGrowthCatalog.technologyLicenses(CurrencyCode.USD).first { it.id == "license-compact-platform" }
 
         val result = runCatching {
             CheckTechnologyLicenseAffordabilityUseCase()(
@@ -74,7 +74,7 @@ class PlayerGrowthUseCasesTest {
 
     @Test
     fun royaltyIsCalculatedFromRecognizedRevenueAndRoundedToMinorUnits() {
-        val offer = PlayerGrowthCatalog.technologyLicenses(CurrencyCode.USD).first()
+        val offer = PlayerGrowthCatalog.technologyLicenses(CurrencyCode.USD).first { it.id == "license-compact-platform" }
         val royalty = CalculateTechnologyRoyaltyUseCase()(
             offer,
             Money.fromMajorUnits(10_000_000L, CurrencyCode.USD)

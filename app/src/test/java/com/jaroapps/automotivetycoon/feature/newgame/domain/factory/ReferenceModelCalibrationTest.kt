@@ -7,6 +7,7 @@ import com.jaroapps.automotivetycoon.core.domain.model.StrategicProfile
 import com.jaroapps.automotivetycoon.feature.newgame.domain.model.NewGameConfig
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import kotlin.math.roundToLong
 
 /**
  * Golden calibration values transcribed from the pinned research prototype:
@@ -37,7 +38,7 @@ class ReferenceModelCalibrationTest {
             val basePrice = Money.fromMajorUnits(fixture.referencePriceMajorUnits, CurrencyCode.USD)
             val expectedListPrice = scaled(basePrice, fixture.priceMultiplier)
             val expectedUnitCost = scaled(expectedListPrice, fixture.productionCostRatio)
-            val expectedCapacity = (STARTING_CAPACITY_UNITS * fixture.capacityMultiplier).toLong()
+            val expectedCapacity = (STARTING_CAPACITY_UNITS * fixture.capacityMultiplier).roundToLong()
 
             assertEquals("List price for ${fixture.profile}", expectedListPrice, product.listPrice)
             assertEquals("Unit production cost for ${fixture.profile}", expectedUnitCost, product.unitProductionCost)

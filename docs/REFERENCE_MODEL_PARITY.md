@@ -127,7 +127,7 @@ Before claiming a full engine comparison:
 - [x] Initial player and AI product production cost now uses actual list price × production-cost ratio, rounded once to minor currency units.
 - [x] Game affordability calculation reconstructs raw prototype elasticity from normalized sensitivity with the factor of 8.
 - [x] Tests lock all six starting strategy profiles, the five segment calibration rows, initial buyer budgets/counts/preferences, initial player brand signals and the reference affordability curve.
-- [x] PR #24 extracts offer attractiveness into a shared pure helper and checks the pinned reference formula across six profiles, six price/reference ratios and five model ages using reference-aligned brand signals.
+- [x] PR #24 extracts offer attractiveness into a shared pure helper and checks the pinned reference formula across six profiles, eight price/reference ratios (including both price-fit clamp boundaries) and five model ages using reference-aligned brand signals.
 - [x] A two-offer ECONOMY allocation fixture checks that the game's largest-remainder shares agree with normalized reference attractiveness proportions within one buyer per offer.
 - [ ] Run matched multi-year outcomes after a complete common initial-company/competitor fixture is available.
 - [ ] Add scenario controls for comparable macro shocks and competitor decisions, or a separately versioned adapter around both runners.
